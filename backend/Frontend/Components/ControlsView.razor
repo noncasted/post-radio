@@ -69,19 +69,23 @@
     .volume-skip {
         display: flex;
         flex-direction: column;
-        align-items: center;
+        align-items: flex-end;
         gap: 14px;
     }
     .volume-wrap {
         display: flex;
         align-items: center;
-        justify-content: center;
+        justify-content: flex-end;
+        margin-right: -6px;
     }
     .volume-slider {
         writing-mode: vertical-lr;
         direction: rtl;
         width: 18px;
-        height: 300px;
+        height: 260px;
+        margin: 0;
+        /* zoom instead of width/height keeps the native track and fill but makes them thicker */
+        zoom: 1.6;
         accent-color: #7e6fff;
     }
     .transport {
