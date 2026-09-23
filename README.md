@@ -2,8 +2,6 @@
 
 Post Radio is a web radio at [post-radio.ru](https://post-radio.ru). You open the page, pick a playlist and listen while a slideshow of images runs behind the player. You can pause, skip a track or change the volume.
 
-The music comes from SoundCloud playlists. An admin imports them through a separate console, which downloads the audio and stores it on the server. SoundCloud serves some tracks as 30-second previews. The console detects those, and the admin replaces them with full versions from YouTube.
-
 ![Post Radio](docs/preview.webp)
 
 ## Stack
