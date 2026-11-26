@@ -316,6 +316,8 @@ Done in the console host. Apply the same change to any other Web SDK service tha
 | `NU1902` advisory for OTel | bump OpenTelemetry.* to ≥ 1.15 in fork's ServiceDefaults csproj | do not disable TreatWarningsAsErrors |
 | `CS0246` flood after Dockerfile tweak | per-service `BaseIntermediateOutputPath` was added? | revert — it breaks transitive ProjectReferences |
 | `_blazor/negotiate` 502/503/504 then container is `Up healthy` | Traefik pool holding the previous container ID | `docker restart coolify-proxy` (kicks all sites for ~10 s) |
+| Old Domains entries stay after switching the compose | `docker_compose_domains` of the app (API PATCH with `[]` is a no-op) | deploy: the reload of the compose from git prunes them, see below |
+| Push deployed new code with the old compose | auto-deploy was ON while the app tracked the pushed branch | turn it OFF before the push, see below |
 
 ## CS0006 on Coolify: `metadata file '.../Framework.Analyzers.dll' could not be found`
 
@@ -357,3 +359,17 @@ Done in the console host. Apply the same change to any other Web SDK service tha
 **Cause.** With a VPN on the machine (low MTU) the TLS of the traffic forwarded from the docker bridge stalls; the host network works. Local only: the build host of Coolify is not affected.
 
 **Fix.** Build with the host network, without changing the repository: `docker build --network host ...` or a temporary compose override with `build: { network: host }` in `/tmp`.
+
+## Switching the Coolify app to another compose layout (services -> monolith)
+
+**Symptom.** After the app is pointed at another compose (`git_branch`, `docker_compose_location`), the Domains of the removed services (`meta`, `console`, `frontend`, `aspire_dashboard`) are still listed; or a push deploys the new code with the old compose before the switch is done.
+
+**Cause.**
+- Coolify API: `PATCH /applications/<uuid>` with `"docker_compose_domains": []` is accepted (200) but changes nothing; a PATCH with `docker_compose_raw` is rejected with `422 docker_compose_raw: This field is not allowed`. The domains of services absent from the new compose clear themselves when the deploy reloads the compose from git (read back after the deploy: `docker_compose_domains = null`); until then they name no service of the new compose and generate no labels.
+- Auto-deploy fires on every push to the tracked branch: a commit that changes the compose layout, pushed while the app still tracks that branch with the old compose location, is built with the old compose.
+
+**Fix.** Order of the switch, as done in the monolith migration (`docs/tasks/complete/framework_migration_monolith.md`):
+1. Auto-deploy OFF (`PATCH {"is_auto_deploy_enabled": false}`, read it back), a rollback branch at the old commit.
+2. Push the code; let the `Sync deploy branch` workflow update `deploy`.
+3. PATCH branch / base directory / compose location, deploy, check; do not try to clear the domains by API.
+4. Auto-deploy ON after the checks. Generated `SERVICE_FQDN_*` / `SERVICE_URL_*` env of the old services stay listed; the monolith compose does not read them.

@@ -26,11 +26,19 @@ Backend-only проект на **.NET 10 + Orleans + Aspire (dev) / Docker Compo
 
 ## Структура репозитория
 
-- `backend/Meta/` — доменные grains игры: `Audio/` (songs, playlists, загрузка и импорт), `Images/`, `Online/`
-- `backend/Frontend/` — Blazor-сайт радио: `Components/`, `Services/`, `Shared/`
-- `backend/Orchestration/` — `Aspire/` (dev-only AppHost), роли (Silo, Coordinator, MetaGateway, ConsoleGateway),
-  `Extensions/` (`AddServiceDefaults`, `ProjectsSetupExtensions.AddStates()`)
-- `backend/Tools/` — `Tests/` (xUnit v3 + MS Testing Platform), `Benchmarks/`, `deploy/` (docker-compose.monolith.yaml, docker-compose.yaml, COOLIFY.md), `DeploySetup/` (migrator)
+- `backend/Meta/` — доменные grains игры: `Audio/` (songs, playlists, загрузка и импорт), `Images/`, `Media/`
+  (`MediaStorage`), `Frontend/` (`FrontendOptions`, namespace `Cluster.Configs`), `Operations/` (`OperationProgress`);
+  онлайн считает трекер фреймворка (`AddOnlineTracker`), своего `Online/` нет
+- `backend/Frontend/` — Blazor-сайт радио (библиотека `Frontend.Site`, `FrontendHost`): `Components/`, `Services/`, `Shared/`
+- `backend/Console/` — страницы радио в консоли фреймворка (assembly `Console.Game`): `Radio/`, `Home/`, `Actions/`
+- `backend/Orchestration/` — `Aspire/` (dev-only AppHost); библиотеки ролей с `<Role>Host.Build` (`Silo`, `Coordinator`,
+  `MetaGateway` с `Presence/ListenerPresence`, `ConsoleGateway`); exe ролей `Services/<Role>` (+ `Services/Frontend`,
+  `Services/Coordinator/config.*.json`) и `Roles.props`; `Monolith/` (`MonolithRunner`, все роли в одном процессе,
+  prod); `GameComposition/` (`GameRoles`, `GameModule`); `Extensions/` (`AddServiceDefaults`, `ProjectsSetupExtensions`);
+  `Dockerfile` (target `monolith`)
+- `backend/Tools/` — `Tests/` (xUnit v3 + MS Testing Platform), `Benchmarks/`, `deploy/` (docker-compose.monolith.yaml, docker-compose.yaml, COOLIFY.md), `DeploySetup/` (migrator), `Generators/`
+  (`StatesLookup`)
+- `.github/workflows/sync-deploy-branch.yml` — зеркало `main` -> ветка `deploy` с файлами фреймворка (Coolify не тянет submodule)
 - `backend/post-radio.slnx` — solution
 - `tools/framework/` — submodule фреймворка (см. выше)
 - `tools/scripts/` — скрипты (`get-test-log.sh`, `sync-audio.py`, `benchmark-*.sh`, `aspire-*.sh`)

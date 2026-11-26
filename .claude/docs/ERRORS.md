@@ -51,6 +51,7 @@
 | В prod не работает то, что работало локально | В prod `Aspire/Program.cs` вообще не запускается | См. [DEPLOY.md](DEPLOY.md) — правь `docker-compose.monolith.yaml` / `Dockerfile` |
 | PgBouncer поведение отличается dev ↔ prod | Dev — Aspire `AddContainer` sidecar, prod — first-class compose service | [DEPLOY.md](DEPLOY.md) |
 | Миграции не применились | В prod нужен отдельный init-container `migrator` (DeploySetup) | [DEPLOY.md](DEPLOY.md) + [DEPLOY_TROUBLESHOOTING.md](DEPLOY_TROUBLESHOOTING.md) |
+| После смены compose в Coolify остались Domains старых сервисов; PATCH `docker_compose_domains: []` ничего не меняет | Coolify API принимает пустой список как no-op, `docker_compose_raw` - 422 | Не чистить через API: deploy перечитывает compose из git и сам убирает домены; auto-deploy выключать до push, меняющего compose ([DEPLOY_TROUBLESHOOTING.md](DEPLOY_TROUBLESHOOTING.md) § Switching the Coolify app) |
 
 ---
 
