@@ -1,0 +1,7 @@
+{
+  "cluster": {
+    "project": "backend/Orchestration/Aspire/Aspire.csproj",
+    "profile": "http",
+    "health": "http://localhost:7500"
+  }
+}

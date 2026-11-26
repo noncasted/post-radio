@@ -1,10 +1,11 @@
 # AI Self-Learning Log
 
-Исторический лог ошибок и уроков — читать перед правками в deploy/Orleans/tests.
+Исторический лог ошибок и уроков — читать перед правками в deploy/Orleans/tests. Код уроков 2-3 теперь живёт во
+фреймворке (`tools/framework/backend/Cluster`): правило остаётся, правка такого кода - задача фреймворка.
 
 ---
 
-## Lesson 1: `new Lifetime()` в тестах (CRITICAL)
+## Lesson 1: `new Lifetime()` в тестах и бенчмарках (CRITICAL)
 
 ### Ошибка
 ```csharp
@@ -17,16 +18,20 @@ lifetime.Terminate(); // не выполнится если выше броше�
 
 ### Правильно
 ```csharp
-// CORRECT — handle.Lifetime авто-терминируется ClusterTestRoot
+// CORRECT (бенчмарк, backend/Tools/Benchmarks) — handle.Lifetime авто-терминируется ClusterTestRoot
 balancer.Run(handle.Lifetime);
 // Нужен дочерний? handle.Lifetime.Child()
+
+// CORRECT (xUnit-тест, backend/Tools/Tests) — класс наследует Fixtures/LifetimeTest, Dispose терминирует TestLifetime
+balancer.Run(TestLifetime);
 ```
 
 ### Почему важно
 `ClusterTestRoot` создаёт Lifetime на каждый тест и терминирует после `Run()` (успех или падение). `new Lifetime()` обходит это: при исключении подписки и фоновые циклы остаются висеть, текут ресурсы и влияют на следующие тесты.
 
 ### Правило
-Никогда не `new Lifetime()` в тестах. Только `handle.Lifetime` или `handle.Lifetime.Child()`.
+В бенчмарках никогда не `new Lifetime()` — только `handle.Lifetime` или `handle.Lifetime.Child()`. В xUnit-тестах - `TestLifetime`
+базы `Fixtures/LifetimeTest` или lifetime фикстуры (`.claude/skills/write-test/SKILL.md`).
 
 ---
 
@@ -109,13 +114,13 @@ else
 
 ## Lesson 4: Запомни файловую структуру .telemetry
 
-См. [TELEMETRY.md](TELEMETRY.md). Частая ошибка — писать логи в произвольную папку; всё должно идти через `TelemetryPaths.GetTelemetryDir(subfolder)`.
+См. [TELEMETRY.md](TELEMETRY.md). Частая ошибка — писать логи в произвольную папку; всё должно идти через `TelemetryPaths.GetTelemetryDir(subfolder)` фреймворка (`backend/.telemetry/<subfolder>`).
 
 ---
 
 ## Lesson 5: xUnit v3 filter syntax
 
-См. [TESTING.md](TESTING.md). Частая ошибка — использовать `--filter "FullyQualifiedName~..."` (v2-синтаксис, тихо игнорируется в v3). Правильно — `-- --filter-class "*ClassName"` с обязательным `--` разделителем.
+См. [TESTING.md](TESTING.md). Частая ошибка — использовать `--filter "FullyQualifiedName~..."` (v2-синтаксис, тихо игнорируется в v3). Правильно — запускать собранный exe `backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-class "*ClassName"` (`dotnet test` на .NET 10 SDK не работает).
 
 ---
 
@@ -140,9 +145,9 @@ else
 
 | # | Дата | Файл | Ошибка | Урок | Статус |
 |---|------|------|--------|------|--------|
-| 1 | 2026-03 | Tests/* | `new Lifetime()` вместо `handle.Lifetime` | Lifetime в тестах | Fixed |
-| 2 | 2026-03 | Cluster/Coordination/RuntimePipe.cs | Non-reentrant observer-grain | `[Reentrant]` + discard | Fixed |
-| 3 | 2026-04 | Cluster/Coordination/* | Координатор ждёт свою же запись | Локальный `await` = подтверждение | Fixed |
+| 1 | 2026-03 | Tests/* (ClusterTestRoot) | `new Lifetime()` вместо `handle.Lifetime` | Lifetime в тестах | Fixed |
+| 2 | 2026-03 | Cluster/Coordination/RuntimePipe.cs (теперь фреймворк) | Non-reentrant observer-grain | `[Reentrant]` + discard | Fixed |
+| 3 | 2026-04 | Cluster/Coordination/* (теперь фреймворк) | Координатор ждёт свою же запись | Локальный `await` = подтверждение | Fixed |
 | 6 | 2026-08 | Meta/Audio/* | Load/redownload перетирает импортированный mp3 | `IsLoadingOverridden` + `SongLoadingOverriddenException` | Fixed |
 
 ---

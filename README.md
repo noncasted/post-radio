@@ -60,4 +60,4 @@ Integration tests start an Orleans test cluster and a PostgreSQL container throu
 
 ## Production
 
-Coolify builds `backend/Tools/deploy/docker-compose.yaml` from the repo root. The compose file runs the migrator before it starts the silo, coordinator and gateways. Traefik routes public traffic to `frontend`, `meta` and `console`. [`COOLIFY.md`](backend/Tools/deploy/COOLIFY.md) lists the environment variables and setup steps.
+Coolify builds the `deploy` branch (a mirror of `main` made by a GitHub workflow) with `backend/Tools/deploy/docker-compose.monolith.yaml`. The compose file runs the migrator, then one `backend` container that hosts the silo, coordinator, meta, console and the site. Traefik routes public traffic to the site, `meta` and `console`. [`COOLIFY.md`](backend/Tools/deploy/COOLIFY.md) lists the environment variables and setup steps.

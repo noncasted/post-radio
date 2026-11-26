@@ -1,84 +1,103 @@
 # Coolify deployment
 
-Production deploy is driven by `backend/Tools/deploy/docker-compose.yaml`. Coolify builds Release Docker images directly from the repository and runs the stack through Docker Compose — no `aspire run`, no nested Docker daemon and no privileged deploy container.
+Production is one Coolify application (Docker Compose build pack) with two compose locations of the same repository, both in the base directory `/backend/Tools/deploy`:
 
-## Runtime topology
+| Mode | Compose Location | When |
+| --- | --- | --- |
+| Monolith (normal) | `/docker-compose.monolith.yaml` | always; one container `backend` runs every role |
+| Services (fallback) | `/docker-compose.yaml` | rollback / debugging a single role; one container per role |
+
+Coolify builds Release Docker images on its own host and runs the stack through Docker Compose: no `aspire run`, no nested Docker daemon, no privileged deploy container. There is no Aspire dashboard in the deploy: logs and traces go to the observability stack of the host (see [Telemetry](#telemetry)).
+
+## Monolith mode
 
 ```text
 Coolify Docker host + Traefik (TLS)
 ├── pgbouncer          (DB sidecar, DB_HOST=<managed Postgres>)
-├── media-data volume  (persistent filesystem storage for audio/images)
-├── migrator           (one-shot init: Orleans + state/audit/benchmark tables)
-├── silo               (Orleans silo, Postgres clustering)
-├── coordinator        (DeployIdentity + cluster coordination)
-├── meta               (public API: meta/api domain)
-├── console            (admin Blazor console)
-├── frontend           (public WebAssembly frontend + /api proxy to meta)
-├── aspire-dashboard   (browser + OTLP endpoint)
-└── resource-service   (Docker resources feed for the dashboard Resources tab)
+├── migrator           (one-shot: Orleans schema, state/audit/benchmark tables)
+└── backend            (Orchestration/Monolith: silo, coordinator, meta, console, site in ONE process)
+volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Keys)
 ```
 
-All containers join the external Coolify Destination network `post-radio-production`. Keep that name aligned with the Destination network configured in Coolify, or update the compose file and `traefik.docker.network` labels together.
+`backend` is the `monolith` target of `backend/Orchestration/Dockerfile`, entry `dotnet Monolith.dll` (`MonolithRunner` of the framework, `tools/framework/backend/Cluster/CLAUDE.md` § Monolith). One port per host:
 
-## Build model
+| Host | Port | Public domain (Traefik labels of `backend`) |
+| --- | --- | --- |
+| meta | 8081 | `meta.post-radio.ru` |
+| console | 8082 | `console.post-radio.ru` |
+| frontend (site) | 8083 | `post-radio.ru`, `www.post-radio.ru`, `post-radio.com`, `www.post-radio.com` |
+| silo | 8084 | - |
+| coordinator | 8085 | - |
 
-Build context is the repository root. `backend/Orchestration/Dockerfile` restores the project graph once, publishes all runtime projects in one stage, then each service image copies only its own publish output selected by `ASSEMBLY_NAME`.
-
-Published .NET entry points:
-
-- `Silo`
-- `Coordinator`
-- `MetaGateway`
-- `ConsoleGateway`
-- `Frontend`
-- `DeploySetup` (migrator)
-
-For fast local smoke tests, run `./tools/scripts/publish-local.sh` and include `docker-compose.local.yaml`; it switches every .NET image to `Dockerfile.prebuilt` and copies `./publish/<Name>/` instead of rebuilding inside Docker.
+- Coolify keeps one port per service, so the compose carries the Traefik routers itself (labels of `backend`: http redirect + https routers, resolver `letsencrypt`, network `post-radio-production`). **The Domains of `backend` stay empty** in Coolify. Another host - edit the labels in the compose.
+- Healthcheck: `/ready` of all five ports; the container is healthy when all hosts are. A failing host stops the process (`restart: unless-stopped` restarts it); SIGTERM stops every host and exits 0 (`stop_grace_period: 30s`).
+- `DOTNET_gcServer=0` (workstation GC, less idle memory); `SERVICE_NAME=post-radio` is the `service.name` of spans and metrics, the logs carry the role.
+- The site proxies `/api` to meta and the console reaches meta by `services__meta__http__0=http://localhost:8081`.
+- `console-keys` and `media-data` are the same volume names as in the services compose, so data and cookies carry over between the modes (the console sets the application name `post-radio-console`).
 
 ## Coolify application settings
 
 - **Build Pack:** Docker Compose
-- **Base Directory:** `/`
-- **Docker Compose Location:** `/backend/Tools/deploy/docker-compose.yaml`
-- **Custom Docker Options:** empty (do not use `--privileged`)
-- **Destination Network:** `post-radio-production`
+- **Git Branch:** `deploy` (the mirror, see [Deploy mirror](#deploy-mirror); `main` has the framework as a submodule that Coolify does not fetch)
+- **Base Directory:** `/backend/Tools/deploy` (the folder of the composes: Coolify runs `docker compose` with it as the project directory, and `build.context: ../../..` of the composes resolves to the repository root only from there, `DEPLOY_TROUBLESHOOTING.md` § `lstat /backend`)
+- **Docker Compose Location:** `/docker-compose.monolith.yaml` (relative to the base directory; services mode: `/docker-compose.yaml`)
+- **Domains:** empty for every service (the labels route)
+- **Custom Docker Options:** empty (no `--privileged`)
+- **Destination Network:** `post-radio-production` (external; the name is in the compose and in `traefik.docker.network`)
 
-## Domains
+Prerequisites on the host: the Destination network `post-radio-production` with Postgres and `coolify-proxy` on it, and the external network `observability` of the logs and traces stack (`tools/framework/deploy/observability/CLAUDE.md`). Without either, `docker compose up` fails on the external network.
 
-Configure these in the Coolify UI or by overriding the matching `SERVICE_FQDN_*` env vars:
+Switching modes: change the Compose Location, deploy once (Coolify loads the compose of that deploy), keep Domains empty in the monolith. Old containers of the other mode are removed by Coolify.
 
-- `https://<frontend-domain>` → service `frontend`, port `8080`
-- `https://<meta-domain>` → service `meta`, port `8080`
-- `https://<console-domain>` → service `console`, port `8080`
-- `https://<aspire-domain>` → service `aspire-dashboard`, port `18888`
+## Deploy mirror
 
-The Aspire dashboard container exposes more than one port, so include `:18888` in the Coolify domain field when the UI requires an explicit target port.
+Coolify does not fetch git submodules, so it builds the orphan branch `deploy`, generated by `.github/workflows/sync-deploy-branch.yml`:
+
+- trigger: push to `main` that touches `backend/**`, `tools/metadata/**`, `tools/framework`, `.dockerignore`, `.editorconfig` or the workflow itself; or `workflow_dispatch`. A push that touches none of them does not redeploy;
+- content: `MIRROR_PATHS` of this repository + the framework at the commit `main` pins, as plain files, only `FRAMEWORK_PATHS` under `tools/framework/` (`backend shared common`, root props, `global.json`, `client/core/Analyzers/Framework.Analyzers.dll`);
+- the branch is force-pushed from a fresh repository: never commit to `deploy` by hand;
+- no secrets: the framework repository `noncasted/framework` is public and is fetched anonymously; the push of `deploy` uses the built-in `GITHUB_TOKEN` (`permissions: contents: write`);
+- while the application is on `deploy`, the push of the branch triggers the Coolify webhook, so a workflow run is a deploy;
+- a build file missing from the mirror shows up as `CS0006` in the Coolify build: add the path to `FRAMEWORK_PATHS` (`DEPLOY_TROUBLESHOOTING.md`).
 
 ## Environment variables
 
-Set these in Coolify; mark secrets as secret values.
+Set these in Coolify; mark secrets as secret values. Only variable names are listed here.
 
 | Name | Purpose |
 | --- | --- |
 | `DB_HOST` | Coolify-internal hostname of the managed Postgres resource |
-| `DB_PORT` | Postgres port, usually `5432` |
+| `DB_PORT` | Postgres port, optional, default `5432` |
 | `DB_NAME` | Database name |
 | `DB_USER` | Database user |
-| `DB_PASSWORD` | Database password |
-| `CONSOLE_TOKEN` | Admin login token for `/login?token=...` |
-| `ASPIRE_TOKEN` | Browser token for Aspire Dashboard |
-| `OTEL_API_KEY` | OTLP API key shared by services and dashboard |
+| `DB_PASSWORD` | Database password (secret) |
+| `CONSOLE_TOKEN` | Admin login token for `/login?token=...` (secret; **required**, the compose fails without it) |
 | `SOUNDCLOUD_PROXY` | Optional SOCKS5 proxy for SoundCloud traffic. Set it when tracks download as 30s previews: SoundCloud resolves streaming rights by request region and reports `policy=SNIP` for tracks not licensed where the deploy runs. |
-| `SOUNDCLOUD_AUTH` | Optional full `Authorization` header, e.g. `OAuth <token>`. Authenticates the session but does not lift regional restrictions. Mark as secret. |
+| `SOUNDCLOUD_AUTH` | Optional full `Authorization` header, e.g. `OAuth <token>`. Authenticates the session but does not lift regional restrictions (secret). |
 
-Both SoundCloud variables default to blank, which means anonymous and direct. The
-first line of every playlist load or redownload run prints the resolved session
-(`proxy=`, `geo=`, `probedTrackPolicy=`), so a deploy can be checked against what
-SoundCloud actually sees.
+Removed with the Aspire dashboard: `ASPIRE_TOKEN`, `OTEL_API_KEY` (delete them in Coolify).
 
-The compose passes both `postgres` and `ConnectionStrings__postgres`; keep both because the migrator and application helpers read different key shapes.
+Both SoundCloud variables default to blank, which means anonymous and direct. The first line of every playlist load or redownload run prints the resolved session (`proxy=`, `geo=`, `probedTrackPolicy=`), so a deploy can be checked against what SoundCloud actually sees.
 
-## Readiness ordering
+Literals set by the compose (not Coolify variables), all validated at startup (fail fast, `DEPLOY_TROUBLESHOOTING.md`): `Orleans__ClusterId` / `Orleans__ServiceId` = `post-radio`, `Cors__AllowedOrigins=none` (the browser reaches meta only through the site `/api` proxy), `MediaStorage__RootPath=/app/media`, `Monolith__Hosts__<Tag>__Port`, `services__meta__http__0`. The compose passes both `postgres` and `ConnectionStrings__postgres`; keep both because the migrator and application helpers read different key shapes. The compose uses literals instead of `${NAME:-default}` because Coolify keeps the first default value it saw.
+
+## Migrator
+
+`migrator` is the image of `backend/Tools/DeploySetup/Dockerfile`; it runs before `backend` (`service_completed_successfully`) and exits. It creates the Orleans clustering schema and the state, audit and benchmark tables. No data repair step is needed for the move to the framework serializer: production had no lost `IsValid = false` marks (song rows without the key are rows of valid tracks written before `[Id(7)]`), and the framework serializer stores `false` from now on.
+
+## Telemetry
+
+Logs and traces go to the observability stack of the host (the contract for the games: `tools/framework/deploy/observability/CLAUDE.md`), read through the `backend-logs` skill (`prod logs post-radio ...`, `prod traces ...`). The compose sets it all, no Coolify variables: `OTEL_EXPORTER_OTLP_ENDPOINT=http://otlp:4318`, `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (VictoriaLogs rejects OTLP JSON), `OTEL_RESOURCE_ATTRIBUTES=service.namespace=post-radio,deployment.environment=production`, `Telemetry__ExportMetrics=false` (the stack stores no metrics). `backend` (and in the services mode every .NET service) joins `observability`; `backend` has `gw_priority: 100` on `post-radio-production`.
+
+## Build model
+
+Build context is the repository root (the mirror root on Coolify). `backend/Orchestration/Dockerfile` restores the project graph once; the services target publishes `backend/Orchestration/Services/<Role>/<Role>.Service.csproj` (`Silo`, `Coordinator`, `MetaGateway`, `ConsoleGateway`, `Frontend`; assembly = role name) and each service image copies its output by `ASSEMBLY_NAME`; the `monolith` target publishes `backend/Orchestration/Monolith/Monolith.csproj` (output `hosts/<Role>/` with each host's appsettings and coordinator `config.*.json`, one shared `wwwroot`). Both copy `tools/metadata/` next to the binaries.
+
+For fast local smoke tests of the services mode, run `./tools/scripts/publish-local.sh` and include `docker-compose.local.yaml`; it switches every .NET image to `Dockerfile.prebuilt`.
+
+## Services mode (fallback)
+
+`docker-compose.yaml`: `pgbouncer`, `migrator`, `silo`, `coordinator`, `meta`, `console`, `frontend`, each on port 8080, domains set per service in the Coolify UI (`SERVICE_FQDN_<NAME>_8080`), same variables as above. Readiness order:
 
 ```text
 pgbouncer ─┐
@@ -86,16 +105,11 @@ migrator ──┴─> silo ─> coordinator ─┬─> meta ─> frontend
                                    └─> console
 ```
 
-`media-data` is mounted at `/app/media` for `silo`, `coordinator`, `meta` and `console`. The app creates `/app/media/audio` and `/app/media/images` automatically.
-
-- `pgbouncer` uses `pg_isready`.
-- `migrator` exits after `PostResourcesSetup.Run` completes.
-- `silo`, `coordinator`, `meta` and `console` use `/ready` from `MapDefaultEndpoints`.
-- `frontend` uses `/` because it is a lightweight static frontend/proxy and does not host the Orleans health endpoints.
+`media-data` is mounted at `/app/media` for `silo`, `coordinator`, `meta` and `console`; `console-keys` at `/root/.aspnet/DataProtection-Keys` for the console (`user: root`).
 
 ## Local smoke test
 
-Create `backend/Tools/deploy/.env.local` from `.env.example`, set `DB_HOST=host.docker.internal` if Postgres runs on the host, then run:
+Create `backend/Tools/deploy/.env.local` from `.env.example` (`DB_HOST=host.docker.internal` if Postgres runs on the host), create the network once (`docker network create observability`), then:
 
 ```bash
 ./tools/scripts/publish-local.sh
@@ -105,24 +119,13 @@ docker compose \
   -f backend/Tools/deploy/docker-compose.yaml \
   -f backend/Tools/deploy/docker-compose.local.yaml \
   up --build -d
-
-docker compose \
-  --env-file backend/Tools/deploy/.env.local \
-  -f backend/Tools/deploy/docker-compose.yaml \
-  -f backend/Tools/deploy/docker-compose.local.yaml \
-  ps
 ```
 
-Local port map:
-
-- `meta`: <http://localhost:7100>
-- `console`: <http://localhost:7102>
-- `frontend`: <http://localhost:7103>
-- `aspire-dashboard`: <http://localhost:7200>
+Host ports of the local overlay: `meta` <http://localhost:7100>, `console` <http://localhost:7102>, `frontend` <http://localhost:7103>. These are ports of the compose smoke test only; the dev cluster (`aspire run`) uses 7500+ (`.claude/docs/DEPLOY.md`). The monolith compose can be built and run locally with the same `--env-file`; on a machine behind a VPN build with the host network (`DEPLOY_TROUBLESHOOTING.md`).
 
 ## Troubleshooting notes
 
 - If containers cannot resolve the managed Postgres hostname, they are not on the same Coolify Destination network as Postgres. Verify the network name and the per-service `networks` entries.
 - If Traefik routes to a dead or unreachable backend IP, keep `traefik.docker.network` pinned to the same external network used by all public services.
-- If Blazor console buttons fail after redeploy, check that `console-keys` is mounted at `/root/.aspnet/DataProtection-Keys` and the service runs as `root`.
-- If the Aspire Dashboard opens but Resources is empty, check that `resource-service` can read `/var/run/docker.sock` and that `COMPOSE_PROJECT_FILTER` matches the compose project name (`post-radio`).
+- If Blazor console buttons fail after redeploy, check that `console-keys` is mounted at `/root/.aspnet/DataProtection-Keys` and the container runs as `root`.
+- Logs and traces: the `backend-logs` skill; more cases in `.claude/docs/DEPLOY_TROUBLESHOOTING.md`.

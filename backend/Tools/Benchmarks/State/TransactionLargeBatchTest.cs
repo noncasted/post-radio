@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -44,7 +45,7 @@ public class TransactionLargeBatchTest
 
             async Task Process(int grainCount)
             {
-                var ids = TestParticipants.Create(_orleans, grainCount);
+                var ids = TestParticipants.Create(_orleans, grainCount).Track<TransactionTestState>(Cleanup);
 
                 var result = await _transactions.Run(() => ids.Run<ITransactionTestGrain>(grain => grain.Increment()));
 

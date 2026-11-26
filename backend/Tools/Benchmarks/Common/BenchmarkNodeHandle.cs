@@ -1,6 +1,7 @@
 using Cluster.Discovery;
 using Common.Extensions;
-using Common.Reactive;
+using Internal;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -32,6 +33,12 @@ public class BenchmarkNodeHandle
     {
         _startedNodes.Add((service, nodeName));
         return _utils.StartNode(service, nodeName, payload);
+    }
+
+    // Starts the node on every role of the cluster (the required set of the startup config).
+    public Task StartNodeOnEveryRole(string nodeName, object? payload = null)
+    {
+        return Task.WhenAll(_utils.StartupConfig.RequiredServices.Select(role => StartNode(role, nodeName, payload)));
     }
 
     public async Task TerminateAllNodes()

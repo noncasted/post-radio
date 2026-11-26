@@ -10,13 +10,28 @@
         <Project Path="Orchestration/ConsoleGateway/ConsoleGateway.csproj" />
         <Project Path="Orchestration/Coordinator/Coordinator.csproj" />
         <Project Path="Orchestration/Extensions/Extensions.csproj" />
+        <Project Path="Orchestration/GameComposition/GameComposition.csproj" />
         <Project Path="Orchestration/MetaGateway/MetaGateway.csproj" />
+        <Project Path="Orchestration/Monolith/Monolith.csproj" />
         <Project Path="Orchestration/Silo/Silo.csproj" />
     </Folder>
-    <Project Path="Cluster/Cluster.csproj" />
-    <Project Path="Common/Common.csproj" />
+    <Folder Name="/Orchestration/Services/">
+        <Project Path="Orchestration/Services/ConsoleGateway/ConsoleGateway.Service.csproj" />
+        <Project Path="Orchestration/Services/Coordinator/Coordinator.Service.csproj" />
+        <Project Path="Orchestration/Services/Frontend/Frontend.Service.csproj" />
+        <Project Path="Orchestration/Services/MetaGateway/MetaGateway.Service.csproj" />
+        <Project Path="Orchestration/Services/Silo/Silo.Service.csproj" />
+    </Folder>
+    <Folder Name="/Framework/">
+        <Project Path="../tools/framework/shared/framework.shared.csproj" />
+        <Project Path="../tools/framework/common/framework.common.csproj" />
+        <Project Path="../tools/framework/backend/Common/Common.csproj" />
+        <Project Path="../tools/framework/backend/Infrastructure/Infrastructure.csproj" />
+        <Project Path="../tools/framework/backend/Cluster/Cluster.csproj" />
+        <Project Path="../tools/framework/backend/Console/Console.csproj" />
+        <Project Path="../tools/framework/backend/ClientTelemetry/ClientTelemetry.csproj" />
+    </Folder>
     <Project Path="Console/Console.csproj" />
     <Project Path="Frontend/Frontend.csproj" />
-    <Project Path="Infrastructure/Infrastructure.csproj" />
     <Project Path="Meta/Meta.csproj" />
 </Solution>

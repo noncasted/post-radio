@@ -6,7 +6,12 @@ namespace Aspire;
 public record DbUpstream
 {
     public required string Host { get; init; }
+
+    /// <summary>Port inside the container network (what pgbouncer's databases.ini points at).</summary>
     public required int Port { get; init; }
+
+    /// <summary>Port published on the developer machine (the "db" connection string); pgbouncer takes the next one.</summary>
+    public required int HostPort { get; init; }
     public required string Database { get; init; }
     public required string User { get; init; }
     public required string Password { get; init; }
@@ -28,9 +33,9 @@ public static class DbUpstreamFactory
         var password = local["Password"];
 
         var postgres = builder
-                       .AddContainer("postgres", "postgres", "17.6")
+                       .AddContainer("postgres", "postgres", "17.11")
                        .WithHttpEndpoint(port: port, targetPort: 5432, name: "tcp", isProxied: false)
-                       .WithVolume("mines-leader-postgres-data", "/var/lib/postgresql/data")
+                       .WithVolume("post-radio-postgres-data", "/var/lib/postgresql/data")
                        .WithEnvironment("POSTGRES_PASSWORD", password)
                        .WithEnvironment("POSTGRES_DB", database)
                        .WithEnvironment("POSTGRES_USER", user)
@@ -41,6 +46,7 @@ public static class DbUpstreamFactory
         {
             Host = "postgres",
             Port = 5432,
+            HostPort = port,
             Database = database,
             User = user,
             Password = password,

@@ -1,15 +1,27 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
 
+    <!-- The public radio site (a factory of its WebApplication, FrontendHost): a plain web host that proxies to meta,
+         not a cluster participant. Run alone by Orchestration/Services/Frontend, next to the roles by a monolith. -->
     <PropertyGroup>
-        <AssemblyName>Frontend</AssemblyName>
+        <AssemblyName>Frontend.Site</AssemblyName>
         <RootNamespace>Frontend</RootNamespace>
+        <!-- The wwwroot is served from the root ("js/radio-core.js"), not from _content/<assembly>: the same paths in
+             the separate service and in a monolith. -->
+        <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
     </PropertyGroup>
+
+    <Import Project="..\Orchestration\Roles.props"/>
 
     <ItemGroup>
         <!-- Same reason as ConsoleGateway: the SDK image does not auto-restore the package
              that carries _framework/blazor.web.js, and without it publish output has no
              Blazor bootstrap script. -->
         <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets"/>
+    </ItemGroup>
+
+    <!-- The telemetry defaults and the health paths of the framework hosts (AddTelemetryDefaults, TelemetryInstrumentation). -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -1,10 +1,9 @@
-using Benchmarks;
-using Cluster;
 using Cluster.Configs;
 using Cluster.Coordination;
 using Cluster.Deploy;
 using Cluster.Discovery;
 using Cluster.Monitoring;
+using Cluster.Monitoring.Online;
 using Cluster.State;
 using Common;
 using Common.Extensions;
@@ -12,94 +11,94 @@ using Infrastructure;
 using Infrastructure.Execution;
 using Infrastructure.Startup;
 using Infrastructure.State;
-using Meta.Audio;
-using Meta.Images;
-using Meta.Online;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Orchestration;
 
+// Cluster services of every host kind. Project services come from the modules of ClusterComposition.
 public static class ProjectsSetupExtensions
 {
     extension(IHostApplicationBuilder builder)
     {
-        public IHostApplicationBuilder SetupCoordinator()
+        public IHostApplicationBuilder SetupCoordinator(ClusterComposition composition)
         {
+            // Basic services
             builder
                 .AddServiceDefaults()
                 .AddOrleansClient();
 
-            builder
-                .AddBase(ServiceTag.Coordinator);
-
+            // Coordinator-specific readiness: deploy identity assigned by DeployIdentity BackgroundService
             builder.Services.AddHealthChecks()
                    .AddCheck<CoordinatorReadyHealthCheck>("coordinator-deploy", tags: ["ready"]);
 
+            builder.Services.Configure<CoordinatorHealthOptions>(_ => { });
+
+            builder.Add<ClusterConfigsSetup>()
+                   .As<ICoordinatorSetupCompleted>();
+
+            // Online users of the deploy: one tracker, on the coordinator only.
+            builder.AddOnlineTracker();
+
+            // Cluster services
+            builder
+                .AddBase(ServiceTag.Coordinator, composition);
+
             return builder;
         }
 
-        public IHostApplicationBuilder SetupMetaGateway()
+        // A gateway: an Orleans client host with the client endpoints (meta gateway, game server).
+        public IHostApplicationBuilder SetupGateway(ServiceTag role, ClusterComposition composition)
         {
+            // Basic services
             builder
                 .AddServiceDefaults()
                 .AddOrleansClient();
 
-            builder
-                .AddBase(ServiceTag.Meta)
-                .ConfigureCors();
-
             builder.Services.AddOpenApi();
+
+            // Cluster services
+            builder
+                .AddBase(role, composition)
+                .ConfigureCors();
 
             return builder;
         }
 
-        public IHostApplicationBuilder SetupSilo()
+        public IHostApplicationBuilder SetupSilo(ServiceTag role, ClusterComposition composition)
         {
+            // Basic services
             builder
                 .AddServiceDefaults()
                 .ConfigureSilo();
 
-            builder
-                .AddBase(ServiceTag.Silo);
-
             builder.Add<SideEffectsWorker>()
                    .As<IHostedService>();
+
+            // Cluster services
+            builder
+                .AddBase(role, composition);
 
             return builder;
         }
 
-        public IHostApplicationBuilder SetupConsole()
+        public IHostApplicationBuilder SetupConsole(ServiceTag role, ClusterComposition composition)
         {
+            // Basic services
             builder
                 .AddServiceDefaults()
                 .AddOrleansClient();
 
+            // Cluster services
             builder
-                .AddBase(ServiceTag.Console)
-                .AddBlazorComponents();
-
-            builder.Services.AddHttpClient("meta", c => c.BaseAddress = new Uri("http://meta"));
-
-            var testsAssembly = typeof(IClusterTest).Assembly;
-
-            foreach (var type in testsAssembly.GetTypes())
-            {
-                if (type.IsAbstract || type.IsInterface)
-                    continue;
-
-                if (!typeof(IClusterTest).IsAssignableFrom(type))
-                    continue;
-
-                builder.Services.AddSingleton(type);
-                builder.Services.AddSingleton(typeof(IClusterTest), sp => sp.GetRequiredService(type));
-            }
+                .AddBlazorComponents()
+                .AddBase(role, composition);
 
             return builder;
         }
 
-        private IHostApplicationBuilder AddBase(ServiceTag serviceTag)
+        private IHostApplicationBuilder AddBase(ServiceTag serviceTag, ClusterComposition composition)
         {
             if (builder is WebApplicationBuilder webBuilder)
                 webBuilder.Host.UseDefaultServiceProvider(options => options.ValidateOnBuild = true);
@@ -113,6 +112,11 @@ public static class ProjectsSetupExtensions
             builder.Add<DeployContext>()
                    .As<IDeployContext>();
 
+            builder.Add<ClusterStartupConfig>()
+                   .As<IClusterStartupConfig>();
+
+            builder.ConfigureRequiredServices(composition.RequiredServices.ToArray());
+
             builder
                 .AddEnvironment(serviceTag)
                 .AddServiceLoop()
@@ -124,14 +128,9 @@ public static class ProjectsSetupExtensions
                 .AddClusterFeatures()
                 .AddConfigs()
                 .AddSideEffects()
-                .AddTests()
-                .AddStates()
-                .AddMonitoring()
-                .AddHeapDiagnostics()
-                .AddMediaStorage()
-                .AddAudioServices()
-                .AddImagesServices()
-                .AddOnlineServices();
+                .AddStates(composition)
+                .AddMartenStore()
+                .AddMonitoring();
 
             builder.Add<DbSource>()
                    .As<IDbSource>();
@@ -139,15 +138,18 @@ public static class ProjectsSetupExtensions
             builder.Add<StateStorageReader>()
                    .As<IStateStorageReader>();
 
-            builder.Services.AddHostedService<MetricsSnapshotService>();
+            builder.AddMetricsSnapshots();
+
+            foreach (var module in composition.Modules)
+                module.ConfigureServices(serviceTag, builder);
 
             return builder;
         }
 
-        private IHostApplicationBuilder AddStates()
+        private IHostApplicationBuilder AddStates(ClusterComposition composition)
         {
             var states = new List<GrainStateInfo>();
-            GeneratedStatesRegistration.AddAllStates(states);
+            composition.RegisterStates(states);
             var registry = new GrainStatesRegistry(states);
             builder.Add(registry).As<IGrainStatesRegistry>();
             return builder;
@@ -159,7 +161,7 @@ public static class ProjectsSetupExtensions
                    .As<ISideEffectsStorage>();
 
             builder.Services.Add<SideEffectsMonitorService>()
-                   .As<ILocalSetupCompleted>();
+                             .As<ILocalSetupCompleted>();
 
             return builder;
         }
@@ -168,56 +170,9 @@ public static class ProjectsSetupExtensions
         {
             builder.Services
                    .AddRazorComponents()
-                   .AddInteractiveServerComponents()
-                   .AddHubOptions(options => {
-                       options.MaximumReceiveMessageSize = 10 * 1024 * 1024;
-                   });
+                   .AddInteractiveServerComponents();
 
             return builder;
-        }
-
-        private IHostApplicationBuilder AddTests()
-        {
-            builder.Add<BenchmarkRunner>();
-            builder.Add<BenchmarkStorage>();
-            builder.Add<ClusterTestUtils>();
-
-            var testsAssembly = typeof(IClusterTest).Assembly;
-
-            foreach (var type in testsAssembly.GetTypes())
-            {
-                if (type.IsAbstract || type.IsInterface)
-                    continue;
-
-                if (!IsTestNodeType(type))
-                    continue;
-
-                builder.Services.AddSingleton(type);
-                builder.Services.AddSingleton(typeof(ICoordinatorSetupCompleted), sp => sp.GetRequiredService(type));
-            }
-
-            builder.Add<StateMigrationTest.MigrationTestStep_V0>()
-                   .As<IStateMigrationStep>();
-
-            builder.Add<StateMigrationTest.MigrationTestStep_V1>()
-                   .As<IStateMigrationStep>();
-
-            return builder;
-        }
-
-        private static bool IsTestNodeType(Type type)
-        {
-            var current = type.BaseType;
-
-            while (current != null)
-            {
-                if (current.IsGenericType && current.GetGenericTypeDefinition() == typeof(BenchmarkNode<>))
-                    return true;
-
-                current = current.BaseType;
-            }
-
-            return false;
         }
     }
 }

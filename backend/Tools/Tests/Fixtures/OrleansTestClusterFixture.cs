@@ -3,16 +3,21 @@ using Cluster.Discovery;
 using Cluster.State;
 using Common;
 using Common.Extensions;
-using Common.Reactive;
+using Internal;
 using Infrastructure;
 using Infrastructure.Execution;
 using Infrastructure.Startup;
 using Infrastructure.State;
+using JasperFx;
+using Marten;
+using Meta.Audio;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Orleans.TestingHost;
+using Shared;
 using Tests.Grains;
 using Xunit;
+using Orchestration;
 using TaskScheduler = Infrastructure.Execution.TaskScheduler;
 
 namespace Tests.Fixtures;
@@ -64,13 +69,24 @@ public class OrleansTestClusterFixture : IAsyncLifetime
                 dbSource.Value.Returns(dataSource);
                 services.AddSingleton(dbSource);
 
+                // Marten document store for event sourcing tests: the hosts' settings over the test registry.
+                var martenStore = DocumentStore.For(options => {
+                    options.Connection(dataSource);
+                    options.AutoCreateSchemaObjects = AutoCreate.All;
+                    MartenSetupExtensions.Configure(options, BuildStatesRegistry());
+                });
+                services.AddSingleton<IDocumentStore>(martenStore);
+
                 // State registry — register all grain states
                 services.AddSingleton<IGrainStatesRegistry>(BuildStatesRegistry());
 
                 // Core Orleans utilities
                 services.AddSingleton<IStateSerializer, StateSerializer>();
                 services.AddSingleton<IStateMigrations, StateMigrations>();
+                services.AddSingleton<DirectStorage>();
                 services.AddSingleton<IStateStorage, StateStorage>();
+                services.AddSingleton<IEventStorage, EventStorage>();
+                services.AddSingleton(provider => new Lazy<ITransactionConfig>(provider.GetRequiredService<ITransactionConfig>));
                 services.AddSingleton<ITransactions, Transactions>();
                 services.AddSingleton<IOrleans, OrleansUtils>();
                 services.AddSingleton<ISideEffectsStorage, SideEffectsStorage>();
@@ -78,6 +94,10 @@ public class OrleansTestClusterFixture : IAsyncLifetime
                 // State factory for grain [State] attribute injection
                 services.AddSingleton<IStateFactory, StateFactory>();
                 services.AddSingleton<IAttributeToFactoryMapper<StateAttribute>, StateAttributeMapper>();
+
+                // Event state factory for grain [EventState] attribute injection
+                services.AddSingleton<IEventStateFactory, EventStateFactory>();
+                services.AddSingleton<IAttributeToFactoryMapper<EventStateAttribute>, EventStateAttributeMapper>();
 
                 // Migration steps (V0→V1 chain targeting MigrationTestState_1)
                 services.AddSingleton<IStateMigrationStep, MigrationTestStep_V0>();
@@ -91,6 +111,10 @@ public class OrleansTestClusterFixture : IAsyncLifetime
                 // StateCollection utilities for tests
                 services.AddSingleton(typeof(StateCollectionUtils<,>));
 
+                // Mock StateCollections for domain grains
+                services.AddSingleton(Substitute.For<IStateCollection<long, SongState>>());
+                services.AddSingleton(Substitute.For<IStateCollection<Guid, PlaylistState>>());
+
                 // Messaging
                 services.AddSingleton<IMessaging, Infrastructure.Messaging>();
                 services.AddSingleton<IDurableQueueClient, DurableQueueClient>();
@@ -100,8 +124,7 @@ public class OrleansTestClusterFixture : IAsyncLifetime
                 // Service environment
                 services.AddSingleton<IServiceEnvironment>(new ServiceEnvironment
                 {
-                    IsDevelopment = true,
-                    Tag = ServiceTag.Silo
+                    Tag = GameRoles.Silo
                 });
 
                 // Service loop — mock as started
@@ -111,14 +134,12 @@ public class OrleansTestClusterFixture : IAsyncLifetime
 
                 // Cluster participant context — mock as initialized
                 var participantContext = Substitute.For<IClusterParticipantContext>();
-                participantContext.IsInitialized.Returns(new ViewableProperty<bool>(true));
+                participantContext.IsInitialized.Returns(new SharedViewableProperty<bool>(true));
                 services.AddSingleton(participantContext);
 
                 // Cluster flags — all enabled
                 var clusterFlags = Substitute.For<IClusterFlags>();
-                clusterFlags.MatchmakingEnabled.Returns(true);
                 clusterFlags.SideEffectsEnabled.Returns(true);
-                clusterFlags.SnapshotDiffGuardEnabled.Returns(true);
                 services.AddSingleton(clusterFlags);
 
                 // Configs — all with default values via TestAddressableState
@@ -154,10 +175,7 @@ public class OrleansTestClusterFixture : IAsyncLifetime
         RegisterConfig<ISideEffectsConfig, SideEffectsOptions>(services, "config.sideEffects");
 
         RegisterConfig<ITransactionConfig, TransactionOptions>(services, "config.transaction",
-            o => {
-                o.LockWaitSeconds = 2f;
-                o.StuckGraceSeconds = 5f;
-            });
+            o => o with { LockWaitSeconds = 2f, StuckGraceSeconds = 5f });
         RegisterConfig<IDurableQueueConfig, DurableQueueOptions>(services, "config.durableQueue");
         RegisterConfig<ITaskBalancerConfig, TaskBalancerOptions>(services, "config.taskBalancer");
 
@@ -170,21 +188,22 @@ public class OrleansTestClusterFixture : IAsyncLifetime
         var clusterFeatures = Substitute.For<IClusterFeatures>();
         clusterFeatures.Value.Returns(features.Value);
         clusterFeatures.IsInitialized.Returns(true);
-        clusterFeatures.MatchmakingEnabled.Returns(true);
         clusterFeatures.SideEffectsEnabled.Returns(true);
-        clusterFeatures.SnapshotDiffGuardEnabled.Returns(true);
         services.AddSingleton(clusterFeatures);
     }
 
     private static void RegisterConfig<TInterface, TOptions>(
         IServiceCollection services,
         string? jsonName = null,
-        Action<TOptions>? configure = null)
+        Func<TOptions, TOptions>? configure = null)
         where TInterface : class, IAddressableState<TOptions>
         where TOptions : class, new()
     {
         var value = jsonName != null ? ConfigLoader.Load<TOptions>(jsonName) : new TOptions();
-        configure?.Invoke(value);
+
+        if (configure != null)
+            value = configure(value);
+
         var state = new TestAddressableState<TOptions>(value);
         services.AddSingleton<TInterface>(CreateConfigMock<TInterface, TOptions>(state));
     }

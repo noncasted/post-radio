@@ -2,6 +2,8 @@ using Common;
 using Common.Extensions;
 using Infrastructure;
 using Meta.Audio;
+using Meta.Media;
+using Meta.Operations;
 using Microsoft.Extensions.Logging;
 using SoundCloudExplode;
 using SoundCloudExplode.Exceptions;

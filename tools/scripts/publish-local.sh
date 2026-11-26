@@ -13,11 +13,11 @@ publish() {
     dotnet publish "$csproj" -c Release -o "publish/$name" /p:UseAppHost=false --nologo -v q
 }
 
-publish Silo           backend/Orchestration/Silo/Silo.csproj
-publish Coordinator    backend/Orchestration/Coordinator/Coordinator.csproj
-publish MetaGateway    backend/Orchestration/MetaGateway/MetaGateway.csproj
-publish Frontend backend/Frontend/Frontend.csproj
-publish ConsoleGateway backend/Orchestration/ConsoleGateway/ConsoleGateway.csproj
+publish Silo           backend/Orchestration/Services/Silo/Silo.Service.csproj
+publish Coordinator    backend/Orchestration/Services/Coordinator/Coordinator.Service.csproj
+publish MetaGateway    backend/Orchestration/Services/MetaGateway/MetaGateway.Service.csproj
+publish Frontend       backend/Orchestration/Services/Frontend/Frontend.Service.csproj
+publish ConsoleGateway backend/Orchestration/Services/ConsoleGateway/ConsoleGateway.Service.csproj
 publish DeploySetup    backend/Tools/DeploySetup/DeploySetup.csproj
 
 echo

@@ -1,0 +1,17 @@
+{
+  "root": "backend",
+  "utility": [
+    "/Extensions/"
+  ],
+  "feature": [
+    "Meta/Audio/",
+    "Meta/Images/",
+    "Meta/Online/",
+    "Frontend/"
+  ],
+  "game_namespaces": [
+    "Meta",
+    "Frontend",
+    "Orchestration"
+  ]
+}

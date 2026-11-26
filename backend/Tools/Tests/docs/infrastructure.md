@@ -1,10 +1,17 @@
-# Infrastructure Tests
+# Test Infrastructure
 
-Restored infrastructure coverage from the reference `backend/Tools/Tests` project:
+`Fixtures/` and `Grains/` repeat the pixel-swarm test project (`/projects/pixel-swarm/backend/Tools/Tests`):
 
-- `Execution/` — service loop, task queue, task balancer.
-- `Messaging/` — durable queues, runtime pipes, runtime channels, correlation IDs, catch-up and retry behavior.
-- `State/` — addressable state, side effects, state collections, migrations, storage batch operations, transactions.
-- `Fixtures/` and `Grains/` — shared Orleans/Testcontainers fixtures and test grains used by the integration tests.
+- `OrleansTestClusterFixture` + `OrleansIntegrationCollection` - one in-process silo with the framework state, messaging
+  and task services, configs from `Orchestration/Services/Coordinator/config.*.json` (`ConfigLoader`), the states of the generated
+  `Tests.StatesLookup` (`<StatesLookupNamespace>Tests</StatesLookupNamespace>`: production states + test grain states).
+  The game collections the grains need (`IStateCollection<long, SongState>`, `IStateCollection<Guid, PlaylistState>`)
+  are substitutes.
+- `DatabaseFixture` - shared PostgreSQL 17 container, one database per fixture, reset before every test
+  (`IntegrationTestBase.InitializeAsync`).
+- `SideEffectTestFixture` / `SideEffectTestPipeline` - the side effects pipeline driven by hand (no game side effects yet).
+- `LifetimeTest` - base of unit tests that need a lifetime: terminated in `Dispose` of the test instance.
+- `ManualTimeProvider` - a clock moved by hand (`Advance`).
 
-`State/` and most `Messaging/` tests require Docker because the fixture starts PostgreSQL through Testcontainers.
+The framework-owned tests that used to live here (`Execution/`, `Messaging/`, `State/`) were deleted: the same classes
+are in `tools/framework/backend/Tests`.

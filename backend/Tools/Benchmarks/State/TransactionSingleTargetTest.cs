@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -36,6 +37,7 @@ public class TransactionSingleTargetTest
         {
             handle.Progress.SetStatus(OperationStatus.InProgress);
             var id = Guid.NewGuid();
+            Cleanup.Track<TransactionTestState>(id);
             await handle.RunConcurrentIterations(payload, () => Process(id));
 
             return;

@@ -4,6 +4,8 @@ Concrete failure modes hit during the Coolify Compose migration and how to recog
 
 ## Coolify shared network not joined
 
+> Historical: the current composes use the external Destination network `post-radio-production` (plus `observability`), see `DEPLOY.md`. The reasoning below (the network must be named per service) still holds with that name instead of `coolify`.
+
 **Symptom.** Migrator (or any service) crashes at startup with Npgsql `Name or service not known` / `Failed to resolve host name` for the managed Postgres host (e.g. `qxeff0tbfccmhj4i8qn404o6`). Local `docker compose up` works fine, only Coolify deploys break.
 
 **Cause.** Coolify-managed Postgres lives on the shared bridge network named `coolify`. Our compose, by default, gets its own per-project bridge (`zufqewcez1k024uw3hnzspzp_default`). DNS for the managed resource is only resolvable inside `coolify`, so containers on the project bridge cannot reach it.
@@ -37,9 +39,9 @@ Verify: `sudo docker network inspect coolify --format '{{range .Containers}}{{.N
 
 The setup is gated on `OrleansQuery` existence, so first deploy bootstraps everything and subsequent deploys are essentially no-ops. If you upgrade Orleans, re-check upstream `PostgreSQL-Clustering.sql` — the supplemental row may have been merged and the patch can be removed.
 
-## Console returns 502 / Gateway Timeout while game and meta work
+## Console returns 502 / Gateway Timeout while meta and the site work
 
-**Symptom.** `https://console.minesleader.xyz/login` hangs and returns 504, but `meta` / `game` on identical Traefik labels are fine. Container itself is `Up (healthy)`, internal `curl http://localhost:8080/login` works, `coolify-proxy` access logs do not show the request.
+**Symptom.** `https://console.post-radio.ru/login` hangs and returns 504, but `meta` / the site on identical Traefik labels are fine. Container itself is `Up (healthy)`, internal `curl http://localhost:8080/login` works, `coolify-proxy` access logs do not show the request.
 
 **Cause.** Traefik's dynamic router store can hold a stale entry for the host pointing at a dead container after a redeploy or a rapid label change. The router exists — Traefik resolves the host — but the upstream IP is gone, hence the timeout (request enters Traefik, never leaves).
 
@@ -52,7 +54,7 @@ sudo docker exec coolify-proxy wget -qO- http://127.0.0.1:8080/api/http/routers 
 # scan host for label collisions on the same hostname
 sudo docker ps --format "{{.Names}}" | while read c; do
   sudo docker inspect "$c" --format '{{range $k,$v := .Config.Labels}}{{$k}}={{$v}} {{end}}' \
-    | grep -q "console.minesleader.xyz" && echo "=== $c ==="
+    | grep -q "console.post-radio.ru" && echo "=== $c ==="
 done
 ```
 
@@ -65,7 +67,7 @@ sudo docker restart coolify-proxy
 
 We hit this once after the rapid healthcheck-tuning redeploy cycle. A clean Redeploy from the Coolify UI fixed it without needing the proxy restart, presumably because Coolify reissues all dynamic config on Redeploy.
 
-If the symptom returns, the nuclear option is to rename the offending hostname temporarily (e.g. `admin.minesleader.xyz`) — that bypasses any cached router and confirms whether the issue is host-name-bound or container-bound.
+If the symptom returns, the nuclear option is to rename the offending hostname temporarily (e.g. `admin.post-radio.ru`) — that bypasses any cached router and confirms whether the issue is host-name-bound or container-bound.
 
 ## `host.docker.internal` does not resolve in pgbouncer (local only)
 
@@ -108,34 +110,13 @@ Double-check with `psql` against the actual managed Postgres after a deploy: `\d
 
 Verify: edit a `.cs` file, rerun `docker build` locally, confirm the `restore` step shows `CACHED`. If not, the `COPY --parents` glob is wrong.
 
-## Aspire Dashboard Resources tab is empty
-
-**Symptom.** Telemetry tabs (Logs, Traces, Metrics) work; Resources tab shows no entries.
-
-**Cause.** The standalone `mcr.microsoft.com/dotnet/aspire-dashboard` image only renders Resources when `DASHBOARD__RESOURCESERVICECLIENT__URL` points at a gRPC server implementing the resource contract. Stock dashboard ships none.
-
-**Fix.** `resource-service` container (forked `noncasted/Aspire.ResourceServer.Standalone`) provides this. Required pieces:
-- `DASHBOARD__RESOURCESERVICECLIENT__URL=http://resource-service:80` on `aspire-dashboard`.
-- `resource-service` mounts `/var/run/docker.sock:ro`.
-- `COMPOSE_PROJECT_FILTER=mines-leader` env on `resource-service` so it filters our containers out of the entire Docker host.
-
-If the tab is still empty, check `docker logs <resource-service>` — most failures are permission-related on the socket mount or label-filter typos.
-
 ## Console healthcheck fails with 302 redirects
 
 **Symptom.** `console` container marked unhealthy. `docker exec console curl -v http://localhost:8080/ready` returns `302 → /login`.
 
 **Cause.** Console gateway has an auth middleware that redirects every unauthenticated request to `/login`. Health endpoints were not on its allowlist.
 
-**Fix.** `ConsoleGateway/Program.cs` registers an explicit allowlist for `/health`, `/alive`, `/ready` before the auth middleware. If you add a new health route, add it to the allowlist too.
-
-## Aspire Dashboard browser nags about insecure OTLP
-
-**Symptom.** Dashboard console / browser warning about OTLP API key over plain HTTP.
-
-**Cause.** OTLP traffic between services and the dashboard is intra-compose plain HTTP — by design, never leaves the host network. Dashboard cannot tell.
-
-**Fix.** Not a bug, do not switch to TLS for intra-cluster OTLP. The browser warning is about the dashboard UI itself, which already has TLS via Coolify Traefik. Ignore.
+**Fix.** The console host (`backend/Orchestration/Services/ConsoleGateway/Program.cs`, `ConsoleHost` of the framework) registers an explicit allowlist for `/health`, `/alive`, `/ready` before the auth middleware. If you add a new health route, add it to the allowlist too.
 
 ## Coolify build fails with `lstat /backend: no such file or directory`
 
@@ -145,7 +126,7 @@ If the tab is still empty, check `docker logs <resource-service>` — most failu
 
 **Fix.** Coolify UI → App → General:
 - **Base Directory:** `/backend/Tools/deploy`
-- **Docker Compose Location:** `/docker-compose.yaml`
+- **Docker Compose Location:** `/docker-compose.monolith.yaml` (services mode: `/docker-compose.yaml`)
 
 That puts project-directory at `/backend/Tools/deploy/`, so `context: ../../..` resolves to the repo root. Any time you move the compose file, update both fields together.
 
@@ -181,30 +162,13 @@ If you ever bump to a newer syntax version (e.g. `1.8`), check that it is a `-la
 
 **Fix (historical, superseded).** The current Dockerfile avoids the problem entirely by publishing all six services **sequentially in a single RUN** inside one `publish-all` stage. No cache-mount needed. If you ever fork the Dockerfile back to per-service publish stages, add `sharing=locked` to the cache mount: `--mount=type=cache,id=nuget,target=/root/.nuget/packages,sharing=locked`.
 
-## Coolify routes to wrong port on multi-port container
+## Coolify routes to wrong port / one port per service (monolith)
 
-**Symptom.** Service with multiple exposed ports returns 502 / Gateway Timeout even though the container is healthy and traffik labels exist. Rotating Redeploys may intermittently fix it.
+**Symptom.** A service with several exposed ports returns 502 / Gateway Timeout although the container is healthy; or only one of several domains of the monolith container `backend` works.
 
-**Cause.** Coolify generates Traefik labels from the **Domains** UI field. When the Domain is just `https://x.example.com` (no port) and the service exposes more than one port, Traefik has no deterministic way to pick a backend. It may pick the OTLP port (18889) instead of the frontend (18888) and hang.
+**Cause.** Coolify generates Traefik labels from the **Domains** field and keeps one port per service (its API drops `:port`). With several ports Traefik has no deterministic backend.
 
-**Fix.** In Coolify UI → Domains, always include the port for multi-port services:
-```
-https://aspire.minesleader.xyz:18888
-```
-Single-port services (meta/game/console on 8080) can omit the port — Traefik picks the only option. Affects `aspire-dashboard` (18888 / 18889 / 18890). If you expose a second port on any other service, add `:port` to its Domain entry.
-
-## Resource-service image tag out of sync with fork SHA
-
-**Symptom.** After pushing a fix to the fork, rebuild pulls new code but the container keeps running the old behaviour. `docker inspect` shows the old short-SHA in the image tag.
-
-**Cause.** Compose pins the fork by `build.context: https://github.com/noncasted/Aspire.ResourceServer.Standalone.git#<sha>` and tags the image `mines-leader/resource-service:<short-sha>`. BuildKit caches the git clone by URL+ref. If we bump only the `context:` ref but leave the `image:` tag unchanged, docker may still use the cached image layer under the old tag.
-
-**Fix.** When you update the fork:
-1. Bump the full SHA in `build.context`.
-2. Bump the short-SHA in `image:` to match.
-3. If still stale: `docker compose build --no-cache resource-service` on the host (Coolify Redeploy sometimes does this automatically, sometimes not).
-
-Keep both fields in lock-step — grep the compose for the old SHA and replace both occurrences when updating.
+**Fix.** In the monolith mode `backend` listens on five ports (8081-8085), so its routers are written by hand as Traefik labels in `docker-compose.monolith.yaml` and the Domains of `backend` stay **empty** in Coolify. Do not fill them: Coolify would add a second router for one port. Another host or port - edit the labels in the compose. In the services mode every service has the single port 8080, so a Domain without a port is fine.
 
 ## Dev: Aspire persistent container stuck on wrong network
 
@@ -222,49 +186,19 @@ docker rm -f postgres-<dcp-id> pgbouncer-<dcp-id>
 
 **Symptom.** `aspire run` fails to start Postgres: `Ports=map[] ExposedPorts=...` — container is alive but no host-port binding. All downstream services time out.
 
-**Cause.** Someone left `ml-pg` (a standalone `docker run postgres -p 9432:5432`) running on the host. Aspire's `DbUpstreamFactory` also tries to bind host port 9432 (from `ConnectionStrings:db` in `appsettings.json`). The second bind silently fails with `isProxied: false`, leaving the container unrouted, and dcp then also does not attach it to the aspire bridge.
+**Cause.** Someone left `ml-pg` (a standalone `docker run postgres -p 9832:5432`) running on the host. Aspire's `DbUpstreamFactory` also tries to bind host port 9832 (the Postgres port of `backend/Orchestration/Aspire/Program.cs`). The second bind silently fails with `isProxied: false`, leaving the container unrouted, and dcp then also does not attach it to the aspire bridge.
 
 **Fix.** Before `aspire run`:
 ```bash
 docker stop ml-pg
 ```
-Symmetric hygiene before the reverse: when switching from local compose testing to `aspire run`, stop whatever container was bound to 9432.
+Symmetric hygiene before the reverse: when switching from local compose testing to `aspire run`, stop whatever container was bound to 9832.
 
-Long-term option: change `ConnectionStrings:db` port to something unlikely to collide (e.g. 15432) in `appsettings.json`, so dev never fights other Postgres-like containers.
-
-## Aspire Dashboard: every page throws `CryptographicException: key ... was not found in the key ring`
-
-**Symptom.** Opening any tab in the Aspire Dashboard (StructuredLogs, Traces, Metrics, …) immediately fails with a Blazor unhandled-exception circuit error. Server logs show `The key {<guid>} was not found in the key ring` from `Microsoft.AspNetCore.DataProtection.KeyManagement.KeyRingBasedDataProtector.UnprotectCore`.
-
-**Cause.** The `mcr.microsoft.com/dotnet/aspire-dashboard` image stores ASP.NET Core DataProtection keys under `/root/.aspnet/DataProtection-Keys` by default — an in-container path that does not survive a container restart. Every redeploy generates a fresh keyring. The browser still sends the previous instance's `ProtectedBrowserStorage` cookie, the new container cannot decrypt it, every page that calls `BrowserStorageBase.GetAsync` throws on first parameter set.
-
-**Fix.** Persist the keyring on a named volume:
-
-```yaml
-services:
-  aspire-dashboard:
-    volumes:
-      - aspire-dashboard-keys:/root/.aspnet/DataProtection-Keys
-
-volumes:
-  aspire-dashboard-keys:
-```
-
-After the next deploy the keyring is stable across restarts. Existing browser cookies stay invalid forever (their key is gone) — clear cookies for the dashboard host once and the loop ends.
-
-## Aspire Dashboard Console Logs tab throws `Status(StatusCode="Unknown", Detail="Exception was thrown by handler.")`
-
-**Symptom.** Any Console Logs view in the dashboard immediately fails. Server logs show `Grpc.Core.RpcException: Status(StatusCode="Unknown", Detail="Exception was thrown by handler.")` from `Aspire.Dashboard.Model.DashboardClient.SubscribeConsoleLogs`.
-
-**Cause.** Our forked `resource-service` (`noncasted/Aspire.ResourceServer.Standalone`) was looking up the target container in `GetResourceLogs` by raw Docker container name (`<project>-<service>-<N>`). After fork patch #3 (display name from `com.docker.compose.service` label), `Resource.Name` sent by the dashboard is the service label (`silo`, `migrator`, …) — they never match, `Single(...)` throws `InvalidOperationException`, gRPC wraps it as Unknown.
-
-**Fix.** Patched in fork commit `31272a1`: `GetResourceLogs` mirrors the same precedence as `Resource.FromDockerContainer` (compose-service label first, container name fallback) and degrades gracefully (`SingleOrDefault` + warn log + empty stream) when no container matches.
-
-If you bump the fork further, keep this invariant: the lookup key in `GetResourceLogs` must match whatever `FromDockerContainer` writes into `Resource.Name`.
+Long-term option: the dev ports are the +400 set (Postgres 9832, pgbouncer 9833, see `DEPLOY.md`) precisely so that the dev clusters of other games run side by side; a collision means a container of another project holds the port.
 
 ## Console: `Failed to load resource: 404` for `_framework/blazor.web.js` (Blazor admin dead)
 
-**Symptom.** `https://console.minesleader.xyz/login` loads, but every page is dead — no buttons clickable, top-bar links return 404, browser console shows `blazor.web.js:1 Failed to load resource: the server responded with a status of 404`. `/_content/...` and `/css/...` work fine. `/_framework/blazor.web.js` returns 404 from prod, even though `MapStaticAssets()` is wired and the manifest (`<svc>.staticwebassets.endpoints.json`) lists the route.
+**Symptom.** `https://console.post-radio.ru/login` loads, but every page is dead — no buttons clickable, top-bar links return 404, browser console shows `blazor.web.js:1 Failed to load resource: the server responded with a status of 404`. `/_content/...` and `/css/...` work fine. `/_framework/blazor.web.js` returns 404 from prod, even though `MapStaticAssets()` is wired and the manifest (`<svc>.staticwebassets.endpoints.json`) lists the route.
 
 **Cause (after a long detour).** The `mcr.microsoft.com/dotnet/sdk` image — both `:10.0`, `:10.0.201`, `:10.0.202` — does **not** auto-restore the private `Microsoft.AspNetCore.App.Internal.Assets` package, even for Web SDK projects that need it. That package is the actual carrier of `blazor.web.js`, `dotnet.js`, etc; without it, `dotnet publish` writes the manifest pointing at files that do not exist on disk (because they were never copied — never even fetched). Local hosts have the package because earlier projects pulled it; the SDK image starts clean and the implicit framework reference for Web SDK is not enough to drag it in.
 
@@ -307,11 +241,11 @@ If the output is empty after this fix, search the SDK image for the package — 
 
 ## Console (Blazor admin): `AntiforgeryValidationException: token could not be decrypted` after every redeploy
 
-**Symptom.** Identical mechanism to the Aspire dashboard DataProtection bug, but for our own admin console. Server logs show `Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException` wrapping `CryptographicException: The key {<guid>} was not found in the key ring`. Every form POST (every button, every save) fails silently after a redeploy.
+**Symptom.** The admin console only (the DataProtection keyring is lost on every container restart). Server logs show `Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException` wrapping `CryptographicException: The key {<guid>} was not found in the key ring`. Every form POST (every button, every save) fails silently after a redeploy.
 
-**Cause.** Same as the dashboard: ASP.NET Core DataProtection auto-generates an in-container keyring at `/root/.aspnet/DataProtection-Keys`. Container restart → fresh keyring → cookies set by the previous instance (auth cookie, antiforgery cookie) become undecryptable. Auth cookie failures redirect users to `/login`; antiforgery failures look like silent button no-ops.
+**Cause.** ASP.NET Core DataProtection auto-generates an in-container keyring at `/root/.aspnet/DataProtection-Keys`. Container restart → fresh keyring → cookies set by the previous instance (auth cookie, antiforgery cookie) become undecryptable. Auth cookie failures redirect users to `/login`; antiforgery failures look like silent button no-ops.
 
-**Fix.** Persist the keyring on a named volume, same shape as the dashboard:
+**Fix.** Persist the keyring on a named volume:
 
 ```yaml
 services:
@@ -326,59 +260,7 @@ volumes:
 
 Apply this to **every** Blazor Server-rendered service that uses cookies / antiforgery. After the next redeploy, ask users to clear cookies for the console host once — old cookies are encrypted with the now-discarded ephemeral key and will never decrypt again.
 
-**Why `user: root`.** The aspnet base image runs the entrypoint as a non-root user by default in some variants. The `/root/...` directory is owned by root, so the writable volume mount needs root. Same one-line fix on `aspire-dashboard` for the same reason.
-
-## Compose `git+sha` references must use the FULL commit SHA
-
-**Symptom.** Coolify build aborts immediately on the resource-service stage:
-```
-ERROR: failed to read dockerfile: failed to load cache key:
-       repository does not contain ref b2f751c, output: ""
-```
-Even though the SHA exists on `origin` and `git rev-parse b2f751c` resolves locally.
-
-**Cause.** BuildKit's `git://...#<ref>` source resolver does **not** accept abbreviated SHAs. Branch names and tags work; full 40-char SHAs work. Anything between (8/12-char shorthand) fails, because BuildKit calls `git fetch --depth=1 <ref>` and the git protocol only accepts full SHAs there.
-
-**Fix.** Use the full SHA in compose, keep the short-SHA only for the local `image:` tag (cosmetic):
-```yaml
-build:
-  context: https://github.com/<owner>/<repo>.git#ba56b364bfb7d56262e984c476071a811af07c5a
-image: mines-leader/resource-service:ba56b36
-```
-
-When you bump the fork, copy the full SHA into `context:` (`git rev-parse HEAD` in the fork worktree), then truncate it for the image tag.
-
-## Resource-service fork: `CS0718 'static type cannot be used as type argument'` after .NET 10 bump
-
-**Symptom.** Building the standalone resource-service fork on net10 fails on `Services/DashboardService.cs`:
-```
-CS1520: Method must have a return type
-CS0718: 'DashboardService': static types cannot be used as type arguments
-```
-on every `ILogger<DashboardService>` and on the constructor.
-
-**Cause.** `Grpc.Tools` generates a static container class `DashboardService` in the proto's namespace (`Aspire.ResourceService.Proto.V1`). Our wrapper class is also called `DashboardService` and inherits from `Proto.V1.DashboardService.DashboardServiceBase`. C# 14 / .NET 10 name resolution started preferring the inherited (proto-generated) static type when an unqualified `DashboardService` is referenced inside the class body — the wrapper class becomes inaccessible to itself.
-
-**Fix.** Rename the wrapper to something that does not collide. Our fork uses `ContainerDashboardService` (commit `b2f751c`). Inheritance line stays fully qualified:
-```csharp
-internal sealed class ContainerDashboardService : Proto.V1.DashboardService.DashboardServiceBase
-```
-`Program.cs` uses `app.MapGrpcService<ContainerDashboardService>()`. Test assemblies have to be updated in lock-step (CS0234) — our fork commit `ba56b36` did this.
-
-If you regenerate the gRPC bindings or rename the proto service, re-evaluate the collision.
-
-## Resource-service fork: `NU1902` for OpenTelemetry packages
-
-**Symptom.** Restore fails (treated as error) with:
-```
-NU1902: Package 'OpenTelemetry.Api' 1.10.0 has a known moderate severity vulnerability
-```
-
-**Cause.** `Directory.Build.props` in the fork sets `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`. Upstream pinned OpenTelemetry to 1.10.0; later advisories upgraded that to NU1902.
-
-**Fix.** Bump every OpenTelemetry.* package in `src/Aspire.ResourceService.Standalone.ServiceDefaults/*.csproj` to ≥ 1.15.0 (we use 1.15.2 stable + 1.15.0-beta.1 for the GrpcNetClient/Process instrumentations). Fork commit `ca5558e`.
-
-Future advisories will need the same kind of bump; do not turn off `TreatWarningsAsErrors` to dodge it.
+**Why `user: root`.** The aspnet base image runs the entrypoint as a non-root user by default in some variants. The `/root/...` directory is owned by root, so the writable volume mount needs root.
 
 ## `BaseIntermediateOutputPath` per service breaks ProjectReference resolution
 
@@ -398,7 +280,7 @@ Future advisories will need the same kind of bump; do not turn off `TreatWarning
 ```csharp
 // before
 app.UseHttpsRedirection();
-app.UseStaticFiles();        // ❌ delete
+app.UseStaticFiles();        // delete
 ...
 app.MapStaticAssets();
 
@@ -407,39 +289,7 @@ app.UseHttpsRedirection();
 ...
 app.MapStaticAssets();
 ```
-Done in `ConsoleGateway/Program.cs`. Apply the same change to any other Web SDK service that mixes the two.
-
-## Aspire Dashboard takes ~2 minutes to become reachable after deploy
-
-**Symptom.** Right after a successful redeploy, `https://aspire.minesleader.xyz/` hangs / 504s for 1-3 minutes, then suddenly works. Console and game services are responsive immediately.
-
-**Cause.** `aspire-dashboard` is wired with `depends_on: resource-service condition: service_started`. `service_started` waits only until Docker has booted the container, **not** until its gRPC port is actually accepting connections. The dashboard kicks off `WatchResources` immediately, the call fails (port not yet listening), and the gRPC channel goes into exponential back-off. Each retry doubles the delay; after a few rounds the back-off window happens to land just past the moment resource-service is ready, and the next call succeeds.
-
-**Fix.** Replace `service_started` with `service_healthy` and add a TCP healthcheck to `resource-service`:
-
-```yaml
-resource-service:
-  healthcheck:
-    test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/80 && echo ok >&3"]
-    interval: 1s
-    retries: 30
-    start_period: 2s
-
-aspire-dashboard:
-  depends_on:
-    resource-service:
-      condition: service_healthy
-```
-
-Without `start_period`, the first failed checks during the ~3-second cold start mark the container unhealthy and Coolify may flap it. With it, the dashboard waits the real ~5s instead of the back-off ~120s.
-
-## "Login to the dashboard at http://localhost:18888" startup log line
-
-**Symptom.** Aspire dashboard logs `Login to the dashboard at http://localhost:1...` (truncated). Looks alarming.
-
-**Cause.** Cosmetic. The dashboard prints its bind address (always `0.0.0.0:18888` inside the container) and assumes the user opens it as `localhost`. Coolify Traefik terminates TLS externally and proxies to that bind address.
-
-**Fix.** Ignore. The real entry point is `https://aspire.<your-domain>/` and the browser-token URL is shown inside the dashboard UI after first login — not in this log line.
+Done in the console host. Apply the same change to any other Web SDK service that mixes the two.
 
 ## Quick reference: where to look when a deploy goes sideways
 
@@ -454,16 +304,56 @@ Without `start_period`, the first failed checks during the ~3-second cold start 
 | Migrator fails | `docker logs <migrator>` for Npgsql error | both `postgres` and `ConnectionStrings__postgres` set |
 | Silo never goes healthy | `docker logs <silo>` for `OrleansQuery` errors | `OrleansClusteringSetup` ran (migrator logs) |
 | Service unreachable via HTTPS | `coolify-proxy` access logs for the host | Traefik routers API for stale entries |
-| Resources tab empty | `docker logs <resource-service>` | socket mount + project filter env |
-| Resource-service stuck on old SHA | `image:` tag matches `context:` SHA? | `docker compose build --no-cache resource-service` |
 | Dev: pgbouncer `DNS lookup failed: postgres` | `docker ps` persistent postgres/pgbouncer still around? | `docker rm -f` them, rerun `aspire run` |
-| Dev: Aspire postgres `Ports=map[]` | other Postgres on 9432? | `docker stop ml-pg` before `aspire run` |
+| Dev: Aspire postgres `Ports=map[]` | other Postgres on 9832? | `docker stop ml-pg` before `aspire run` |
+| `CS0006` (metadata file not found) on a Coolify build | `deploy` mirror: is the path in `FRAMEWORK_PATHS` of `sync-deploy-branch.yml`? | `Framework.Analyzers.dll` and the framework props must be in the mirror |
+| `backend` exits right after start, message about a missing setting | required env: `CONSOLE_TOKEN`, `Cors__AllowedOrigins`, `Orleans__ClusterId`/`ServiceId`, `MediaStorage__RootPath` | set it in the compose / Coolify, see below |
+| pgbouncer crashes with `unknown parameter` | `suspend_timeout` in `pgbouncer.ini` (dev) | removed for 1.26, see below |
+| Local `docker build` hangs on NuGet restore | VPN on the machine | build with network host, see below |
 | RAM blew up after deploy | `docker stats --no-stream` filtered by project prefix | a service stuck in restart loop |
 | Blazor `_framework/blazor.web.js` 404 | `Microsoft.AspNetCore.App.Internal.Assets` in csproj? | version matches SDK pack `Microsoft.AspNetCore.App.Ref/<ver>` |
 | Blazor buttons silently dead | server logs for `AntiforgeryValidationException` | persistent DataProtection volume + `user: root` |
-| `repository does not contain ref <sha>` | `context:` uses **full** 40-char SHA, not abbreviated | `git rev-parse <ref>` to get full SHA |
-| Resource-service `CS0718 / CS0234` after rename | static class collision with proto-generated `DashboardService` | wrapper renamed everywhere incl. tests |
 | `NU1902` advisory for OTel | bump OpenTelemetry.* to ≥ 1.15 in fork's ServiceDefaults csproj | do not disable TreatWarningsAsErrors |
 | `CS0246` flood after Dockerfile tweak | per-service `BaseIntermediateOutputPath` was added? | revert — it breaks transitive ProjectReferences |
-| Aspire dashboard 504 for first ~2 min | `depends_on: resource-service` is still `service_started`? | switch to `service_healthy` + TCP healthcheck on resource-service |
 | `_blazor/negotiate` 502/503/504 then container is `Up healthy` | Traefik pool holding the previous container ID | `docker restart coolify-proxy` (kicks all sites for ~10 s) |
+
+## CS0006 on Coolify: `metadata file '.../Framework.Analyzers.dll' could not be found`
+
+**Symptom.** The Coolify build fails in restore / publish with `CS0006` or a missing project under `tools/framework/...`; the same code builds locally.
+
+**Cause.** Coolify builds the `deploy` branch, a mirror made by `.github/workflows/sync-deploy-branch.yml` from `main`: the framework submodule is copied as plain files, only the paths of `FRAMEWORK_PATHS` (`backend shared common`, the root props and `global.json`, `client/core/Analyzers/Framework.Analyzers.dll`). A file the build needs and the list lacks is missing in the mirror (the analyzer dll is the usual one: `backend/Directory.Build.props` compiles with it).
+
+**Fix.** Add the path to `FRAMEWORK_PATHS` in the workflow and run it (push to `main` under the watched paths, or `workflow_dispatch`). Check the mirror before Coolify does: `git archive` of the framework pin into a clean tree plus the copy step, then `docker compose -f backend/Tools/deploy/docker-compose.monolith.yaml build`. Never commit to `deploy` by hand: the workflow force-pushes it.
+
+## `backend` fails at startup: a required setting is missing
+
+**Symptom.** The container exits right after start (`restart: unless-stopped` loops it) with a message that a setting is empty.
+
+**Cause.** The settings below are validated at startup and fail fast, there are no fallbacks:
+
+| Setting | Where | Rule |
+|---|---|---|
+| `CONSOLE_TOKEN` | console | real value outside Development; the compose uses `${CONSOLE_TOKEN:?}`, so the deploy fails before the start if the Coolify variable is missing |
+| `Cors__AllowedOrigins` | meta | meta throws outside Development when empty; `none` = no browser origin (the site reaches meta server to server through `/api`) |
+| `Orleans__ClusterId`, `Orleans__ServiceId` | every cluster role | `post-radio` in both composes (`dev` in the dev cluster) |
+| `MediaStorage__RootPath` | every cluster role | `/app/media` on the `media-data` volume; the old default `AppContext.BaseDirectory/media` is gone |
+| `Monolith__Hosts__<Tag>__Port` | monolith | for `Silo`, `Coordinator`, `Meta`, `Console`, `Frontend`; tags are case-sensitive |
+| `services__meta__http__0` | site and console | `http://localhost:8081` in the monolith, `http://meta:8080` in the services mode; the site throws without it |
+
+**Fix.** Set the missing variable in the compose or in Coolify. Do not set `ASPNETCORE_HTTPS_PORT`: the site then answers `/ready` with a 307 and the healthcheck fails.
+
+## pgbouncer 1.26 rejects `suspend_timeout`
+
+**Symptom.** Dev pgbouncer (or a prod pgbouncer on a newer image) exits at start with an unknown-parameter error, roles never reach Postgres.
+
+**Cause.** pgbouncer 1.26 removed `suspend_timeout`. The generated `pgbouncer.ini` of the dev cluster no longer has it.
+
+**Fix.** Do not add it back. Both the dev cluster (`PgBouncerFactory`) and the compose files pin `edoburu/pgbouncer:v1.26.1-p0`; keep the two tags equal when updating.
+
+## Local docker build cannot reach NuGet behind a VPN
+
+**Symptom.** `docker compose build` (or `docker build`) hangs in `dotnet restore` or fails to reach `api.nuget.org`, while `dotnet restore` on the host works.
+
+**Cause.** With a VPN on the machine (low MTU) the TLS of the traffic forwarded from the docker bridge stalls; the host network works. Local only: the build host of Coolify is not affected.
+
+**Fix.** Build with the host network, without changing the repository: `docker build --network host ...` or a temporary compose override with `build: { network: host }` in `/tmp`.

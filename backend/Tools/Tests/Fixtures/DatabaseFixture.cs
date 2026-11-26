@@ -1,5 +1,6 @@
 using Common;
 using Npgsql;
+using Shared;
 using Testcontainers.PostgreSql;
 
 namespace Tests.Fixtures;
@@ -28,8 +29,7 @@ public class DatabaseFixture : IAsyncDisposable
         {
             if (_sharedContainer == null)
             {
-                _sharedContainer = new PostgreSqlBuilder()
-                                   .WithImage("postgres:17")
+                _sharedContainer = new PostgreSqlBuilder("postgres:17")
                                    .WithUsername("test")
                                    .WithPassword("test")
                                    .Build();
@@ -98,7 +98,6 @@ public class DatabaseFixture : IAsyncDisposable
                                    version int NOT NULL,
                                    primary key {indexDef}
                                );
-                               CREATE INDEX ix_{info.TableName} ON {info.TableName} USING btree {indexDef};
                                """;
             await cmd.ExecuteNonQueryAsync();
         }

@@ -1,13 +1,14 @@
 using Common;
 using Infrastructure;
 using Infrastructure.State;
+using Shared;
 
 namespace Benchmarks;
 
 [GenerateSerializer]
 [GrainState(Table = "state_test_transactional_state", State = "transaction_test", Lookup = "TransactionTest",
     Key = GrainKeyType.Guid)]
-public class TransactionTestState : IStateValue
+public class TransactionTestState : IDirectStateValue
 {
     [Id(0)]
     public int Value { get; set; }

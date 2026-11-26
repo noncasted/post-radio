@@ -31,7 +31,7 @@ Do not reinvent download/upload. Run `tools/scripts/sync-audio.py`.
 
 If the user names a console URL, use it. Otherwise:
 
-- local = `http://localhost:7103`
+- local = `http://localhost:7503`
 - prod = `https://console.post-radio.ru`
 
 Token: `$CONSOLE_TOKEN` or `--token` from the user message. Prod without a token — stop. Do not hardcode a token into the skill or commit it.
@@ -41,7 +41,7 @@ Token: `$CONSOLE_TOKEN` or `--token` from the user message. Prod without a token
 ```bash
 SCRIPT=tools/scripts/sync-audio.py
 DUMP=audio-dump
-LOCAL=http://localhost:7103
+LOCAL=http://localhost:7503
 PROD=https://console.post-radio.ru
 ```
 
@@ -60,7 +60,7 @@ If not `200`, start the cluster (`/start-cluster`) or report that the console is
 2. Run in background, unbuffered, log to `/tmp/sync-audio-download.log`:
 ```bash
 python3 -u tools/scripts/sync-audio.py \
-  --console http://localhost:7103 \
+  --console http://localhost:7503 \
   --token "$CONSOLE_TOKEN" \
   --missing-only \
   --skip-existing \

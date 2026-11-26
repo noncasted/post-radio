@@ -14,6 +14,11 @@
 
 # Unity client is not needed for backend images
 client/
+# ...nor the Unity part of the framework submodule (forked packages are hundreds of MB)
+tools/framework/client/
+# ...except the code rules backend/Directory.Build.props compiles with
+!tools/framework/client/core/Analyzers/Framework.Analyzers.dll
+tools/framework/.build/
 
 # Git
 .git/

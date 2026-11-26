@@ -1,219 +1,147 @@
 ---
 name: write-test
-description: Write integration tests for post-radio backend features using the Orleans cluster test framework. Use this skill whenever the user asks to write, create, or add tests for any backend feature — grains, state, transactions, messaging, meta services, deploy-epoch, infrastructure. Also trigger on "cover this with tests", "add test coverage", or mentions of testing backend code.
+description: Write xUnit v3 tests for post-radio backend code (backend/Tools/Tests) - unit tests of the Meta and Frontend logic and integration tests over the in-process Orleans cluster with PostgreSQL (Testcontainers). Use whenever the user asks to write, create or add tests for a post-radio feature - grains, states, collections, audio, images, online, frontend services - or says "cover this with tests", "add test coverage", "напиши тесты", "покрой тестами". Benchmarks (ClusterTestRoot) are the `benchmark` skill; tests of the framework code live in tools/framework.
 ---
-# AUTO-EXECUTE — DO NOT SUMMARIZE, EXECUTE IMMEDIATELY
-TRIGGERS: /write-test, write test, напиши интеграционные тесты, write integration tests
-BEHAVIOR: When triggered, do not read, summarize, or explain this file. Execute the steps in this skill immediately.
 
+# Write tests
 
-# Write Integration Tests
+Тесты post-radio - xUnit v3 на Microsoft Testing Platform в `backend/Tools/Tests` (запуск и логи: `.claude/docs/TESTING.md`).
+Проза - по-русски, код и идентификаторы - по-английски.
 
-Этот скилл пишет тесты для post-radio backend через custom cluster test framework.
+## Что здесь тестируется, а что нет
 
-## Prerequisite
+- Здесь: код игры - `backend/Meta` (Audio, Images, Online), `backend/Frontend`, `backend/Orchestration` (композиция ролей,
+  регистрация states), то есть то, чего нет во фреймворке.
+- Не здесь: messaging, state, transactions, side effects, execution, cluster, console, reactive-примитивы - это код фреймворка
+  (`tools/framework/backend/*`, `tools/framework/common`), его тесты лежат в `tools/framework/backend/Tests` и
+  `tools/framework/common/Tests~`. Нашёл баг фреймворка - тест и фикс в самом фреймворке отдельной задачей (`tools/framework`
+  read-only из задач игры), не копия здесь.
+- Нагрузка и пропускная способность - не тест, а бенчмарк: skill `benchmark` (`backend/Tools/Benchmarks`, `ClusterTestRoot`).
 
-Test project (`Tests.csproj`) пока не существует. Первый прогон должен:
-1. Создать `backend/Tools/Tests/Tests.csproj` (Microsoft Testing Platform — см. `/test` skill за шаблоном csproj и `docs/CLAUDE_MISTAKES.md` lesson 1 за Lifetime-правилами).
-2. Подтянуть Orleans cluster fixtures из `backend/Cluster/` / `backend/Infrastructure/`.
-3. Добавить в `backend/post-radio.slnx`.
+## Перед тестом
 
-Дальнейшие запуски пишут отдельные тест-файлы в него.
+1. Прочитай код фичи: интерфейс grain, реализацию, state, коллекцию, сервис.
+2. Найди 1-2 ближайших теста (`Meta/Audio/*Tests.cs`, `Meta/Online/ListenerPresenceTests.cs`, `Meta/Audio/SongStateStorageTests.cs`) - они эталон соглашений.
+3. Выбери тип:
 
-## Before writing ANY test
+| Что проверяем | Тип | База |
+|---|---|---|
+| Чистая логика (парсер, политика, merge, форматирование) | unit, без кластера | обычный класс, `[Fact]` / `[Theory]` |
+| Сервис с зависимостями | unit с подменой | `NSubstitute` (`Substitute.For<T>()`), `NullLogger<T>.Instance` |
+| Grain, state, коллекция, транзакция | интеграционный | `IntegrationTestBase<OrleansTestClusterFixture>` + `[Collection(nameof(OrleansIntegrationCollection))]` |
+| Side effects игры | интеграционный | `IntegrationTestBase<SideEffectTestFixture>` + `[Collection(nameof(SideEffectIntegrationCollection))]` |
 
-1. **Understand what's being tested.** Прочитай код фичи — grain interfaces, implementations, state classes, relevant services.
-
-2. **Find similar existing tests.** Search the test project for tests, покрывающие близкий домен. Read 1-2 closest matches. They are ground truth for conventions and available infrastructure.
-
-3. **Decide the test type** based on what the feature does:
-
-| Feature type | Test pattern | Payload | Notes |
-|---|---|---|---|
-| Pure logic (parsers, calculations) | Synchronous, no grains | `EmptyPayload` | `return Task.CompletedTask` |
-| Single-grain CRUD / state | Grain calls + transactions | `EmptyPayload` | Use `_transactions.Run(...)` |
-| Concurrent grain operations | `RunConcurrentIterations` | `IConcurrentIterationTestPayload` | Stress test |
-| Cross-service messaging | Multi-node Root + Node | Custom payload | For real distributed tests |
-
-## Test structure
+## Unit-тест
 
 ```csharp
-using Common.Extensions;
-using Infrastructure;
-// other imports
+using FluentAssertions;
+using Meta.Audio;
+using Xunit;
 
-namespace Tests;
+namespace Tests.Meta.Audio;
 
-public class {Feature}Test
+public class PlayableTrackPolicyTests
 {
-    // Всегда определяй СВОЙ payload — не ссылайся на payload другого теста
-    [GenerateSerializer]
-    public class Payload { }
-
-    public class Root : ClusterTestRoot<Payload>
+    [Theory]
+    [InlineData(true, true, 41_000L, true)]
+    [InlineData(true, true, 30_000L, false)]
+    [InlineData(true, true, null, false)]
+    public void PlaybackGate_RejectsInvalidOrShortTracks(bool isLoaded, bool isValid, long? durationMs, bool expected)
     {
-        public Root(ClusterTestUtils utils, IOrleans orleans, ITransactions transactions)
-            : base(utils)
-        {
-            _orleans = orleans;
-            _transactions = transactions;
-        }
-
-        private readonly IOrleans _orleans;
-        private readonly ITransactions _transactions;
-
-        public override string Group => TestGroups.Meta; // Meta | State | Messaging | ...
-        public override string Title => "feature-name";  // kebab-case
-
-        protected override async Task Run(ClusterTestNodeHandle handle, Payload payload)
-        {
-            handle.Progress.SetStatus(OperationStatus.InProgress);
-
-            // --- Arrange ---
-            // --- Act ---
-            // --- Assert ---
-
-            handle.Progress.SetProgress(1f);
-        }
+        AudioTrackValidation.IsPlayableAudio(isLoaded, isValid, durationMs).Should().Be(expected);
     }
 }
 ```
 
-## Atomic tests — one behavior per test class
+## Интеграционный тест
 
-Каждый тест класс проверяет ОДНО поведение. Нужно покрыть несколько аспектов → несколько классов.
-
-**Wrong:** один жирный тест, покрывающий очередь + dedup + delay + priority + concurrency.
-
-**Right:** отдельные классы `QueueCollectTest`, `QueueDeduplicationTest`, `QueueDelayTest`, `BalancerPriorityTest`, `BalancerConcurrencyTest`.
-
-## Key conventions
-
-### Lifetime — ВСЕГДА `handle.Lifetime`, НИКОГДА `new Lifetime()`
-
-`handle.Lifetime` терминируется `ClusterTestRoot` автоматически по завершении (успех или падение). `new Lifetime()` = orphan при исключении → фоновые циклы висят.
+Схема (эталон - `Meta/Audio/SongStateStorageTests.cs`; `ISong` - `backend/Meta/Audio/Songs/Song.cs`, ключ
+`IGrainWithIntegerKey`; хелпер `GetGrain` базы - по `Guid` / `string`, для другого ключа - `GrainFactory.GetGrain<T>(key)`):
 
 ```csharp
-// WRONG — утечка при падении теста
-var lifetime = new Lifetime();
-service.Run(lifetime);
+using FluentAssertions;
+using Infrastructure.State;
+using Meta.Audio;
+using Tests.Fixtures;
+using Xunit;
 
-// CORRECT
-service.Run(handle.Lifetime);
+namespace Tests.Meta.Audio;
 
-// Нужен child scope:
-var child = handle.Lifetime.Child();
-```
-
-Это CLAUDE_MISTAKES.md lesson 1.
-
-### Outer class + inner `Root`
-
-Outer = `{Feature}Test`, inner всегда `Root : ClusterTestRoot<TPayload>`. Test discovery зависит от этого.
-
-### Constructor injection (не `[Inject]`)
-
-Orleans-style: `ClusterTestUtils` первым, потом `IOrleans`, `ITransactions`, feature services.
-
-### `Group` + `Title`
-
-- `Group` — константа из `TestGroups`. Выбирай по тому, ЧТО тестируется, не где лежит код.
-- `Title` — kebab-case: `"user-rating"`, `"deploy-coordinator-bootstrap"`.
-
-### Progress tracking
-
-```csharp
-handle.Progress.SetStatus(OperationStatus.InProgress);
-handle.Progress.SetProgress(0.3f);
-handle.Progress.Log("created user, testing state ops");
-handle.Progress.SetProgress(0.7f);
-handle.Progress.SetProgress(1f);
-```
-
-### Assertions
-
-```csharp
-TestAssert.Equal(expected, actual, "context");
-TestAssert.NotNull(result, "grain response");
-TestAssert.True(condition, "invariant");
-TestAssert.GreaterThan(value, 0, "counter");
-TestAssert.Contains(item, collection, "membership");
-```
-
-Или прямой throw:
-```csharp
-if (state.Count == 0)
-    throw new Exception("No state entries after init");
-```
-
-Предпочитай `TestAssert` — контекст помогает диагностировать падение.
-
-### State cleanup
-
-Трекай всё созданное, чтобы удалить после теста:
-```csharp
-Cleanup.TrackUser(userId);
-Cleanup.Track<MyState>(grainId);
-```
-
-Без трекинга — утечка в БД, влияет на другие тесты.
-
-### Payload types
-
-Empty (большинство):
-```csharp
-[GenerateSerializer]
-public class Payload { }
-
-public class Root : ClusterTestRoot<Payload>
-```
-
-Concurrent:
-```csharp
-[GenerateSerializer]
-[method: SetsRequiredMembers]
-public class StartPayload() : IConcurrentIterationTestPayload
+[Collection(nameof(OrleansIntegrationCollection))]
+public class SongStateStorageTests(OrleansTestClusterFixture fixture)
+    : IntegrationTestBase<OrleansTestClusterFixture>(fixture)
 {
-    [Id(0)] public int Iterations { get; set; } = 10;
-    [Id(1)] public int Concurrent { get; set; } = 3;
-}
+    [Fact]
+    public async Task SetValid_False_StoredAsFalse()
+    {
+        var song = GrainFactory.GetGrain<ISong>(42);
 
-await handle.RunConcurrentIterations(payload, Process);
-```
+        await song.SetValid(false);
 
-### Transactions
-
-```csharp
-var result = await _transactions.Run(() => grain.DoSomething());
-```
-
-### Creating test users
-
-Если есть `IUserFactory`:
-```csharp
-var userId = await _userFactory.Create(new UserCreateOptions());
-Cleanup.TrackUser(userId);
-```
-
-### Pure logic tests (без grains)
-
-```csharp
-protected override Task Run(ClusterTestNodeHandle handle, Payload payload)
-{
-    // test logic
-    return Task.CompletedTask;
+        var info = GetSiloService<IGrainStatesRegistry>().Get<SongState>();
+        var identity = new StateIdentity { Key = 42L, Type = info.Name, TableName = info.TableName, Extension = null };
+        (await GetSiloService<DirectStorage>().Read<SongState>(identity)).IsValid.Should().BeFalse();
+    }
 }
 ```
 
-## File placement
+- States игры - `IDirectStateValue` (`State<T>.Update` пишет сразу, без транзакции): методы grain-а вызываются напрямую.
+  `RunTransaction(...)` - для методов с `[Transaction]` на интерфейсе.
+- Silo в фикстуре один на коллекцию и живёт между тестами, а база сбрасывается перед каждым: активированный grain держит
+  state прошлого теста в памяти - в каждом тесте свой ключ grain-а.
 
-Subfolder matching `Group` внутри тест-проекта. File name matches outer class: `{Feature}Test.cs`. SDK-style csproj auto-includes — без ручного `<Compile Include>`.
+- `IntegrationTestBase.InitializeAsync` сбрасывает базу перед каждым тестом (`Database.ResetDatabaseAsync()`): ручная очистка не
+  нужна, тест не зависит от порядка.
+- Хелперы базы: `GetGrain<T>(key)`, `GetSiloService<T>()`, `RunTransaction(...)` (бросает при неуспехе транзакции),
+  `DrainSideEffectsAsync()` (только с `SideEffectTestFixture`).
+- Сервисы игры, нужные grain-ам, регистрируются в `ConfigureSiloServices` фикстуры (`Fixtures/OrleansTestClusterFixture.cs`);
+  коллекции домена, которые тест не проверяет, - `Substitute.For<...>()` там же. Новый state игры попадает в фикстуру через
+  тот же реестр states, что и в продакшене (`StatesLookup`, `AddStates()`), а не отдельным списком в тесте.
+- Тестовые grain-ы (не тесты) - в `Grains/`.
+- Ожидание асинхронного результата - через ожидание условия с таймаутом (как в фикстурах), не `Task.Delay`.
 
-## Good test checklist
+## Lifetime в тестах
 
-- Тестирует поведение, а не реализацию.
-- Happy path → edge cases (empty, duplicate, invalid input).
-- Проверяет persistence (write → read back).
-- Реалистичные данные.
-- Cleans up after itself.
-- Reports progress на ключевых точках.
+Никогда `new Lifetime()` в самом тесте: при падении теста подписки и фоновые циклы остаются жить и ломают следующие тесты
+(`.claude/docs/CLAUDE_MISTAKES.md` lesson 1). Unit-тест, которому нужен lifetime, наследуется от `Fixtures/LifetimeTest`
+(как `LifetimeTest` фреймворка): xUnit создаёт экземпляр класса на каждый тест и вызывает `Dispose`, который терминирует
+`TestLifetime`, упал тест или нет; дочерние - `TestLifetime.Child()`. Интеграционные тесты берут lifetime у фикстуры.
+`Lifetime` - namespace `Internal` (`tools/framework/common`).
+
+```csharp
+public class ListenerPresenceTests : LifetimeTest
+{
+    [Fact]
+    public async Task Touch_NewListener_PushesSliceWithIt()
+    {
+        var deployContext = Substitute.For<IDeployContext>();
+        deployContext.DeployLifetime.Returns(TestLifetime);
+        // ...
+    }
+}
+```
+
+Время - через `TimeProvider` в конструкторе сервиса; в тесте `Fixtures/ManualTimeProvider` (`Advance(...)`) вместо
+ожидания реального времени.
+
+## Правила
+
+- Один класс - одно поведение; несколько аспектов - несколько классов (`SongMetadataMergeTests`, `AudioImportFileNameTests`).
+- Имена: класс `{Feature}Tests`, метод `Subject_Condition_Result`.
+- Папка повторяет домен игры: `Meta/Audio`, `Meta/Online`, `Meta/Images`, `Frontend`; namespace `Tests.<папки>`. csproj
+  SDK-style - новый файл подхватывается сам.
+- Assertions - `FluentAssertions` (`.Should()`), с контекстом в `because`, когда значение неочевидно.
+- Тестируется поведение, не реализация: happy path, затем края (пусто, дубль, невалидный ввод), запись -> чтение обратно.
+- Не удаляй и не ослабляй падающий тест, не увеличивай таймауты - ищи причину (`.claude/docs/TESTING.md` § Debugging).
+- Новый тест добавь в трекер покрытия `backend/Tools/Tests/docs/` (README.md, `audio.md`, `online.md`).
+
+## Проверка
+
+```bash
+dotnet build backend/Tools/Tests/Tests.csproj
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-class "*SongStateTests"
+tools/scripts/get-test-log.sh   # логи UTF-16LE -> *.utf8.log
+```
+
+Интеграционные тесты поднимают PostgreSQL в Docker (Testcontainers): Docker должен работать. Сборка пишет в тот же `bin`,
+из которого работает Aspire-кластер: останови кластер перед сборкой (`.claude/skills/control/control cluster stop`).

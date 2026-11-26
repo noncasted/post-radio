@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
     <PropertyGroup>
-        <AssemblyName>Console</AssemblyName>
+        <!-- The radio pages of the console; the infrastructure pages and the common components are the framework
+             console (tools/framework/backend/Console, assembly Console). The namespaces are shared. -->
+        <AssemblyName>Console.Game</AssemblyName>
         <RootNamespace>Console</RootNamespace>
     </PropertyGroup>
 
@@ -13,16 +15,14 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Orchestration\Extensions\Extensions.csproj"/>
-        <ProjectReference Include="..\Tools\Benchmarks\Benchmarks.csproj"/>
         <ProjectReference Include="..\Meta\Meta.csproj"/>
-        <ProjectReference Include="..\Infrastructure\Infrastructure.csproj"/>
-        <ProjectReference Include="..\Common\Common.csproj"/>
-        <ProjectReference Include="..\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\Tools\Benchmarks\Benchmarks.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Console\Console.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\shared\framework.shared.csproj"/>
     </ItemGroup>
-
-    <ItemGroup>
-      <UpToDateCheckInput Remove="Game\Analytics\CardAnalytics.razor" />
-    </ItemGroup>
-
 
 </Project>

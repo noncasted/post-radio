@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging;
 using SoundCloudExplode;
 using SoundCloudExplode.Exceptions;
 using SoundCloudExplode.Tracks;
+using Meta.Operations;
+using Meta.Media;
 
 namespace Meta.Audio;
 

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure.Execution;
+using Meta.Operations;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Benchmarks;

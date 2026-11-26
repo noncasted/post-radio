@@ -1,8 +1,9 @@
 using Cluster.Deploy;
 using Common.Extensions;
-using Common.Reactive;
+using Internal;
 using Infrastructure;
 using Infrastructure.Startup;
+using Microsoft.Extensions.Options;
 
 namespace Coordinator;
 
@@ -13,12 +14,16 @@ public class DeployIdentity : BackgroundService
         IDeployContext deployContext,
         IMessaging messaging,
         IOrleans orleans,
+        IHostApplicationLifetime hostLifetime,
+        IOptions<CoordinatorHealthOptions> options,
         ILogger<DeployIdentity> logger)
     {
         _participantContext = participantContext;
         _deployContext = deployContext;
         _messaging = messaging;
         _orleans = orleans;
+        _hostLifetime = hostLifetime;
+        _options = options.Value;
         _logger = logger;
     }
 
@@ -26,13 +31,14 @@ public class DeployIdentity : BackgroundService
     private readonly IDeployContext _deployContext;
     private readonly IMessaging _messaging;
     private readonly IOrleans _orleans;
+    private readonly IHostApplicationLifetime _hostLifetime;
+    private readonly CoordinatorHealthOptions _options;
     private readonly ILogger<DeployIdentity> _logger;
-
-    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(5);
 
     protected override async Task ExecuteAsync(CancellationToken cancellation)
     {
-        var lifetime = cancellation.ToLifetime();
+        var lifetime = new Lifetime();
+        cancellation.Register(() => lifetime.Terminate());
 
         try
         {
@@ -52,7 +58,8 @@ public class DeployIdentity : BackgroundService
 
         await _deployContext.Set(deployId, lifetime);
 
-        await _messaging.AddPipeRequestHandler<DeployIdRequest, DeployIdResponse>(lifetime,
+        // Bound to the deploy epoch: a coordinator replaced by a newer deploy stops answering the pipe at once.
+        await _messaging.AddPipeRequestHandler<DeployIdRequest, DeployIdResponse>(_deployContext.DeployLifetime,
             DeployIdPipe.Id,
             _ => Task.FromResult(new DeployIdResponse { DeployId = deployId }));
 
@@ -61,14 +68,17 @@ public class DeployIdentity : BackgroundService
         HeartbeatLoop(lifetime, grain).NoAwait();
     }
 
-    private async Task HeartbeatLoop(IReadOnlyLifetime lifetime, IDeployManagement grain)
+    private async Task HeartbeatLoop(ILifetime lifetime, IDeployManagement grain)
     {
+        var consecutiveFailures = 0;
+
         while (lifetime.IsTerminated == false)
         {
             try
             {
                 await grain.Heartbeat();
-                await Task.Delay(HeartbeatInterval, lifetime.Token);
+                consecutiveFailures = 0;
+                await Task.Delay(_options.HeartbeatInterval, lifetime.Token);
             }
             catch (OperationCanceledException)
             {
@@ -76,8 +86,28 @@ public class DeployIdentity : BackgroundService
             }
             catch (Exception e)
             {
-                _logger.LogError(e, "[DeployIdentity] Heartbeat iteration failed");
-                await Task.Delay(HeartbeatInterval);
+                consecutiveFailures++;
+                _logger.LogError(e, "[DeployIdentity] Heartbeat iteration failed ({FailureCount}/{MaxFailures})",
+                    consecutiveFailures, _options.MaxConsecutiveHeartbeatFailures);
+
+                if (consecutiveFailures >= _options.MaxConsecutiveHeartbeatFailures)
+                {
+                    // Terminating only the local lifetime would leave a zombie process: alive, but without
+                    // the deploy id pipe handler and heartbeat. Stop the whole process so the orchestrator
+                    // restarts it and a new deploy epoch begins.
+                    _logger.LogCritical("[DeployIdentity] Max consecutive heartbeat failures reached, stopping the application");
+                    _hostLifetime.StopApplication();
+                    break;
+                }
+
+                try
+                {
+                    await Task.Delay(_options.HeartbeatInterval, lifetime.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }

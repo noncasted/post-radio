@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 

@@ -1,4 +1,16 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <!-- The host of the ConsoleGateway role (a factory of its WebApplication): run alone by Services/ConsoleGateway,
+         next to the other roles by a monolith. -->
+    <PropertyGroup>
+        <AssemblyName>Orchestration.ConsoleGateway</AssemblyName>
+        <RootNamespace>ConsoleGateway</RootNamespace>
+        <!-- The UI and its wwwroot are served from the root ("css/app.css"), not from _content/<assembly>: the same
+             paths in the separate service and in a monolith. -->
+        <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    </PropertyGroup>
+
+    <Import Project="..\Roles.props"/>
 
     <ItemGroup>
         <!-- The mcr.microsoft.com/dotnet/sdk image does not auto-restore
@@ -14,11 +26,15 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Extensions\Extensions.csproj"/>
+        <ProjectReference Include="..\GameComposition\GameComposition.csproj"/>
         <ProjectReference Include="..\..\Console\Console.csproj"/>
-        <ProjectReference Include="..\..\Common\Common.csproj"/>
-        <ProjectReference Include="..\..\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Console\Console.csproj"/>
         <ProjectReference Include="..\..\Meta\Meta.csproj"/>
         <ProjectReference Include="..\..\Tools\Benchmarks\Benchmarks.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
     </ItemGroup>
 
 </Project>

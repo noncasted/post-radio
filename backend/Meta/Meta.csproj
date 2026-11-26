@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <AssemblyName>Meta</AssemblyName>
@@ -10,9 +10,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Cluster\Cluster.csproj"/>
-        <ProjectReference Include="..\Common\Common.csproj"/>
-        <ProjectReference Include="..\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
     </ItemGroup>
 
 </Project>

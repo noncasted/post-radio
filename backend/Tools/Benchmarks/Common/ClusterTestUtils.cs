@@ -1,3 +1,4 @@
+using Cluster.Coordination;
 using Cluster.Discovery;
 using Infrastructure;
 using Infrastructure.State;
@@ -10,6 +11,7 @@ public class ClusterTestUtils
     public ClusterTestUtils(
         IMessaging messaging,
         IServiceEnvironment environment,
+        IClusterStartupConfig startupConfig,
         IStateStorage stateStorage,
         BenchmarkStorage benchmarkStorage,
         ILogger<ClusterTestUtils> logger,
@@ -17,6 +19,7 @@ public class ClusterTestUtils
     {
         Messaging = messaging;
         Environment = environment;
+        StartupConfig = startupConfig;
         StateStorage = stateStorage;
         BenchmarkStorage = benchmarkStorage;
         Logger = logger;
@@ -25,6 +28,7 @@ public class ClusterTestUtils
 
     public readonly IMessaging Messaging;
     public readonly IServiceEnvironment Environment;
+    public readonly IClusterStartupConfig StartupConfig;
     public readonly IStateStorage StateStorage;
     public readonly BenchmarkStorage BenchmarkStorage;
     public readonly ILogger<ClusterTestUtils> Logger;

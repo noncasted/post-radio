@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -46,6 +47,7 @@ public class TransactionConcurrentValueTest
             {
                 var id = Guid.NewGuid();
                 var grain = _orleans.GetGrain<ITransactionTestGrain>(id);
+                Cleanup.Track<TransactionTestState>(id);
 
                 var tasks = new List<Task<TransactionResult>>();
 

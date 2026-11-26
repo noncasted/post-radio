@@ -1,5 +1,5 @@
 @page "/playlists"
-@using global::Common.Reactive
+@using global::Internal
 @using Meta.Audio
 @implements IDisposable
 
@@ -97,7 +97,7 @@
 
     private void NavigateToPlaylist(Guid id)
     {
-        Navigation.NavigateTo(string.Format(ConsoleConstants.Pages.PlaylistDetail, id));
+        Navigation.NavigateTo(GameConsoleConstants.Pages.PlaylistDetail(id));
     }
 
     public void Dispose() => _lifetime.Terminate();

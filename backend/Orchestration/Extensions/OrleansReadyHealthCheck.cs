@@ -12,9 +12,7 @@ public class OrleansReadyHealthCheck : IHealthCheck
 
     private readonly IServiceLoopObserver _loopObserver;
 
-    public Task<HealthCheckResult> CheckHealthAsync(
-        HealthCheckContext context,
-        CancellationToken cancellationToken = default)
+    public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         var started = _loopObserver.IsOrleansStarted.Value;
 

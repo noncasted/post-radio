@@ -3,7 +3,8 @@ using Cluster.Configs;
 using Common;
 using Meta.Audio;
 using Meta.Images;
-using Meta.Online;
+using Meta.Media;
+using MetaGateway.Presence;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Logging;
@@ -187,10 +188,10 @@ public static class RadioEndpoints
     /// without one is not counted, so crawlers and page views never show up as listeners.
     /// </summary>
     private static IResult ReceivePresenceBeat(
-        [FromServices] IOnlineTracker onlineTracker,
+        [FromServices] IListenerPresence listenerPresence,
         HttpContext context)
     {
-        onlineTracker.Touch(GetClientId(context));
+        listenerPresence.Touch(GetClientId(context));
         return Results.NoContent();
     }
 

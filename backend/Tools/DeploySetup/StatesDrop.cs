@@ -1,4 +1,5 @@
 using Common;
+using Orchestration;
 using Common.Extensions;
 using Microsoft.Extensions.Configuration;
 
@@ -13,10 +14,17 @@ public class StatesDrop
         foreach (var info in StatesLookup.All)
             await connection.Drop(info.TableName);
 
-        await connection.Drop(DbLookup.SE_Queue);
-        await connection.Drop(DbLookup.SE_Processing);
-        await connection.Drop(DbLookup.SE_Retry);
+        // The same side effect tables as SideEffectsSetup creates.
+        await connection.Drop(SideEffectTables.Queue);
+        await connection.Drop(SideEffectTables.Processing);
+        await connection.Drop(SideEffectTables.RetryQueue);
+        await connection.Drop(SideEffectTables.DeadLetter);
 
-        // Benchmark data now in state_benchmark (included in StatesLookup.All)
+        // Marten event sourcing tables
+        await connection.Drop("mt_streams");
+        await connection.Drop("mt_events");
+        await connection.Drop("mt_event_progression");
+
+        // Benchmark state tables too (StatesLookup.All): a database migrated with benchmarks on drops them as well.
     }
 }

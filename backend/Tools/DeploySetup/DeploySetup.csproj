@@ -17,8 +17,15 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Console\Console.csproj"/>
+        <ProjectReference Include="..\..\Meta\Meta.csproj"/>
         <ProjectReference Include="..\..\Orchestration\Extensions\Extensions.csproj"/>
+        <ProjectReference Include="..\..\Orchestration\GameComposition\GameComposition.csproj"/>
+        <ProjectReference Include="..\Benchmarks\Benchmarks.csproj"/>
     </ItemGroup>
 
 </Project>

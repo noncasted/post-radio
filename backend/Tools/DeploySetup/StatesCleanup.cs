@@ -1,6 +1,7 @@
 using Common;
 using Common.Extensions;
 using Microsoft.Extensions.Configuration;
+using Orchestration;
 
 namespace DeploySetup;
 
@@ -13,9 +14,14 @@ public static class StatesCleanup
         foreach (var info in StatesLookup.All)
             await connection.Truncate(info.TableName);
 
-        await connection.Truncate(DbLookup.SE_Queue);
-        await connection.Truncate(DbLookup.SE_Processing);
-        await connection.Truncate(DbLookup.SE_Retry);
+        await connection.Truncate(SideEffectTables.Queue);
+        await connection.Truncate(SideEffectTables.Processing);
+        await connection.Truncate(SideEffectTables.RetryQueue);
+        await connection.Truncate(SideEffectTables.DeadLetter);
 
+        // Marten event sourcing tables
+        await connection.Truncate("mt_streams");
+        await connection.Truncate("mt_events");
+        await connection.Truncate("mt_event_progression");
     }
 }

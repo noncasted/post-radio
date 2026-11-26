@@ -3,6 +3,8 @@ using Common;
 using Common.Extensions;
 using Infrastructure;
 using Infrastructure.State;
+using Meta.Operations;
+using Shared;
 
 namespace Benchmarks;
 
@@ -22,7 +24,7 @@ public class StateTest
     [GenerateSerializer]
     [GrainState(Table = "state_test_default_state", State = "state_test", Lookup = "StateTestTest",
         Key = GrainKeyType.String)]
-    public class TestState : IStateValue
+    public class TestState : IDirectStateValue
     {
         [Id(0)]
         public int Inc { get; set; }
@@ -101,8 +103,10 @@ public class StateTest
 
             async Task Process()
             {
-                var grain = _orleans.GetGrain<IGrain>(Guid.NewGuid().ToString());
+                var key = Guid.NewGuid().ToString();
+                var grain = _orleans.GetGrain<IGrain>(key);
                 await grain.Test();
+                Cleanup.Track<TestState>(key);
 
                 handle.Metrics.Inc();
             }

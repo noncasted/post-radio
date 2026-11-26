@@ -1,6 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-    <Sdk Name="Aspire.AppHost.Sdk" Version="13.0.0"/>
+<Project Sdk="Aspire.AppHost.Sdk/13.6.4">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -9,66 +7,38 @@
 
         <AssemblyName>Aspire.AppHost</AssemblyName>
         <RootNamespace>Aspire</RootNamespace>
+
+        <!-- DCP + dashboard come from NuGet instead of the Aspire CLI bundle -->
+        <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Aspire.Hosting.AppHost"/>
-        <PackageReference Include="Aspire.Hosting.PostgreSQL"/>
-        <PackageReference Include="Aspire.Hosting.Docker"/>
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+        <PackageReference Include="Aspire.Hosting.Docker" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Common\Common.csproj" IsAspireProjectResource="false"/>
-        <ProjectReference Include="..\..\Infrastructure\Infrastructure.csproj" IsAspireProjectResource="false"/>
-        <ProjectReference Include="..\..\Tools\DeploySetup\DeploySetup.csproj" IsAspireProjectResource="false"/>
-        <ProjectReference Include="..\Extensions\Extensions.csproj" IsAspireProjectResource="false"/>
+        <ProjectReference Include="..\..\..\tools\framework\shared\framework.shared.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="..\..\..\tools\framework\backend\Common\Common.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="..\..\..\tools\framework\common\framework.common.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj" IsAspireProjectResource="false" />
+        <ProjectReference Include="..\Extensions\Extensions.csproj" IsAspireProjectResource="false" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\ConsoleGateway\ConsoleGateway.csproj" />
-        <ProjectReference Include="..\Coordinator\Coordinator.csproj"/>
-        <ProjectReference Include="..\MetaGateway\MetaGateway.csproj"/>
-        <ProjectReference Include="..\Silo\Silo.csproj"/>
-        <ProjectReference Include="..\..\Frontend\Frontend.csproj"/>
+        <ProjectReference Include="..\Services\ConsoleGateway\ConsoleGateway.Service.csproj" />
+        <ProjectReference Include="..\Services\Coordinator\Coordinator.Service.csproj" />
+        <ProjectReference Include="..\Services\MetaGateway\MetaGateway.Service.csproj" />
+        <ProjectReference Include="..\Services\Silo\Silo.Service.csproj" />
+        <ProjectReference Include="..\Services\Frontend\Frontend.Service.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-        <Content Update="Startup\NamedGrainStorage.sql">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\PostgreSQL-Clustering.sql">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\PostgreSQL-Clustering-3.7.0.sql">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\PostgreSQL-Main.sql">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\PostgreSQL-Persistence.sql">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <None Remove="Startup\NamedGrainStorage.sql"/>
-        <None Remove="Startup\PostgreSQL-Clustering.sql"/>
-        <None Remove="Startup\PostgreSQL-Clustering-3.7.0.sql"/>
-        <None Remove="Startup\PostgreSQL-Main.sql"/>
-        <None Remove="Startup\PostgreSQL-Persistence.sql"/>
-        <Content Update="Startup\Queries\PostgreSQL-Clustering.sql">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\Queries\PostgreSQL-Persistence.sql">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\Queries\PostgreSQL-Main.sql">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Update="Startup\Queries\PostgreSQL-Clustering-3.7.0.sql">
-          <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
+        <ProjectReference Include="..\..\Tools\DeploySetup\DeploySetup.csproj" IsAspireProjectResource="false" />
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="appsettings.local.json" Condition="Exists('ppsettings.local.json')">
+        <Content Include="appsettings.local.json" Condition="Exists('appsettings.local.json')">
             <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

@@ -1,6 +1,8 @@
 # Testing — How to Run Tests & Read Their Logs
 
-**TL;DR:** Backend tests use xUnit v3 on Microsoft Testing Platform. Logs are written in UTF-16LE — convert them via `tools/scripts/get-test-log.sh` before reading with Read tool.
+**TL;DR:** Backend tests use xUnit v3 on Microsoft Testing Platform: build `backend/Tools/Tests` and run the `Tests`
+executable (not `dotnet test`). Logs are written in UTF-16LE — convert them via `tools/scripts/get-test-log.sh` before
+reading with the Read tool. How to write a test: the skill `.claude/skills/write-test/SKILL.md`.
 
 ---
 
@@ -10,24 +12,27 @@ Backend tests live in `backend/Tools/Tests/`:
 
 ```text
 backend/Tools/Tests/
-├── Tests.csproj           # test project (Microsoft Testing Platform runner)
+├── Tests.csproj           # test project (Microsoft Testing Platform runner), references tools/framework/backend/*
 ├── xunit.runner.json      # single-threaded runner config
-├── Fixtures/              # Orleans test cluster fixtures
-├── Execution/             # test execution helpers
-├── Game/                  # game-system tests
-├── Meta/                  # meta-system tests
-├── Grains/                # grain-level tests
-├── Messaging/             # messaging tests
-└── State/                 # state tests
+├── docs/                  # coverage tracker (README.md, audio.md, online.md, infrastructure.md)
+├── Fixtures/              # Orleans in-process test cluster + PostgreSQL (Testcontainers) fixtures
+├── Grains/                # test grain implementations (not tests)
+└── Meta/                  # tests of the game code: Audio/, Online/, ...
 ```
 
-Benchmarks are in `backend/Tools/Benchmarks/` (separate project).
+The tests of the framework code (messaging, state, transactions, side effects, execution, cluster, reactive primitives)
+live in the framework: `tools/framework/backend/Tests`, `tools/framework/common/Tests~` (see `tools/framework/CLAUDE.md`
+§ Tests). This project keeps only the tests of its own code and of its composition.
+
+Integration tests start PostgreSQL in Docker via Testcontainers — Docker must be running.
+
+Benchmarks are in `backend/Tools/Benchmarks/` (separate project, `ClusterTestRoot`, skill `benchmark`).
 
 ---
 
 ## Tests.csproj — required properties
 
-For `dotnet test` to write log files Claude can read, the project must declare:
+For the test runner to write log files Claude can read, the project must declare:
 
 ```xml
 <PropertyGroup>
@@ -62,24 +67,34 @@ Single-threaded execution keeps Orleans test cluster deterministic:
 
 ## Running Tests
 
-```bash
-# All tests (background recommended — tests are slow):
-dotnet test backend/Tools/Tests/Tests.csproj
+`dotnet test` does NOT work on the .NET 10 SDK ("Testing with VSTest target is no longer supported by
+Microsoft.Testing.Platform"). Build the project and run the test executable itself:
 
-# One class (xUnit v3 syntax — note the `--` separator):
-dotnet test backend/Tools/Tests/Tests.csproj -- --filter-class "*BoardTests"
+```bash
+# Build (or `dotnet build backend/post-radio.slnx`):
+dotnet build backend/Tools/Tests/Tests.csproj
+
+# All tests (background recommended — integration tests are slow):
+backend/Tools/Tests/bin/Debug/net10.0/Tests
+
+# One class (`*` is allowed only at the start and at the end):
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-class "*ListenerPresenceTests"
 
 # One method:
-dotnet test backend/Tools/Tests/Tests.csproj -- --filter-method "*BoardTests.RevealMine_ReturnsLoss"
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-method "*ListenerPresenceTests.Sweep_SilentLongerThanTtl_DropsListener"
 
-# By namespace:
-dotnet test backend/Tools/Tests/Tests.csproj -- --filter-namespace "Tests.Game.Board"
+# By namespace (fast unit tests of the audio domain):
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-namespace "Tests.Meta.Audio"
 
 # Exclude class:
-dotnet test backend/Tools/Tests/Tests.csproj -- --filter-not-class "*SlowTests"
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-not-class "*SlowTests"
 ```
 
-xUnit v3 DROPPED the old `--filter "FullyQualifiedName~..."` syntax — it is silently ignored.
+xUnit v3 DROPPED the old `--filter "FullyQualifiedName~..."` syntax — it is silently ignored. A `*` in the middle of a
+filter (`"*Song*Tests"`) is rejected.
+
+The build writes into the same `bin` folders the Aspire cluster runs from: stop the cluster before building
+(`.claude/skills/control/control cluster stop`), or the running services keep the old assemblies.
 
 ---
 
@@ -118,16 +133,12 @@ file -bi TestResults/*.utf8.log                 # verify encoding
 Use `ITestOutputHelper` to emit debugging data that ends up in the log file:
 
 ```csharp
-public class BoardTests {
-    private readonly ITestOutputHelper _output;
-
-    public BoardTests(ITestOutputHelper output) {
-        _output = output;
-    }
-
+public class SongMetadataMergeTests(ITestOutputHelper output)
+{
     [Fact]
-    public void RevealMine_Loses() {
-        _output.WriteLine($"board state: {board}");
+    public void Merge_KeepsImportFlag()
+    {
+        output.WriteLine($"state: {state}");
         // ...
     }
 }
@@ -147,5 +158,6 @@ public class BoardTests {
 ## Reference
 
 - `backend/Tools/Tests/Tests.csproj` — canonical test project layout
+- `.claude/skills/write-test/SKILL.md` — how to write a test of this project
 - `tools/scripts/get-test-log.sh` — UTF-16LE → UTF-8 conversion
 - `.claude/docs/ERRORS.md` — error lookup table (includes test-log errors)

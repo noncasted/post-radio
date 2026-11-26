@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -40,6 +41,7 @@ public class StateMigrationConcurrentTest
             async Task Process()
             {
                 var key = Guid.NewGuid().ToString();
+                Cleanup.Track<StateMigrationTest.MigrationTestState_1>(key);
                 const int writtenValue = 77;
 
                 // Write as V0

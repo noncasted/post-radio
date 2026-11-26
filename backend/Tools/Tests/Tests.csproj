@@ -8,7 +8,8 @@
         <IsTestProject>true</IsTestProject>
         <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
         <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
-        <NoWarn>$(NoWarn);CS0436</NoWarn>
+        <!-- Own generated state registry: production states plus the test grain states (Tools/Generators). -->
+        <StatesLookupNamespace>Tests</StatesLookupNamespace>
     </PropertyGroup>
 
     <ItemGroup>
@@ -30,13 +31,18 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Cluster\Cluster.csproj"/>
-        <ProjectReference Include="..\..\Common\Common.csproj"/>
-        <ProjectReference Include="..\..\Frontend\Frontend.csproj"/>
-        <ProjectReference Include="..\..\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
         <ProjectReference Include="..\..\Meta\Meta.csproj"/>
+        <ProjectReference Include="..\..\Frontend\Frontend.csproj"/>
+        <ProjectReference Include="..\..\Orchestration\MetaGateway\MetaGateway.csproj"/>
+        <ProjectReference Include="..\..\Orchestration\Extensions\Extensions.csproj"/>
+        <ProjectReference Include="..\..\Orchestration\GameComposition\GameComposition.csproj"/>
+        <ProjectReference Include="..\DeploySetup\DeploySetup.csproj"/>
         <ProjectReference Include="..\Generators\Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     </ItemGroup>
-
 
 </Project>

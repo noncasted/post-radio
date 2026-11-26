@@ -1,6 +1,7 @@
 using Common;
 using Infrastructure;
 using Infrastructure.State;
+using Shared;
 
 namespace Meta.Audio;
 
@@ -21,7 +22,7 @@ public class PlaylistData
 
 [GenerateSerializer]
 [GrainState(Table = "audio", State = "playlist", Lookup = "Playlist", Key = GrainKeyType.Guid)]
-public class PlaylistState : IStateValue
+public class PlaylistState : IDirectStateValue
 {
     [Id(0)] public string Name { get; set; } = string.Empty;
     [Id(1)] public string Url { get; set; } = string.Empty;

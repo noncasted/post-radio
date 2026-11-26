@@ -1,5 +1,5 @@
 using Common;
-using Common.Reactive;
+using Internal;
 using Infrastructure;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

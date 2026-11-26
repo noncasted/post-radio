@@ -1,6 +1,7 @@
-# Production deployment for Coolify.
+# Production deployment for Coolify, separate services (the fallback mode; the normal mode is the monolith,
+# docker-compose.monolith.yaml).
 #
-# Deploy via Coolify → Build Pack: Docker Compose → Compose Location: /backend/Tools/deploy/docker-compose.yaml.
+# Deploy via Coolify → Build Pack: Docker Compose → Base Directory: /backend/Tools/deploy, Compose Location: /docker-compose.yaml.
 # Configure environment variables in the Coolify UI (see .env.example / COOLIFY.md).
 #
 # Local smoke test (run from repo root):
@@ -10,11 +11,16 @@
 
 name: post-radio
 
-# Dedicated Coolify Destination network. Keep every service on this single
+# Dedicated Coolify Destination network. Keep every service on this
 # external network so Coolify Traefik, managed Postgres and our containers all
-# resolve/reach each other deterministically.
+# resolve/reach each other deterministically. The .NET services also join
+# `observability`, the logs and traces stack of the host
+# (tools/framework/deploy/observability/CLAUDE.md), the own network first by
+# priority (otherwise a short name like `silo` may resolve to another game of the host).
 networks:
   post-radio-production:
+    external: true
+  observability:
     external: true
 
 x-service-build: &service-build
@@ -22,29 +28,43 @@ x-service-build: &service-build
   context: ../../..
   dockerfile: ./backend/Orchestration/Dockerfile
 
+x-telemetry-env: &telemetry-env
+  # Logs and traces to the router of the observability stack (OTLP/HTTP protobuf only:
+  # VictoriaLogs rejects OTLP JSON), metrics off (the stack stores none).
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otlp:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=post-radio,deployment.environment=production
+  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: in_memory
+  Telemetry__ExportMetrics: "false"
+
 x-service-env: &service-env
+  <<: *telemetry-env
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_URLS: http://0.0.0.0:8080
   ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
   DOTNET_RUNNING_IN_CONTAINER: "true"
-  OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
-  OTEL_EXPORTER_OTLP_PROTOCOL: grpc
-  OTEL_EXPORTER_OTLP_HEADERS: "x-otlp-api-key=${OTEL_API_KEY:-dev-otlp-key}"
-  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: in_memory
+  Orleans__ClusterId: post-radio
+  Orleans__ServiceId: post-radio
   ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
   postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
   MediaStorage__RootPath: /app/media
   # Optional SoundCloud session settings. Blank means anonymous + direct, which is
   # what makes SoundCloud serve 30s previews (policy SNIP) for restricted tracks.
-  Audio__SoundCloudAuthorization: "${SOUNDCLOUD_AUTH:-}"
-  Audio__Socks5Proxy: "${SOUNDCLOUD_PROXY:-}"
+  Audio__SoundCloudAuthorization: ${SOUNDCLOUD_AUTH}
+  Audio__Socks5Proxy: ${SOUNDCLOUD_PROXY}
+
+x-service-networks: &service-networks
+  post-radio-production:
+    gw_priority: 100
+  observability: {}
 
 x-traefik-network-labels: &traefik-network-labels
   - "traefik.docker.network=post-radio-production"
 
 services:
   pgbouncer:
-    image: edoburu/pgbouncer:latest
+    # The image the dev cluster uses (Aspire PgBouncerFactory).
+    image: edoburu/pgbouncer:v1.26.1-p0
     environment:
       DB_HOST: ${DB_HOST}
       DB_PORT: ${DB_PORT:-5432}
@@ -76,9 +96,8 @@ services:
 
   migrator:
     build:
-      <<: *service-build
-      args:
-        ASSEMBLY_NAME: DeploySetup
+      context: ../../..
+      dockerfile: ./backend/Tools/DeploySetup/Dockerfile
     image: post-radio/migrator:latest
     environment:
       ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
@@ -109,8 +128,7 @@ services:
       migrator:
         condition: service_completed_successfully
     restart: unless-stopped
-    networks:
-      - post-radio-production
+    networks: *service-networks
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
       interval: 2s
@@ -137,8 +155,7 @@ services:
       silo:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - post-radio-production
+    networks: *service-networks
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
       interval: 2s
@@ -155,6 +172,9 @@ services:
     environment:
       <<: *service-env
       SERVICE_NAME: meta
+      # The browser reaches meta only through the /api proxy of the site (same
+      # origin, server to server): no browser origin (AllowedOrigins.NoBrowserOrigins).
+      Cors__AllowedOrigins: none
       SERVICE_FQDN_META_8080: /
     expose:
       - "8080"
@@ -168,8 +188,7 @@ services:
       coordinator:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - post-radio-production
+    networks: *service-networks
     labels: *traefik-network-labels
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
@@ -188,6 +207,8 @@ services:
       <<: *service-env
       SERVICE_NAME: console
       CONSOLE_TOKEN: ${CONSOLE_TOKEN}
+      # The HttpClient "meta" of the console (service discovery of http://meta).
+      services__meta__http__0: http://meta:8080
       SERVICE_FQDN_CONSOLE_8080: /
     expose:
       - "8080"
@@ -205,8 +226,7 @@ services:
       coordinator:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - post-radio-production
+    networks: *service-networks
     labels: *traefik-network-labels
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
@@ -222,10 +242,12 @@ services:
         ASSEMBLY_NAME: Frontend
     image: post-radio/frontend:latest
     environment:
+      <<: *telemetry-env
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://0.0.0.0:8080
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       DOTNET_RUNNING_IN_CONTAINER: "true"
+      SERVICE_NAME: frontend
       services__meta__http__0: http://meta:8080
       SERVICE_FQDN_FRONTEND_8080: /
     expose:
@@ -234,61 +256,15 @@ services:
       meta:
         condition: service_healthy
     restart: unless-stopped
-    networks:
-      - post-radio-production
+    networks: *service-networks
     labels: *traefik-network-labels
     healthcheck:
-      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ || exit 1" ]
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1" ]
       interval: 2s
       timeout: 3s
       retries: 60
       start_period: 10s
 
-  aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.0
-    environment:
-      DASHBOARD__FRONTEND__AUTHMODE: BrowserToken
-      DASHBOARD__FRONTEND__BROWSERTOKEN: ${ASPIRE_TOKEN:-dev-token}
-      DASHBOARD__OTLP__AUTHMODE: ApiKey
-      DASHBOARD__OTLP__PRIMARYAPIKEY: ${OTEL_API_KEY:-dev-otlp-key}
-      DASHBOARD__OTLP__ENDPOINTURL: http://0.0.0.0:18889
-      DASHBOARD__FRONTEND__ENDPOINTURLS: http://0.0.0.0:18888
-      DASHBOARD__RESOURCESERVICECLIENT__AUTHMODE: Unsecured
-      DASHBOARD__RESOURCESERVICECLIENT__URL: http://resource-service:80
-      SERVICE_FQDN_ASPIREDASHBOARD_18888: /
-    expose:
-      - "18888"
-      - "18889"
-    user: root
-    volumes:
-      - aspire-dashboard-keys:/root/.aspnet/DataProtection-Keys
-    depends_on:
-      resource-service:
-        condition: service_started
-    restart: unless-stopped
-    networks:
-      - post-radio-production
-    labels: *traefik-network-labels
-
-  # Standalone Aspire resource server: fills the dashboard Resources tab by
-  # reading Docker state through a read-only socket mount.
-  resource-service:
-    build:
-      context: https://github.com/noncasted/Aspire.ResourceServer.Standalone.git#6d9cba465a25bd16bc941163da2283590e5f8581
-    image: post-radio/resource-service:6d9cba4
-    environment:
-      ASPNETCORE_URLS: http://0.0.0.0:80
-      ResourceProvider: docker
-      COMPOSE_PROJECT_FILTER: ${COMPOSE_PROJECT_NAME:-post-radio}
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    expose:
-      - "80"
-    restart: unless-stopped
-    networks:
-      - post-radio-production
-
 volumes:
-  aspire-dashboard-keys:
   console-keys:
   media-data:

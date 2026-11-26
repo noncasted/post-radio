@@ -1,24 +1,24 @@
 # Test Coverage Tracker
 
-This project intentionally contains only post-radio tests that belong in this repository:
+This project contains only the tests of the post-radio code. The framework code (messaging, state, transactions, side
+effects, execution, cluster, reactive primitives) is tested in the framework: `tools/framework/backend/Tests`,
+`tools/framework/common/Tests~`.
 
-- infrastructure unit/integration tests restored under `Execution/`, `Messaging/`, `State/`, `Fixtures/`, and `Grains/`;
-- post-radio audio tests under `Meta/Audio/`.
-
-Gameplay and legacy mines-leader Meta tests are intentionally excluded because this repository does not contain those domains.
+- `Meta/Audio/` - audio domain: [audio.md](audio.md).
+- `Meta/Online/` - listener presence of the meta host: [online.md](online.md).
+- `Fixtures/`, `Grains/` - the in-process Orleans cluster over PostgreSQL (Testcontainers) and its test grains, the
+  pixel-swarm layout: [infrastructure.md](infrastructure.md).
 
 ## How to run
 
+`dotnet test` does not work on this SDK; build and run the test exe (`.claude/docs/TESTING.md`):
+
 ```bash
-# Build the restored test project
 dotnet build backend/Tools/Tests/Tests.csproj
 
-# Fast audio unit tests
-dotnet run --project backend/Tools/Tests/Tests.csproj -- --filter-namespace Tests.Meta.Audio
+# Everything (integration tests need Docker)
+backend/Tools/Tests/bin/Debug/net10.0/Tests
 
-# Fast execution/task-scheduling tests
-dotnet run --project backend/Tools/Tests/Tests.csproj -- --filter-namespace Tests.Execution
-
-# Integration infrastructure tests; requires Docker/Testcontainers PostgreSQL
-dotnet run --project backend/Tools/Tests/Tests.csproj -- --filter-namespace Tests.State --filter-namespace Tests.Messaging
+# Fast unit tests of the audio domain
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-namespace "Tests.Meta.Audio"
 ```

@@ -50,7 +50,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="directory for {id}.mp3 files")
     parser.add_argument("--ids", help="comma-separated SoundCloud track ids")
     parser.add_argument("--limit", type=int, default=0, help="stop after N tracks (0 = no limit)")
-    parser.add_argument("--console", help="console base URL, e.g. http://localhost:7103")
+    parser.add_argument("--console", help="console base URL, e.g. http://localhost:7503")
     parser.add_argument("--token", default="", help="CONSOLE_TOKEN when console auth is enabled")
     parser.add_argument("--insecure", action="store_true", help="skip TLS verification for local console")
     parser.add_argument("--upload", action="store_true", help="upload files to the console")
@@ -452,7 +452,7 @@ class ConsoleSession:
         host = urlparse(base_url).hostname or ""
         if host in {"console_host", "console-host"} or host.upper() == "CONSOLE_HOST":
             raise ConsoleError(
-                f"'{base_url}' is a placeholder. Local console is http://localhost:7103"
+                f"'{base_url}' is a placeholder. Local console is http://localhost:7503"
             )
 
         self.base_url = base_url.rstrip("/") + "/"

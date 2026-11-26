@@ -1,8 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Cluster.Discovery;
 using Common.Extensions;
-using Common.Reactive;
+using Internal;
 using Infrastructure;
+using Meta.Operations;
 using Microsoft.Extensions.Logging;
 
 namespace Benchmarks;
@@ -52,10 +53,7 @@ public class RuntimeChannelStressTest
             handle.Progress.SetStatus(OperationStatus.InProgress);
             handle.Progress.Log("Starting test nodes...");
 
-            await Task.WhenAll(handle.StartNode(ServiceTag.Meta, TestName, payload),
-                handle.StartNode(ServiceTag.Coordinator, TestName, payload),
-                handle.StartNode(ServiceTag.Silo, TestName, payload),
-                handle.StartNode(ServiceTag.Console, TestName, payload));
+            await handle.StartNodeOnEveryRole(TestName, payload);
 
             await completion.Task;
 

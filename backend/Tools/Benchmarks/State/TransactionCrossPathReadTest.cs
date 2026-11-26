@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Common.Extensions;
 using Infrastructure;
+using Meta.Operations;
 
 namespace Benchmarks;
 
@@ -43,6 +44,7 @@ public class TransactionCrossPathReadTest
             {
                 var id = Guid.NewGuid();
                 var grain = _orleans.GetGrain<ITransactionTestGrain>(id);
+                Cleanup.Track<TransactionTestState>(id);
 
                 // Write via transaction
                 var result = await _transactions.Run(() => grain.Increment());
