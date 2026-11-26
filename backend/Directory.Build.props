@@ -1,0 +1,25 @@
+<Project>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <None Remove="**\*.csproj.DotSettings"/>
+    </ItemGroup>
+
+    <!-- Options of Tools/Generators, set only by the host projects (see StatesLookupGenerator and
+         UserProjectionSourceGenerator). -->
+    <ItemGroup>
+        <CompilerVisibleProperty Include="StatesLookupNamespace"/>
+        <CompilerVisibleProperty Include="UserProjectionSourceInterface"/>
+        <CompilerVisibleProperty Include="UserProjectionsNamespace"/>
+    </ItemGroup>
+
+    <!-- The code rules of the framework (FWR001-FWR006, warnings): tools/framework/client/core/Source~/Analyzers/README.md. -->
+    <ItemGroup>
+        <Analyzer Include="$(MSBuildThisFileDirectory)../tools/framework/client/core/Analyzers/Framework.Analyzers.dll"/>
+    </ItemGroup>
+</Project>

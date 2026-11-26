@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Meta</AssemblyName>
+        <RootNamespace>Meta</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="SoundCloudExplode"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+    </ItemGroup>
+
+</Project>

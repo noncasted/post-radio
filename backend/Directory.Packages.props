@@ -1,0 +1,9 @@
+<Project>
+  <!-- Package versions come from the framework; add here only the packages the framework does not use. -->
+  <Import Project="..\tools\framework\Directory.Packages.props" />
+  <ItemGroup>
+    <PackageVersion Include="SoundCloudExplode" Version="1.6.7" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.14" />
+  </ItemGroup>
+</Project>
