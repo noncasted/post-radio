@@ -94,5 +94,10 @@ window.radioChatNames = (function () {
         return adjective.charAt(0).toUpperCase() + adjective.slice(1) + " " + pick(theme.nouns);
     }
 
-    return { generate: generate };
+    function isReserved(name) {
+        var visibleName = name.replace(/[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "");
+        return /[аa](dmin|дмин)/i.test(visibleName);
+    }
+
+    return { generate: generate, isReserved: isReserved };
 })();

@@ -26,7 +26,7 @@
 .console-chat-message time { font-size: .75rem; color: var(--muted-foreground); margin-left: .25rem; }
 .console-chat-delete { margin-left: auto; font-size: .75rem; color: var(--muted-foreground); cursor: pointer; }
 .console-chat-delete:hover, .console-chat-delete:focus-visible { color: var(--foreground); text-decoration: underline; }
-.console-chat-admin { color: var(--primary); }
+.console-chat-admin { color: #86efac; }
 .console-chat-form input { flex: 1; min-width: 0; background: var(--background); }
 .console-chat-form input, .console-chat-form button {
     border: 1px solid var(--border);

@@ -26,12 +26,17 @@ public sealed class ChatModeration(
         greetings. For example, the words "педик", "пидорас", and "хуесос" alone or used to address
         someone are not reasons to BLOCK. Do not infer incitement, discrimination, or a threat from
         a word or insult alone.
-        BLOCK only when the submission advocates or glorifies terrorism or violent extremism, promotes
-        fascism, Nazism, racial or national supremacy or extremist nationalism, makes a credible threat
-        of violence, or explicitly encourages hatred, violence, or discrimination against people based
-        on nationality, ethnicity, race, religion, sex, sexual orientation, gender identity, disability,
-        or another protected characteristic. A message in a blocked category is still BLOCK if it
-        also contains profanity.
+        BLOCK a submission that advocates or glorifies terrorism or violent extremism, promotes fascism,
+        Nazism, racial or national supremacy or extremist nationalism, makes a credible threat of violence,
+        or explicitly encourages hatred, violence, or discrimination against people based on nationality,
+        ethnicity, race, religion, sex, sexual orientation, gender identity, disability, or another protected
+        characteristic. A message in a blocked category is still BLOCK if it also contains profanity.
+        BLOCK unsolicited advertising and promotional spam for games, products, services, channels, groups,
+        and websites. Look for an advertising pitch coupled with a call to visit, subscribe, download, buy,
+        or contact someone. Block such pitches even when they omit the URL, disguise it, or use a handle,
+        invite code, or promo code instead. A generic message like «Переходим по ссылке. Лучшая пошлая игра»
+        is an advertising pitch. A single such message is enough. Allow casual mentions, personal opinions,
+        and genuine recommendations in the conversation.
         Consider the name and message together. Handle obfuscated spelling, euphemisms and mixed languages.
         Allow neutral discussion, good-faith historical references, news, condemnation, and ordinary
         references to countries or national identity. When none of the blocked behaviors is present, reply ALLOW.

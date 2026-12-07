@@ -4,5 +4,6 @@ public enum ChatSendStatus
 {
     Sent,
     Invalid,
-    RateLimited
+    RateLimited,
+    LinkBlocked
 }

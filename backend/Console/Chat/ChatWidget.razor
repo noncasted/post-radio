@@ -236,6 +236,7 @@
             {
                 ChatSendStatus.Sent => null,
                 ChatSendStatus.Invalid => "Проверьте текст сообщения.",
+                ChatSendStatus.LinkBlocked => "В чате нельзя публиковать ссылки.",
                 ChatSendStatus.RateLimited => "Отправлять сообщения можно раз в пять секунд.",
                 _ => throw new ArgumentOutOfRangeException(nameof(status))
             };

@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Meta.Chat;
 
 public sealed class ChatService(
@@ -10,6 +12,9 @@ public sealed class ChatService(
     public const string GuestName = "Слушатель";
     public const string AdminName = "Админ";
 
+    private static readonly Regex InvisibleCharacters = new(
+        @"[\p{Cf}\u034f\ufe00-\ufe0f]");
+
     public async Task<ChatSendStatus> SendGuest(string sender, string? name, string? text, CancellationToken cancellation)
     {
         name = name?.Trim();
@@ -17,12 +22,8 @@ public sealed class ChatService(
         if (string.IsNullOrEmpty(name))
             name = GuestName;
 
-        if (name.Length > NameLimit || name.Any(char.IsControl)
-                                    || name.Equals(AdminName, StringComparison.OrdinalIgnoreCase)
-                                    || name.Equals("Admin", StringComparison.OrdinalIgnoreCase))
-        {
+        if (name.Length > NameLimit || name.Any(char.IsControl) || IsReservedName(name))
             return ChatSendStatus.Invalid;
-        }
 
         return await Send(sender, name, text, false, cancellation);
     }
@@ -38,12 +39,25 @@ public sealed class ChatService(
             feed.Announce(id);
     }
 
+    private static bool IsReservedName(string name)
+    {
+        var visibleName = string.Concat(InvisibleCharacters.Replace(name, "").Where(character => !char.IsWhiteSpace(character)));
+        return visibleName.Contains(AdminName, StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Aдмин", StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Admin", StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Аdmin", StringComparison.OrdinalIgnoreCase);
+    }
+
     private async Task<ChatSendStatus> Send(string sender, string name, string? text, bool isAdmin, CancellationToken cancellation)
     {
         text = text?.Trim();
 
         if (string.IsNullOrEmpty(text) || text.Length > MessageLimit || text.Any(char.IsControl))
             return ChatSendStatus.Invalid;
+
+        if (ChatLinks.ContainsLink(InvisibleCharacters.Replace(name, "")) ||
+            ChatLinks.ContainsLink(InvisibleCharacters.Replace(text, "")))
+            return ChatSendStatus.LinkBlocked;
 
         if (!cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;

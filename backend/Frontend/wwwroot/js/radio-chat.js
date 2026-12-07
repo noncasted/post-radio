@@ -42,13 +42,14 @@ window.radioChat = (function () {
         var connectionStatus = "Подключение к чату…";
         var sendError = "";
 
-        if (!name) {
+        if (!name || window.radioChatNames.isReserved(name)) {
             name = window.radioChatNames.generate();
             savePreference(nameKey, name);
         }
 
         function currentName() {
-            return readPreference(nameKey) || name;
+            var storedName = readPreference(nameKey);
+            return storedName && !window.radioChatNames.isReserved(storedName) ? storedName : name;
         }
 
         function renderStatus() {
@@ -170,7 +171,12 @@ window.radioChat = (function () {
                 return;
             }
 
-            if (/^(admin|админ)$/i.test(value) || /[\x00-\x1f\x7f-\x9f]/.test(value)) {
+            if (window.radioChatNames.isReserved(value)) {
+                nameError.textContent = "Имя не может содержать «Админ» или «Admin».";
+                return;
+            }
+
+            if (/[\x00-\x1f\x7f-\x9f]/.test(value)) {
                 nameError.textContent = "Выберите другое имя.";
                 return;
             }
@@ -218,6 +224,7 @@ window.radioChat = (function () {
 
                 var errors = {
                     400: "Проверьте имя и текст сообщения.",
+                    422: "Ссылки в имени и сообщениях запрещены.",
                     429: "Отправлять сообщения можно раз в пять секунд."
                 };
                 sendError = errors[request.status] || "Не удалось отправить сообщение.";

@@ -73,7 +73,7 @@ body:not(.controls-hidden) .radio-chat-log,
 
 .radio-chat-line { margin: 0 0 .45rem; overflow-wrap: anywhere; line-height: 1.4; }
 .radio-chat-line strong { color: #f2f2f2; }
-.radio-chat-line .radio-chat-admin { color: #fff; }
+.radio-chat-line .radio-chat-admin { color: #86efac; }
 .radio-chat-form { display: none; gap: .45rem; }
 body:not(.controls-hidden) .radio-chat-form,
 .radio-chat-panel.is-composing .radio-chat-form { display: flex; }
