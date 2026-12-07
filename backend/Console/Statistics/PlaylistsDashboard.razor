@@ -1,0 +1,27 @@
+@using Meta.Statistics
+
+<section class="flex flex-col gap-4" aria-label="Playlists dashboard">
+    <h2 class="text-lg font-semibold">Listening by playlist</h2>
+    <div class="rounded-lg border bg-card overflow-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b bg-muted/50">
+                    <th scope="col" class="p-3 text-left font-medium">Selected playlist</th>
+                    <th scope="col" class="p-3 text-right font-medium">Unique listeners</th>
+                    <th scope="col" class="p-3 text-right font-medium">Listening time</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Rows)
+                {
+                    <PlaylistStatisticsRow @key="row.Id" Row="row" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-sm text-muted-foreground">All playlists is the mixed rotation. Concurrent playback in different playlists contributes to each playlist's own time.</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<PlaybackPlaylist> Rows { get; set; }
+}

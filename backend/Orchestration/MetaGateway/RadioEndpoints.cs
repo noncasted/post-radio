@@ -37,7 +37,7 @@ public static class RadioEndpoints
         group.MapGet("/media/audio/{id:long}", GetAudioFile);
         group.MapGet("/media/images/{key}", GetImageFile);
         group.MapGet("/options", GetOptions);
-        group.MapPost("/presence/beat", ReceivePresenceBeat);
+        group.MapPost("/presence/beat", PresenceEndpoint.Receive);
         group.MapPost("/skip-report", ReceiveSkipReport);
 
         return builder;
@@ -180,19 +180,6 @@ public static class RadioEndpoints
     {
         var urls = await collection.GetUrls(start, Math.Clamp(count, 0, MaxImageBatchSize));
         return new ImagesBatchDto { Urls = urls };
-    }
-
-    /// <summary>
-    /// The only presence signal there is. The browser posts it every 30 seconds while audio is
-    /// actually playing, identified by the fingerprint in <c>X-Radio-Client-Id</c>; a request
-    /// without one is not counted, so crawlers and page views never show up as listeners.
-    /// </summary>
-    private static IResult ReceivePresenceBeat(
-        [FromServices] IListenerPresence listenerPresence,
-        HttpContext context)
-    {
-        listenerPresence.Touch(GetClientId(context));
-        return Results.NoContent();
     }
 
     private static IResult ReceiveSkipReport(
@@ -351,13 +338,6 @@ public static class RadioEndpoints
             JsonValueKind.Undefined => null,
             _ => property.ToString()
         };
-    }
-
-    private static string? GetClientId(HttpContext context)
-    {
-        return context.Request.Headers.TryGetValue("X-Radio-Client-Id", out var clientId)
-            ? clientId.ToString()
-            : null;
     }
 }
 

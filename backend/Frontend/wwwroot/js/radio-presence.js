@@ -9,11 +9,14 @@ window.radioPresence = window.radioPresence || {};
     var ENDPOINT = "/api/radio/presence/beat";
     var STORAGE_KEY = "radio.cid";
     var BEAT_MS = 30000;
+    var MAX_SAMPLE_MS = 120000;
 
     var clientId = null;
     var timer = null;
     var isListening = null;
-    var lastBeatAt = 0;
+    var lastBeatAt = null;
+    var playbackStartedAt = null;
+    var playlistId = null;
 
     // FNV-1a: a few lines of ES5, and collisions only cost one merged listener.
     function hash(value) {
@@ -82,32 +85,87 @@ window.radioPresence = window.radioPresence || {};
         return clientId;
     };
 
-    function beat() {
-        var request;
-
+    function send(headers, keepalive) {
         try {
-            request = new XMLHttpRequest();
+            if (keepalive && window.fetch && window.Request && "keepalive" in window.Request.prototype) {
+                window.fetch(ENDPOINT, { method: "POST", headers: headers, keepalive: true })
+                    .catch(function (e) { core.log("playback sample failed", e); });
+                return;
+            }
+
+            var request = new XMLHttpRequest();
             request.open("POST", ENDPOINT, true);
-            request.setRequestHeader("X-Radio-Client-Id", presence.clientId());
+
+            for (var key in headers) {
+                if (headers.hasOwnProperty(key))
+                    request.setRequestHeader(key, headers[key]);
+            }
+
             request.send();
         } catch (e) {
             core.log("presence beat failed", e);
         }
     }
 
-    function tick() {
-        var listening = isListening !== null && isListening() === true;
+    function report(isBeat, keepalive) {
+        var now = core.now();
+        var headers = { "X-Radio-Client-Id": presence.clientId() };
 
-        if (!listening)
+        if (playbackStartedAt !== null) {
+            var elapsed = Math.min(MAX_SAMPLE_MS, Math.floor(now - playbackStartedAt));
+
+            if (elapsed > 0) {
+                headers["X-Radio-Playlist-Id"] = playlistId;
+                headers["X-Radio-Played-Ms"] = String(elapsed);
+                headers["X-Radio-Playback-End-Ms"] = String(new Date().getTime());
+                playbackStartedAt = now;
+            }
+        }
+
+        if (!isBeat) {
+            if (!headers["X-Radio-Played-Ms"])
+                return;
+
+            headers["X-Radio-Playback-Only"] = "1";
+        }
+
+        send(headers, keepalive);
+    }
+
+    function tick() {
+        if (isListening === null || isListening() !== true)
             return;
 
         var now = core.now();
 
-        if (now - lastBeatAt < BEAT_MS - 1000)
+        if (lastBeatAt !== null && now - lastBeatAt < BEAT_MS - 1000)
             return;
 
         lastBeatAt = now;
-        beat();
+        report(true, false);
+    }
+
+    presence.playing = function (id) {
+        if (id && playbackStartedAt === null) {
+            playlistId = id;
+            playbackStartedAt = core.now();
+        }
+
+        tick();
+    };
+
+    presence.pause = function () {
+        if (playbackStartedAt === null)
+            return;
+
+        report(false, false);
+        playbackStartedAt = null;
+        playlistId = null;
+    };
+
+    function onPageHide() {
+        if (playbackStartedAt !== null)
+            report(false, true);
     }
 
     // Started once per page, with a predicate telling whether audio is currently playing.
@@ -117,11 +175,16 @@ window.radioPresence = window.radioPresence || {};
         if (timer !== null)
             return;
 
+        window.addEventListener("pagehide", onPageHide);
         timer = window.setInterval(tick, 5000);
         tick();
     };
 
     presence.stop = function () {
+        presence.pause();
+        window.removeEventListener("pagehide", onPageHide);
+        lastBeatAt = null;
+
         if (timer !== null) {
             window.clearInterval(timer);
             timer = null;

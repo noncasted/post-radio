@@ -189,6 +189,15 @@ window.radioPlayer = window.radioPlayer || {};
             })(TRACKED_EVENTS[i]));
         }
 
+        add("playing", function () {
+            if (player.isListening())
+                presence.playing(state.current.playlistId);
+        });
+
+        add("waiting", presence.pause);
+        add("pause", presence.pause);
+        add("seeking", presence.pause);
+
         add("ended", function () {
             recordEvent("ended");
             finish("ended");
@@ -408,6 +417,7 @@ window.radioPlayer = window.radioPlayer || {};
     }
 
     function finishTrack(track, reason, diagnostics) {
+        presence.pause();
         state.advancing = true;
         state.current = null;
         state.diag = null;

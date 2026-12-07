@@ -52,6 +52,7 @@ public partial class AudioPlayer
                && !ComponentToken.IsCancellationRequested)
         {
             lookups++;
+            var playlistId = State.Playlist?.Id ?? Guid.Empty;
             var song = State.PeekNextSong();
 
             if (song == null)
@@ -82,7 +83,7 @@ public partial class AudioPlayer
             lock (_tracksLock)
                 _tracks[token] = song;
 
-            appended.Add(new QueuedTrack(token, song.Id, stream.Url));
+            appended.Add(new QueuedTrack(token, song.Id, stream.Url, playlistId));
         }
 
         if (appended.Count > 0)

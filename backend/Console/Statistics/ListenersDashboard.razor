@@ -1,0 +1,34 @@
+@using Meta.Statistics
+
+<section class="flex flex-col gap-4" aria-label="Listeners dashboard">
+    <dl class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <StatisticTile Label="Listeners with playback" Value="@Report.Listeners.ToString("N0")" />
+        <StatisticTile Label="Listeners with multiple sessions" Value="@Report.ListenersWithMultipleSessions.ToString("N0")" />
+        <StatisticTile Label="Average listening per listener" Value="@DurationFormat.Display(Report.Total / Report.Listeners)" />
+    </dl>
+
+    <h2 class="text-lg font-semibold">Listeners by total playback (@Report.TopListeners.Count shown)</h2>
+    <div class="rounded-lg border bg-card overflow-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b bg-muted/50">
+                    <th scope="col" class="p-3 text-left font-medium">Listener ID</th>
+                    <th scope="col" class="p-3 text-right font-medium">Sessions</th>
+                    <th scope="col" class="p-3 text-right font-medium">Listening time</th>
+                    <th scope="col" class="p-3 text-left font-medium">Playlists</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Report.TopListeners)
+                {
+                    <ListenerStatisticsRow @key="row.Id" Row="row" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-sm text-muted-foreground">Listener IDs represent pseudonymous browser devices. Overlapping playback counts once per listener.</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required PlaybackReport Report { get; set; }
+}

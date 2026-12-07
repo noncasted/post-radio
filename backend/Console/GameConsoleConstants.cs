@@ -7,6 +7,7 @@ public static class GameConsoleConstants
     {
         public const string Benchmarks = "/benchmarks";
         public const string FrontendOptions = "/frontend-options";
+        public const string Statistics = "/statistics";
         public const string Actions = "/actions";
         public const string Playlists = "/playlists";
         public const string Songs = "/songs";

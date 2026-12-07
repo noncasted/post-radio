@@ -1,7 +1,7 @@
 namespace Frontend.Components;
 
 /// <summary>Track handed to the JS player. Token correlates JS callbacks back to a <see cref="Frontend.Shared.SongDto"/>.</summary>
-internal sealed record QueuedTrack(long Token, long SongId, string Url);
+internal sealed record QueuedTrack(long Token, long SongId, string Url, Guid PlaylistId);
 
 public sealed record ResumeAttemptInfo(
     int Attempt,
