@@ -51,6 +51,24 @@ public class SongStateStorageTests(OrleansTestClusterFixture fixture)
         (await Storage.Read<SongState>(SongIdentity(songId))).IsValid.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task UpdateData_StalePlaylistList_KeepsRemovedMembershipOutOfStorage()
+    {
+        const long songId = 44;
+        var removedPlaylist = Guid.NewGuid();
+        var keptPlaylist = Guid.NewGuid();
+        var song = GrainFactory.GetGrain<ISong>(songId);
+        await song.AddToPlaylist(removedPlaylist);
+        await song.AddToPlaylist(keptPlaylist);
+
+        var staleData = await song.GetData();
+        await song.RemoveFromPlaylist(removedPlaylist);
+        await song.UpdateData(staleData, keptPlaylist);
+
+        var stored = await Storage.Read<SongState>(SongIdentity(songId));
+        stored.Playlists.Should().Equal(keptPlaylist);
+    }
+
     private DirectStorage Storage => GetSiloService<DirectStorage>();
 
     private StateIdentity SongIdentity(long songId)

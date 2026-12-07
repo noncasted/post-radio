@@ -64,6 +64,7 @@ public class PlaylistLoader : IPlaylistLoader
 
     private static readonly TimeSpan DurationTolerance = TimeSpan.FromSeconds(2);
 
+    private readonly SemaphoreSlim _fetchLock = new(1, 1);
     private readonly HttpClient _http;
     private readonly ILogger<PlaylistLoader> _logger;
     private readonly IMediaStorage _mediaStorage;
@@ -285,15 +286,30 @@ public class PlaylistLoader : IPlaylistLoader
 
     private async Task FetchPlaylist(PlaylistData playlist, IOperationProgress progress)
     {
+        await _fetchLock.WaitAsync();
+
+        try
+        {
+            await SyncPlaylist(playlist, progress);
+        }
+        finally
+        {
+            _fetchLock.Release();
+        }
+    }
+
+    private async Task SyncPlaylist(PlaylistData playlist, IOperationProgress progress)
+    {
         progress.Log("Fetching playlist tracks...");
 
-        var tracks = new List<SoundCloudExplode.Tracks.Track>();
+        var tracks = new List<Track>();
 
         await foreach (var track in _soundCloud.Playlists.GetTracksAsync(playlist.Url))
             tracks.Add(track);
 
         progress.Log($"Received {tracks.Count} tracks from playlist.");
 
+        var toRemove = await FindRemovedSongs(playlist, tracks);
         var toCreate = new List<SongData>();
         var toUpdate = new List<SongData>();
 
@@ -344,7 +360,7 @@ public class PlaylistLoader : IPlaylistLoader
         {
             var data = toCreate[i];
             var grain = _orleans.GetGrain<ISong>(data.Id);
-            await grain.UpdateData(data);
+            await grain.UpdateData(data, playlist.Id);
 
             progress.SetProgress(i / (float)Math.Max(1, toCreate.Count));
             progress.Log($"Created {i + 1} / {toCreate.Count}: {data.Author} - {data.Name}");
@@ -357,13 +373,39 @@ public class PlaylistLoader : IPlaylistLoader
         {
             var data = toUpdate[i];
             var grain = _orleans.GetGrain<ISong>(data.Id);
-            await grain.UpdateData(data);
+            await grain.UpdateData(data, playlist.Id);
 
             progress.SetProgress(i / (float)Math.Max(1, toUpdate.Count));
             progress.Log($"Updated {i + 1} / {toUpdate.Count}: {data.Author} - {data.Name} (valid={data.IsValid})");
         }
 
-        progress.Log($"Fetch complete: {toCreate.Count} new, {toUpdate.Count} updated.");
+        foreach (var id in toRemove)
+            await _orleans.GetGrain<ISong>(id).RemoveFromPlaylist(playlist.Id);
+
+        progress.Log($"Fetch complete: {toCreate.Count} new, {toUpdate.Count} updated, {toRemove.Length} removed from playlist.");
+    }
+
+    private async Task<long[]> FindRemovedSongs(PlaylistData playlist, IReadOnlyList<Track> tracks)
+    {
+        var fetchedIds = tracks.Select(track => track.Id).ToHashSet();
+        var missingIds = _songs
+                         .Where(kv => kv.Value.Playlists.Contains(playlist.Id) && !fetchedIds.Contains(kv.Key))
+                         .Select(kv => kv.Key)
+                         .ToArray();
+
+        if (missingIds.Length == 0)
+            return [];
+
+        var source = await _soundCloud.Playlists.GetAsync(playlist.Url);
+        if (source is not { Id: > 0, Tracks: { } sourceTracks }
+            || source.TrackCount != sourceTracks.Count
+            || sourceTracks.Any(track => track.Id <= 0))
+        {
+            throw new InvalidOperationException("SoundCloud returned an incomplete playlist track list.");
+        }
+
+        var sourceIds = sourceTracks.Select(track => track.Id).ToHashSet();
+        return missingIds.Where(id => !sourceIds.Contains(id)).ToArray();
     }
 
     private async Task LoadPending(

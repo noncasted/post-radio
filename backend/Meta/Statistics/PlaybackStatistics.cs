@@ -8,7 +8,7 @@ public sealed class PlaybackStatistics(PlaybackHistory history)
     public async Task<PlaybackReport> Read(DateOnly from, DateOnly through, CancellationToken cancellationToken)
     {
         var durations = new List<TimeSpan>();
-        var playlists = new Dictionary<Guid, PlaybackPlaylist>();
+        var playlists = new Dictionary<Guid, PlaylistPlaybackTotals>();
         var topListeners = new PriorityQueue<PlaybackListener, (TimeSpan, Guid)>();
         var slices = new List<PlaybackSlice>();
         var listenerCount = 0;
@@ -29,6 +29,8 @@ public sealed class PlaybackStatistics(PlaybackHistory history)
         durations.Sort();
 
         return new PlaybackReport(
+            from,
+            through,
             listenerCount,
             listenersWithMultipleSessions,
             durations.Count,
@@ -37,7 +39,7 @@ public sealed class PlaybackStatistics(PlaybackHistory history)
             Median(durations),
             durations.Count == 0 ? TimeSpan.Zero : durations[^1],
             Distribute(durations),
-            playlists.Values.OrderByDescending(row => row.Total).ThenBy(row => row.Id).ToArray(),
+            playlists.Values.Select(playlist => playlist.Build()).OrderByDescending(row => row.Total).ThenBy(row => row.Id).ToArray(),
             topListeners.UnorderedItems.Select(item => item.Element)
                         .OrderByDescending(row => row.Total).ThenBy(row => row.Id).ToArray());
 
@@ -58,9 +60,13 @@ public sealed class PlaybackStatistics(PlaybackHistory history)
             {
                 playlistIds.Add(playlist.Key);
 
-                var duration = TimeSpan.FromTicks(playlist.Sum(slice => (slice.End - slice.Start).Ticks));
-                var current = playlists.GetValueOrDefault(playlist.Key) ?? new PlaybackPlaylist(playlist.Key, 0, TimeSpan.Zero);
-                playlists[playlist.Key] = current with { Listeners = current.Listeners + 1, Total = current.Total + duration };
+                if (playlists.TryGetValue(playlist.Key, out var totals) == false)
+                {
+                    totals = new PlaylistPlaybackTotals(playlist.Key);
+                    playlists.Add(playlist.Key, totals);
+                }
+
+                totals.AddListener(playlist);
             }
 
             listenerCount++;

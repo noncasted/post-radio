@@ -7,7 +7,7 @@ namespace Meta.Audio;
 
 public interface ISong : IGrainWithIntegerKey
 {
-    Task UpdateData(SongData data);
+    Task UpdateData(SongData data, Guid? playlistId = null);
     Task<SongData> GetData();
     Task AddToPlaylist(Guid playlistId);
     Task RemoveFromPlaylist(Guid playlistId);
@@ -78,14 +78,17 @@ public class Song : Grain, ISong
     private readonly State<SongState> _state;
     private readonly IStateCollection<long, SongState> _collection;
 
-    public async Task UpdateData(SongData data)
+    public async Task UpdateData(SongData data, Guid? playlistId = null)
     {
         var updated = await _state.Update(s => {
             s.Url = data.Url;
             s.Author = data.Author;
             s.Name = data.Name;
-            s.Playlists = data.Playlists.ToList();
-            s.AddDate = data.AddDate;
+            if (playlistId is { } id && !s.Playlists.Contains(id))
+            {
+                s.Playlists.Add(id);
+                s.AddDate = data.AddDate;
+            }
             s.IsLoaded = data.IsLoaded;
             s.DurationMs = data.DurationMs;
             s.IsValid = data.IsValid;

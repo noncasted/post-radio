@@ -1,6 +1,8 @@
 namespace Meta.Statistics;
 
 public sealed record PlaybackReport(
+    DateOnly From,
+    DateOnly Through,
     int Listeners,
     int ListenersWithMultipleSessions,
     int Sessions,

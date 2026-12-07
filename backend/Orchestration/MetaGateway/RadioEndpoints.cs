@@ -77,7 +77,7 @@ public static class RadioEndpoints
 
         var source = playlistId.HasValue
             ? collection.Where(kv => kv.Value.Playlists.Contains(playlistId.Value))
-            : collection;
+            : collection.Where(kv => kv.Value.Playlists.Count > 0);
 
         return source
                .Where(kv => AudioTrackValidation.IsPlayableAudio(

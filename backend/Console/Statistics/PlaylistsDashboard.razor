@@ -1,6 +1,9 @@
 @using Meta.Statistics
 
 <section class="flex flex-col gap-4" aria-label="Playlists dashboard">
+    <PlaylistDailyCharts Report="Report" SelectedPlaylist="SelectedPlaylist"
+                         SelectedPlaylistChanged="SelectedPlaylistChanged" />
+
     <h2 class="text-lg font-semibold">Listening by playlist</h2>
     <div class="rounded-lg border bg-card overflow-auto">
         <table class="w-full text-sm">
@@ -12,7 +15,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var row in Rows)
+                @foreach (var row in Report.Playlists)
                 {
                     <PlaylistStatisticsRow @key="row.Id" Row="row" />
                 }
@@ -23,5 +26,7 @@
 </section>
 
 @code {
-    [Parameter, EditorRequired] public required IReadOnlyList<PlaybackPlaylist> Rows { get; set; }
+    [Parameter, EditorRequired] public required PlaybackReport Report { get; set; }
+    [Parameter] public Guid? SelectedPlaylist { get; set; }
+    [Parameter] public EventCallback<Guid?> SelectedPlaylistChanged { get; set; }
 }

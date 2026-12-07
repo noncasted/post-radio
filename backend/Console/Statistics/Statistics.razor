@@ -63,7 +63,7 @@
                 <SessionsDashboard Report="_playback" />
                 break;
             case Dashboard.Playlists:
-                <PlaylistsDashboard Rows="_playback.Playlists" />
+                <PlaylistsDashboard Report="_playback" @bind-SelectedPlaylist="_selectedPlaylist" />
                 break;
             case Dashboard.Listeners:
                 <ListenersDashboard Report="_playback" />
@@ -93,6 +93,7 @@
     private string? _appliedFrom;
     private string? _appliedThrough;
     private Dashboard _dashboard;
+    private Guid? _selectedPlaylist;
     private OnlineReport? _online;
     private PlaybackReport? _playback;
     private string? _validationError;
