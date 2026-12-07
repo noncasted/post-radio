@@ -8,22 +8,29 @@ namespace Meta.Chat;
 
 public sealed class ChatFeed(ChatStorage storage, IMessaging messaging, ILogger<ChatFeed> logger) : BackgroundService
 {
+    private static readonly RuntimeChannelId UpdatesChannel = new("radio-chat");
     private static readonly TimeSpan RecoveryInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(3);
 
-    private readonly SharedViewableProperty<ChatPage?> _recent = new(null);
+    private readonly SharedViewableProperty<ChatSnapshot?> _recent = new(null);
     private readonly Channel<bool> _refresh = Channel.CreateBounded<bool>(new BoundedChannelOptions(1)
     {
         SingleReader = true,
         FullMode = BoundedChannelFullMode.DropWrite
     });
 
-    public void View(IReadOnlyLifetime lifetime, Action<ChatPage?> onChanged)
+    public void View(IReadOnlyLifetime lifetime, Action<ChatSnapshot?> onChanged)
     {
         _recent.View(lifetime, onChanged);
     }
 
-    internal void Refresh()
+    internal void Announce(long messageId)
+    {
+        Refresh();
+        _ = Broadcast(messageId);
+    }
+
+    private void Refresh()
     {
         _refresh.Writer.TryWrite(true);
     }
@@ -41,7 +48,7 @@ public sealed class ChatFeed(ChatStorage storage, IMessaging messaging, ILogger<
                 {
                     try
                     {
-                        await messaging.RuntimeChannel.Listen<long>(lifetime, ChatService.UpdatesChannel,
+                        await messaging.RuntimeChannel.Listen<long>(lifetime, UpdatesChannel,
                             _ => {
                                 Refresh();
                                 return Task.CompletedTask;
@@ -58,9 +65,13 @@ public sealed class ChatFeed(ChatStorage storage, IMessaging messaging, ILogger<
 
                 try
                 {
-                    var page = await storage.ReadRecent(stoppingToken);
-                    if (page.LastId != _recent.Value?.LastId)
-                        _recent.Set(page);
+                    var previous = _recent.Value;
+                    var snapshot = await storage.ReadSnapshot(previous?.RemovalVersion, stoppingToken);
+                    if (previous is null || snapshot.Page.LastId != previous.Page.LastId ||
+                        snapshot.RemovalVersion != previous.RemovalVersion)
+                    {
+                        _recent.Set(snapshot);
+                    }
                 }
                 catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
                 {
@@ -87,6 +98,18 @@ public sealed class ChatFeed(ChatStorage storage, IMessaging messaging, ILogger<
         finally
         {
             lifetime.Terminate();
+        }
+    }
+
+    private async Task Broadcast(long messageId)
+    {
+        try
+        {
+            await messaging.RuntimeChannel.Publish(UpdatesChannel, messageId).WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Could not announce chat change for message {MessageId}", messageId);
         }
     }
 }

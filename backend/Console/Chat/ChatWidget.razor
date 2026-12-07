@@ -30,7 +30,7 @@
             }
             @foreach (var entry in _messages)
             {
-                <ChatLine @key="entry.Id" Message="entry" />
+                <ChatLine @key="entry.Id" Message="entry" Delete="DeleteMessage" />
             }
         </ol>
     </div>
@@ -40,9 +40,9 @@
                maxlength="@ChatService.MessageLimit" required autocomplete="off" @bind="_draft" @bind:event="oninput" />
         <button type="submit" disabled="@_sending">Отправить</button>
     </form>
-    @if (_sending || _notice is not null)
+    @if (_notice is not null)
     {
-        <p role="status">@(_sending ? "Проверяем сообщение…" : _notice)</p>
+        <p role="status">@_notice</p>
     }
 </section>
 
@@ -61,7 +61,7 @@
     private List<ChatMessage> _messages = [];
     private bool _hasOlder;
     private bool _following = true;
-    private bool _loadInProgress;
+    private HashSet<long>? _removedWhileLoading;
     private bool _sending;
     private string? _scrollAdjustment;
     private string? _notice;
@@ -102,7 +102,7 @@
     [JSInvokable]
     public async Task HistoryScrolled(string edge)
     {
-        if (_loadInProgress || _messages.Count == 0)
+        if (_removedWhileLoading is not null || _messages.Count == 0)
             return;
 
         _following = edge == "newer" && _messages[^1].Id == _latest?.LastId;
@@ -121,14 +121,22 @@
         _reference?.Dispose();
     }
 
-    private void UpdateLatest(ChatPage? page)
+    private void UpdateLatest(ChatSnapshot? snapshot)
     {
-        if (page is null || page.LastId <= _latest?.LastId || Lifetime.IsTerminated)
+        if (snapshot is null || Lifetime.IsTerminated)
             return;
 
-        _latest = page;
-        if (_following && !_loadInProgress)
-            ShowRecent(page);
+        _latest = snapshot.Page;
+        if (_following && _removedWhileLoading is null)
+        {
+            ShowRecent(snapshot.Page);
+        }
+        else if (snapshot.RemovedIds.Count > 0)
+        {
+            var removed = snapshot.RemovedIds.ToHashSet();
+            _messages.RemoveAll(message => removed.Contains(message.Id));
+            _removedWhileLoading?.UnionWith(removed);
+        }
 
         StateHasChanged();
     }
@@ -143,13 +151,14 @@
 
     private void GoToLatest()
     {
-        if (_latest is not null && !_loadInProgress)
+        if (_latest is not null && _removedWhileLoading is null)
             ShowRecent(_latest);
     }
 
     private async Task LoadHistory(bool older)
     {
-        _loadInProgress = true;
+        var removed = new HashSet<long>();
+        _removedWhileLoading = removed;
 
         try
         {
@@ -168,7 +177,7 @@
             await JS.InvokeVoidAsync("consoleChat.capture", Lifetime.Token, _history);
             if (older)
             {
-                _messages.InsertRange(0, page.Messages);
+                _messages.InsertRange(0, page.Messages.Where(message => !removed.Contains(message.Id)));
                 _hasOlder = page.HasMore;
 
                 if (_messages.Count > WindowLimit)
@@ -176,7 +185,7 @@
             }
             else
             {
-                _messages.AddRange(page.Messages);
+                _messages.AddRange(page.Messages.Where(message => !removed.Contains(message.Id)));
                 if (_messages.Count > WindowLimit)
                 {
                     _messages.RemoveRange(0, _messages.Count - WindowLimit);
@@ -193,7 +202,21 @@
         }
         finally
         {
-            _loadInProgress = false;
+            _removedWhileLoading = null;
+        }
+    }
+
+    private async Task DeleteMessage(long id)
+    {
+        _notice = null;
+        try
+        {
+            await Chat.DeleteUserMessage(id, Lifetime.Token);
+        }
+        catch (Exception exception) when (!Lifetime.IsTerminated)
+        {
+            Logger.LogWarning(exception, "Could not delete chat message {MessageId}", id);
+            _notice = "Не удалось удалить сообщение.";
         }
     }
 
@@ -213,7 +236,6 @@
             {
                 ChatSendStatus.Sent => null,
                 ChatSendStatus.Invalid => "Проверьте текст сообщения.",
-                ChatSendStatus.Rejected => "Сообщение отклонено модерацией.",
                 ChatSendStatus.RateLimited => "Отправлять сообщения можно раз в пять секунд.",
                 _ => throw new ArgumentOutOfRangeException(nameof(status))
             };

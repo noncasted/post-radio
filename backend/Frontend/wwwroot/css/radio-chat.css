@@ -27,7 +27,7 @@
     --chat-muted: #bdbdbd;
     --chat-toolbar-height: 3.25rem;
     color: #e6e6e6;
-    font-size: 1rem;
+    font-size: 1.25rem;
 }
 
 .radio-chat [hidden] { display: none; }

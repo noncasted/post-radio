@@ -2,7 +2,8 @@ namespace Meta.Chat.Moderation;
 
 public sealed class ModerationCapacity : IDisposable
 {
-    internal SemaphoreSlim Slots { get; } = new(8);
+    internal const int Limit = 8;
+    internal SemaphoreSlim Slots { get; } = new(Limit);
 
     public void Dispose()
     {

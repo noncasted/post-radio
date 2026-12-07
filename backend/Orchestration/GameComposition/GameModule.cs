@@ -31,9 +31,15 @@ public class GameModule : IGameModule
             builder.Services.AddTransient<ChatService>();
             builder.Services.AddSingleton<ChatFeed>();
             builder.Services.AddSingleton<ChatCooldown>();
-            builder.Services.AddSingleton<ModerationCapacity>();
-            builder.Services.AddHttpClient<ChatModeration>(client => client.Timeout = TimeSpan.FromSeconds(10));
             builder.Services.AddHostedService(services => services.GetRequiredService<ChatFeed>());
+        }
+
+        if (role == GameRoles.Meta)
+        {
+            builder.Services.AddSingleton<ModerationCapacity>();
+            builder.Services.AddSingleton<ChatModerationQueue>();
+            builder.Services.AddHttpClient<ChatModeration>(client => client.Timeout = TimeSpan.FromSeconds(10));
+            builder.Services.AddHostedService<ChatModerationWorker>();
         }
 
         if (role == ServiceTag.Coordinator)

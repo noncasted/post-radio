@@ -1,5 +1,7 @@
+using System.Data;
 using Common.Extensions;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Meta.Chat;
 
@@ -8,11 +10,35 @@ public sealed class ChatStorage(IDbSource database)
     public const int RecentLimit = 100;
     public const int HistoryBatchSize = 50;
 
-    public Task<ChatPage> ReadRecent(CancellationToken cancellation = default)
+    internal async Task<ChatSnapshot> ReadSnapshot(long? removalVersion, CancellationToken cancellation)
     {
-        return ReadPage(
+        await using var connection = await database.Value.OpenConnectionAsync(cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellation);
+        var page = await ReadPage(connection, transaction,
             "SELECT id, name, message, is_admin, sent_at FROM radio_chat ORDER BY id DESC LIMIT $1",
             RecentLimit, true, cancellation);
+
+        if (removalVersion is null)
+        {
+            await using var latest = new NpgsqlCommand("SELECT coalesce(max(version), 0) FROM radio_chat_removal", connection, transaction);
+            var version = (long)(await latest.ExecuteScalarAsync(cancellation))!;
+            return new ChatSnapshot(page, version, []);
+        }
+
+        await using var command = new NpgsqlCommand("""
+            SELECT version, message_id FROM radio_chat_removal WHERE version > $1 ORDER BY version
+            """, connection, transaction);
+        command.Parameters.Add(new NpgsqlParameter<long> { TypedValue = removalVersion.Value });
+
+        var removed = new List<long>();
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        while (await reader.ReadAsync(cancellation))
+        {
+            removalVersion = reader.GetInt64(0);
+            removed.Add(reader.GetInt64(1));
+        }
+
+        return new ChatSnapshot(page, removalVersion.Value, removed.AsReadOnly());
     }
 
     public Task<ChatPage> ReadBefore(long id, CancellationToken cancellation)
@@ -39,7 +65,8 @@ public sealed class ChatStorage(IDbSource database)
         await writeLock.ExecuteNonQueryAsync(cancellation);
 
         await using var command = new NpgsqlCommand("""
-            INSERT INTO radio_chat (name, message, is_admin) VALUES ($1, $2, $3)
+            INSERT INTO radio_chat (name, message, is_admin, moderation_due)
+            VALUES ($1, $2, $3, clock_timestamp())
             RETURNING id, name, message, is_admin, sent_at
             """, connection, transaction);
         command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = name });
@@ -59,10 +86,40 @@ public sealed class ChatStorage(IDbSource database)
         return message;
     }
 
+    internal async Task<bool> Remove(long id, DateTime? moderationLease, CancellationToken cancellation)
+    {
+        await using var connection = await database.Value.OpenConnectionAsync(cancellation);
+        await using var transaction = await connection.BeginTransactionAsync(cancellation);
+
+        // Версии удаления должны становиться видимыми в порядке коммитов.
+        await using var writeLock = new NpgsqlCommand("LOCK TABLE radio_chat_removal IN SHARE ROW EXCLUSIVE MODE", connection, transaction);
+        await writeLock.ExecuteNonQueryAsync(cancellation);
+
+        await using var command = new NpgsqlCommand("""
+            WITH removed AS (
+                DELETE FROM radio_chat
+                WHERE id = $1 AND CASE WHEN $2::timestamptz IS NULL THEN NOT is_admin ELSE moderation_due = $2 END
+                RETURNING id
+            )
+            INSERT INTO radio_chat_removal (message_id) SELECT id FROM removed
+            """, connection, transaction);
+        command.Parameters.Add(new NpgsqlParameter<long> { TypedValue = id });
+        command.Parameters.Add(new NpgsqlParameter<DateTime?> { NpgsqlDbType = NpgsqlDbType.TimestampTz, TypedValue = moderationLease });
+        var removed = await command.ExecuteNonQueryAsync(cancellation) != 0;
+        await transaction.CommitAsync(cancellation);
+        return removed;
+    }
+
     private async Task<ChatPage> ReadPage(string query, int limit, bool descending, CancellationToken cancellation, long? id = null)
     {
         await using var connection = await database.Value.OpenConnectionAsync(cancellation);
-        await using var command = new NpgsqlCommand(query, connection);
+        return await ReadPage(connection, null, query, limit, descending, cancellation, id);
+    }
+
+    private static async Task<ChatPage> ReadPage(NpgsqlConnection connection, NpgsqlTransaction? transaction,
+        string query, int limit, bool descending, CancellationToken cancellation, long? id = null)
+    {
+        await using var command = new NpgsqlCommand(query, connection, transaction);
         command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit + 1 });
 
         if (id is { } cursor)
@@ -82,7 +139,7 @@ public sealed class ChatStorage(IDbSource database)
         return new ChatPage(messages.AsReadOnly(), hasMore);
     }
 
-    private static ChatMessage ReadMessage(NpgsqlDataReader reader)
+    internal static ChatMessage ReadMessage(NpgsqlDataReader reader)
     {
         return new ChatMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
             reader.GetBoolean(3), reader.GetDateTime(4));

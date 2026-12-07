@@ -22,7 +22,10 @@
 .console-chat-history ol { list-style: none; margin: 0; padding: 0; }
 .console-chat-message { padding: .4rem .1rem; overflow-wrap: anywhere; }
 .console-chat-message + .console-chat-message { border-top: 1px solid var(--border); }
+.console-chat-message-header { display: flex; align-items: baseline; gap: .35rem; }
 .console-chat-message time { font-size: .75rem; color: var(--muted-foreground); margin-left: .25rem; }
+.console-chat-delete { margin-left: auto; font-size: .75rem; color: var(--muted-foreground); cursor: pointer; }
+.console-chat-delete:hover, .console-chat-delete:focus-visible { color: var(--foreground); text-decoration: underline; }
 .console-chat-admin { color: var(--primary); }
 .console-chat-form input { flex: 1; min-width: 0; background: var(--background); }
 .console-chat-form input, .console-chat-form button {

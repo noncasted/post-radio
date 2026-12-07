@@ -36,7 +36,6 @@ public static class ChatEndpoints
         {
             ChatSendStatus.Sent => Results.NoContent(),
             ChatSendStatus.Invalid => Results.BadRequest(),
-            ChatSendStatus.Rejected => Results.StatusCode(StatusCodes.Status422UnprocessableEntity),
             ChatSendStatus.RateLimited => Results.StatusCode(StatusCodes.Status429TooManyRequests),
             _ => throw new ArgumentOutOfRangeException(nameof(status))
         };
@@ -45,19 +44,19 @@ public static class ChatEndpoints
     private static async IAsyncEnumerable<SseItem<ChatMessage[]>> StreamMessages(
         ChatFeed feed, [EnumeratorCancellation] CancellationToken cancellation)
     {
-        var snapshots = Channel.CreateBounded<ChatPage>(new BoundedChannelOptions(1)
+        var snapshots = Channel.CreateBounded<ChatSnapshot>(new BoundedChannelOptions(16)
         {
             SingleReader = true,
-            FullMode = BoundedChannelFullMode.DropOldest
+            SingleWriter = true
         });
         var lifetime = new Lifetime();
-        long? lastId = null;
+        ChatSnapshot? previous = null;
 
         try
         {
-            feed.View(lifetime, page => {
-                if (page is not null)
-                    snapshots.Writer.TryWrite(page);
+            feed.View(lifetime, snapshot => {
+                if (snapshot is not null && !snapshots.Writer.TryWrite(snapshot))
+                    snapshots.Writer.TryComplete();
             });
 
             while (!cancellation.IsCancellationRequested)
@@ -66,17 +65,22 @@ public static class ChatEndpoints
 
                 if (!ready)
                 {
+                    if (snapshots.Reader.Completion.IsCompleted)
+                        yield break;
+
                     yield return new SseItem<ChatMessage[]>([], "heartbeat");
                     continue;
                 }
 
-                if (!snapshots.Reader.TryRead(out var page))
+                if (!snapshots.Reader.TryRead(out var snapshot))
                     continue;
 
-                var messages = page.Messages.Where(message => message.Id > lastId.GetValueOrDefault()).ToArray();
-                var eventType = lastId is null ? "snapshot" : "messages";
-                lastId = page.LastId;
-                yield return new SseItem<ChatMessage[]>(messages, eventType);
+                var replace = previous is null || previous.RemovalVersion != snapshot.RemovalVersion;
+                var after = replace ? 0 : previous!.Page.LastId;
+                previous = snapshot;
+                yield return new SseItem<ChatMessage[]>(
+                    snapshot.Page.Messages.Where(message => message.Id > after).ToArray(),
+                    replace ? "snapshot" : "messages");
             }
         }
         finally

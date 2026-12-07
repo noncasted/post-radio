@@ -1,23 +1,14 @@
-using Infrastructure;
-using Meta.Chat.Moderation;
-using Microsoft.Extensions.Logging;
-
 namespace Meta.Chat;
 
 public sealed class ChatService(
     ChatStorage storage,
     ChatFeed feed,
-    ChatModeration moderation,
-    ChatCooldown cooldown,
-    IMessaging messaging,
-    ILogger<ChatService> logger)
+    ChatCooldown cooldown)
 {
     public const int NameLimit = 32;
     public const int MessageLimit = 500;
     public const string GuestName = "Слушатель";
     public const string AdminName = "Админ";
-
-    internal static readonly RuntimeChannelId UpdatesChannel = new("radio-chat");
 
     public async Task<ChatSendStatus> SendGuest(string sender, string? name, string? text, CancellationToken cancellation)
     {
@@ -41,6 +32,12 @@ public sealed class ChatService(
         return Send(AdminName, AdminName, text, true, cancellation);
     }
 
+    public async Task DeleteUserMessage(long id, CancellationToken cancellation)
+    {
+        if (await storage.Remove(id, moderationLease: null, cancellation))
+            feed.Announce(id);
+    }
+
     private async Task<ChatSendStatus> Send(string sender, string name, string? text, bool isAdmin, CancellationToken cancellation)
     {
         text = text?.Trim();
@@ -51,22 +48,8 @@ public sealed class ChatService(
         if (!cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;
 
-        if (await moderation.ShouldBlock(name, text, cancellation))
-            return ChatSendStatus.Rejected;
-
         var message = await storage.Append(name, text, isAdmin, cancellation);
-
-        feed.Refresh();
-        try
-        {
-            await messaging.RuntimeChannel.Publish(UpdatesChannel, message.Id).WaitAsync(TimeSpan.FromSeconds(2));
-        }
-        catch (Exception exception)
-        {
-            // Сообщение уже в истории. Другие процессы увидят его при восстановлении снимка.
-            logger.LogWarning(exception, "Could not announce chat message {MessageId}", message.Id);
-        }
-
+        feed.Announce(message.Id);
         return ChatSendStatus.Sent;
     }
 }

@@ -119,3 +119,7 @@ ExportedObj/
 /backend/.idea/
 /.idea/
 .omc/
+
+# Python bytecode
+__pycache__/
+*.pyc

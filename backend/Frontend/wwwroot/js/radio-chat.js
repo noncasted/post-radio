@@ -1,6 +1,5 @@
 // ES5 syntax for the same browsers as the radio player.
 window.radioChat = (function () {
-    var recentLimit = 100;
     var nameKey = "radio.chat.name";
     var hiddenKey = "radio.chat.hidden";
     var activeRoot;
@@ -24,6 +23,7 @@ window.radioChat = (function () {
 
         var panel = root.querySelector("[data-chat-panel]");
         var log = root.querySelector("[data-chat-log]");
+        var history = window.radioChatHistory(log);
         var toggle = root.querySelector("[data-chat-toggle]");
         var edit = root.querySelector("[data-chat-edit]");
         var form = root.querySelector("[data-chat-form]");
@@ -36,25 +36,30 @@ window.radioChat = (function () {
         var nameError = root.querySelector("[data-chat-name-error]");
         var cancel = root.querySelector("[data-chat-cancel]");
         var save = nameForm.querySelector('button[type="submit"]');
-        var name = readPreference(nameKey) || "";
+        var name = readPreference(nameKey);
         var stream;
         var post;
         var connectionStatus = "Подключение к чату…";
         var sendError = "";
 
-        function renderStatus() {
-            status.textContent = sendError || connectionStatus;
+        if (!name) {
+            name = window.radioChatNames.generate();
+            savePreference(nameKey, name);
         }
 
-        function followsLatest() {
-            return log.scrollHeight - log.clientHeight - log.scrollTop < 24;
+        function currentName() {
+            return readPreference(nameKey) || name;
+        }
+
+        function renderStatus() {
+            status.textContent = sendError || connectionStatus;
         }
 
         function setComposing(active) {
             if (panel.classList.contains("is-composing") === active)
                 return;
 
-            var follow = followsLatest();
+            var follow = history.followsLatest();
             if (active)
                 panel.classList.add("is-composing");
             else
@@ -136,36 +141,9 @@ window.radioChat = (function () {
         }
 
         function receive(event) {
-            var messages = JSON.parse(event.data);
-            var snapshot = event.type === "snapshot";
-            var follow = snapshot || followsLatest();
-
+            history.receive(JSON.parse(event.data), event.type === "snapshot");
             connectionStatus = "";
             renderStatus();
-
-            if (snapshot)
-                log.textContent = "";
-
-            var incoming = document.createDocumentFragment();
-            for (var index = 0; index < messages.length; index++) {
-                var item = messages[index];
-                var line = document.createElement("p");
-                var author = document.createElement("strong");
-                line.className = "radio-chat-line";
-                author.textContent = item.name;
-                if (item.isAdmin)
-                    author.className = "radio-chat-admin";
-                line.appendChild(author);
-                line.appendChild(document.createTextNode(": " + item.text));
-                incoming.appendChild(line);
-            }
-
-            log.appendChild(incoming);
-            while (log.children.length > recentLimit)
-                log.removeChild(log.firstChild);
-
-            if (follow)
-                log.scrollTop = log.scrollHeight;
         }
 
         toggle.onclick = function () {
@@ -173,7 +151,7 @@ window.radioChat = (function () {
             savePreference(hiddenKey, panel.hidden ? "1" : "0");
         };
         edit.onclick = function () {
-            nameInput.value = name;
+            nameInput.value = currentName();
             nameError.textContent = "";
             popup.hidden = false;
             nameInput.focus();
@@ -187,6 +165,11 @@ window.radioChat = (function () {
         nameForm.onsubmit = function (event) {
             event.preventDefault();
             var value = nameInput.value.trim();
+            if (!value) {
+                nameError.textContent = "Введите имя.";
+                return;
+            }
+
             if (/^(admin|админ)$/i.test(value) || /[\x00-\x1f\x7f-\x9f]/.test(value)) {
                 nameError.textContent = "Выберите другое имя.";
                 return;
@@ -217,7 +200,7 @@ window.radioChat = (function () {
             post = request;
             focusMessage();
             send.disabled = true;
-            sendError = "Проверяем сообщение…";
+            sendError = "";
             renderStatus();
             request.open("POST", "/api/radio/chat/messages");
             request.setRequestHeader("Content-Type", "application/json");
@@ -235,13 +218,12 @@ window.radioChat = (function () {
 
                 var errors = {
                     400: "Проверьте имя и текст сообщения.",
-                    422: "Сообщение отклонено модерацией.",
                     429: "Отправлять сообщения можно раз в пять секунд."
                 };
                 sendError = errors[request.status] || "Не удалось отправить сообщение.";
                 renderStatus();
             };
-            request.send(JSON.stringify({ name: name, text: text }));
+            request.send(JSON.stringify({ name: currentName(), text: text }));
         };
 
         showChat(readPreference(hiddenKey) !== "1");

@@ -72,7 +72,7 @@ Set these in Coolify; mark secrets as secret values. Only variable names are lis
 | `DB_USER` | Database user |
 | `DB_PASSWORD` | Database password (secret) |
 | `CONSOLE_TOKEN` | Admin login token for `/login?token=...` (secret; **required**, the compose fails without it) |
-| `CHAT_OPENCODE_GO_API_KEY` | Go API key for chat moderation (secret). Chat publishes messages if this value is blank or Go cannot return a verdict. Enable Global regions in OpenCode Console to use DeepSeek V4.1 Flash. |
+| `CHAT_OPENCODE_GO_API_KEY` | Go API key for chat moderation (secret). Chat publishes immediately and removes messages that Go blocks in the background. Messages stay visible if the key is blank or Go cannot return a verdict. Enable Global regions in OpenCode Console to use DeepSeek V4.1 Flash. |
 | `SOUNDCLOUD_PROXY` | Optional SOCKS5 proxy for SoundCloud traffic. Set it when tracks download as 30s previews: SoundCloud resolves streaming rights by request region and reports `policy=SNIP` for tracks not licensed where the deploy runs. |
 | `SOUNDCLOUD_AUTH` | Optional full `Authorization` header, e.g. `OAuth <token>`. Authenticates the session but does not lift regional restrictions (secret). |
 

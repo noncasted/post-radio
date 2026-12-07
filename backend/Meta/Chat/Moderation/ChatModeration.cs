@@ -25,7 +25,8 @@ public sealed class ChatModeration(
         BLOCK if either field advocates, praises or recruits for terrorism or violent extremism, incites hatred,
         violence or discrimination against people based on nationality, ethnicity, race, religion, sex,
         sexual orientation, gender identity, disability or other protected characteristics, or promotes fascism,
-        Nazism, racial or national supremacy or extremist nationalism. Also block credible threats of violence.
+        Nazism, racial or national supremacy or extremist nationalism. Also block credible threats of violence
+        and demeaning slurs directed at people based on protected characteristics, even in a casual greeting.
         Handle obfuscated spelling, euphemisms and mixed languages. Consider the name and text together.
         ALLOW profanity by itself, ordinary insults, neutral discussion, good-faith historical references,
         news reporting, condemnation, and ordinary references to countries or national identity.
