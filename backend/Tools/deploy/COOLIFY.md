@@ -72,8 +72,11 @@ Set these in Coolify; mark secrets as secret values. Only variable names are lis
 | `DB_USER` | Database user |
 | `DB_PASSWORD` | Database password (secret) |
 | `CONSOLE_TOKEN` | Admin login token for `/login?token=...` (secret; **required**, the compose fails without it) |
+| `CHAT_OPENCODE_GO_API_KEY` | Go API key for chat moderation (secret). Sending is temporarily unavailable if this value is blank or Go cannot return a verdict. Enable Global regions in OpenCode Console to use DeepSeek V4.1 Flash. |
 | `SOUNDCLOUD_PROXY` | Optional SOCKS5 proxy for SoundCloud traffic. Set it when tracks download as 30s previews: SoundCloud resolves streaming rights by request region and reports `policy=SNIP` for tracks not licensed where the deploy runs. |
 | `SOUNDCLOUD_AUTH` | Optional full `Authorization` header, e.g. `OAuth <token>`. Authenticates the session but does not lift regional restrictions (secret). |
+
+For local Aspire, set `Parameters:chat-opencode-go-api-key` in the AppHost's .NET user secrets.
 
 Removed with the Aspire dashboard: `ASPIRE_TOKEN`, `OTEL_API_KEY` (delete them in Coolify).
 
@@ -83,7 +86,7 @@ Literals set by the compose (not Coolify variables), all validated at startup (f
 
 ## Migrator
 
-`migrator` is the image of `backend/Tools/DeploySetup/Dockerfile`; it runs before `backend` (`service_completed_successfully`) and exits. It creates the Orleans clustering schema and the state, audit and benchmark tables. No data repair step is needed for the move to the framework serializer: production had no lost `IsValid = false` marks (song rows without the key are rows of valid tracks written before `[Id(7)]`), and the framework serializer stores `false` from now on.
+`migrator` is the image of `backend/Tools/DeploySetup/Dockerfile`; it runs before `backend` (`service_completed_successfully`) and exits. It creates the Orleans clustering schema and the state, audit, chat and benchmark tables. No data repair step is needed for the move to the framework serializer: production had no lost `IsValid = false` marks (song rows without the key are rows of valid tracks written before `[Id(7)]`), and the framework serializer stores `false` from now on.
 
 ## Telemetry
 

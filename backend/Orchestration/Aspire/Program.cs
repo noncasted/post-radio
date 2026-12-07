@@ -48,6 +48,13 @@ var console = builder
               .AddProject<ConsoleGateway_Service>("console")
               .WithEnvironment("CONSOLE_TOKEN", consoleToken);
 
+if (!string.IsNullOrWhiteSpace(configuration["Parameters:chat-opencode-go-api-key"]))
+{
+    var chatKey = builder.AddParameter("chat-opencode-go-api-key", secret: true);
+    meta.WithEnvironment("Chat__OpenCodeGoApiKey", chatKey);
+    console.WithEnvironment("Chat__OpenCodeGoApiKey", chatKey);
+}
+
 var frontend = builder.AddProject<Frontend_Service>("frontend")
                       .WithReference(meta);
 

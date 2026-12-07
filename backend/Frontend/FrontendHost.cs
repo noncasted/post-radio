@@ -116,6 +116,9 @@ public static class FrontendHost
                 req.Headers.TryAddWithoutValidation(header.Key, header.Value.ToArray());
             }
 
+            if (ctx.Connection.RemoteIpAddress is { } remoteIp)
+                req.Headers.TryAddWithoutValidation("X-Forwarded-For", remoteIp.ToString());
+
             using var resp = await client.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ctx.RequestAborted);
             ctx.Response.StatusCode = (int)resp.StatusCode;
             foreach (var h in resp.Headers)
@@ -163,6 +166,7 @@ public static class FrontendHost
                || string.Equals(name, "Content-Type", StringComparison.OrdinalIgnoreCase)
                || string.Equals(name, "Content-Length", StringComparison.OrdinalIgnoreCase)
                || string.Equals(name, "Connection", StringComparison.OrdinalIgnoreCase)
-               || string.Equals(name, "Transfer-Encoding", StringComparison.OrdinalIgnoreCase);
+               || string.Equals(name, "Transfer-Encoding", StringComparison.OrdinalIgnoreCase)
+               || string.Equals(name, "X-Forwarded-For", StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -1,4 +1,5 @@
 using Common.Extensions;
+using MetaGateway.Chat;
 using MetaGateway.Presence;
 using Orchestration;
 
@@ -20,6 +21,7 @@ public static class MetaHost
 
         app.UseCors(CorsExtensions.PolicyName);
         app.AddRadioEndpoints();
+        app.MapChatEndpoints();
         app.MapDefaultEndpoints();
 
         return app;

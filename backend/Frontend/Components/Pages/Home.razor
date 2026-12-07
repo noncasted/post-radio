@@ -12,7 +12,10 @@
 <TelegramLink />
 <ImagesView State="@_state" />
 <AudioPlayer State="@_state" />
-<SongDataView State="@_state" />
+<div class="radio-left">
+    <SongDataView State="@_state" />
+    <Frontend.Components.Chat.RadioChat />
+</div>
 <ControlsView State="@_state" />
 <SkipNotifications State="@_state" />
 <StartWait State="@_state" />

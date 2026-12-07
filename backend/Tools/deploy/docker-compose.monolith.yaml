@@ -99,6 +99,7 @@ services:
       # browser origin is allowed on meta (AllowedOrigins.NoBrowserOrigins).
       Cors__AllowedOrigins: none
       CONSOLE_TOKEN: ${CONSOLE_TOKEN:?}
+      Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
       # One media folder for every cluster host (the volume media-data, as /app/media of the services).
       MediaStorage__RootPath: /app/media
       # Optional SoundCloud session settings (empty -> anonymous and direct, see COOLIFY.md).

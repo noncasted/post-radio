@@ -1,0 +1,239 @@
+@using Internal
+@using Meta.Chat
+@using Microsoft.Extensions.Logging
+@inherits UiComponent
+@implements IDisposable
+
+@if (_latest is null)
+{
+    <section class="console-chat">
+        <h2>Общий чат</h2>
+        <p role="status">Загрузка чата…</p>
+    </section>
+    return;
+}
+
+<section class="console-chat">
+    <header>
+        <h2>Общий чат</h2>
+        @if (!_following)
+        {
+            <button type="button" class="console-chat-link" @onclick="GoToLatest">К новым сообщениям</button>
+        }
+    </header>
+
+    <div class="console-chat-history" @ref="_history" tabindex="0" aria-label="История чата">
+        <ol>
+            @if (_messages.Count == 0)
+            {
+                <li>Сообщений пока нет.</li>
+            }
+            @foreach (var entry in _messages)
+            {
+                <ChatLine @key="entry.Id" Message="entry" />
+            }
+        </ol>
+    </div>
+
+    <form class="console-chat-form" @onsubmit="Send" @onsubmit:preventDefault>
+        <input aria-label="Сообщение от администратора" placeholder="Написать от имени «Админ»"
+               maxlength="@ChatService.MessageLimit" required autocomplete="off" @bind="_draft" @bind:event="oninput" />
+        <button type="submit" disabled="@_sending">Отправить</button>
+    </form>
+    @if (_sending || _notice is not null)
+    {
+        <p role="status">@(_sending ? "Проверяем сообщение…" : _notice)</p>
+    }
+</section>
+
+@code {
+    [Inject] private ChatFeed Feed { get; set; } = null!;
+    [Inject] private ChatStorage Storage { get; set; } = null!;
+    [Inject] private ChatService Chat { get; set; } = null!;
+    [Inject] private IJSRuntime JS { get; set; } = null!;
+    [Inject] private ILogger<ChatWidget> Logger { get; set; } = null!;
+
+    private const int WindowLimit = ChatStorage.RecentLimit + ChatStorage.HistoryBatchSize;
+
+    private DotNetObjectReference<ChatWidget>? _reference;
+    private ElementReference _history;
+    private ChatPage? _latest;
+    private List<ChatMessage> _messages = [];
+    private bool _hasOlder;
+    private bool _following = true;
+    private bool _loadInProgress;
+    private bool _sending;
+    private string? _scrollAdjustment;
+    private string? _notice;
+    private string _draft = "";
+
+    protected override Task OnSetup(IReadOnlyLifetime lifetime)
+    {
+        if (RendererInfo.IsInteractive)
+            Feed.View(lifetime, page => { _ = InvokeAsync(() => UpdateLatest(page)); });
+
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_latest is null)
+            return;
+
+        try
+        {
+            if (_reference is null)
+            {
+                _reference = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("consoleChat.attach", _history, _reference);
+            }
+
+            if (_scrollAdjustment is { } adjustment)
+            {
+                _scrollAdjustment = null;
+                await JS.InvokeVoidAsync("consoleChat.adjust", _history, adjustment);
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    [JSInvokable]
+    public async Task HistoryScrolled(string edge)
+    {
+        if (_loadInProgress || _messages.Count == 0)
+            return;
+
+        _following = edge == "newer" && _messages[^1].Id == _latest?.LastId;
+
+        if (edge == "older" && _hasOlder)
+            await LoadHistory(older: true);
+        else if (edge == "newer" && !_following)
+            await LoadHistory(older: false);
+
+        StateHasChanged();
+    }
+
+    void IDisposable.Dispose()
+    {
+        base.Dispose();
+        _reference?.Dispose();
+    }
+
+    private void UpdateLatest(ChatPage? page)
+    {
+        if (page is null || page.LastId <= _latest?.LastId || Lifetime.IsTerminated)
+            return;
+
+        _latest = page;
+        if (_following && !_loadInProgress)
+            ShowRecent(page);
+
+        StateHasChanged();
+    }
+
+    private void ShowRecent(ChatPage recent)
+    {
+        _messages = recent.Messages.ToList();
+        _hasOlder = recent.HasMore;
+        _following = true;
+        _scrollAdjustment = "latest";
+    }
+
+    private void GoToLatest()
+    {
+        if (_latest is not null && !_loadInProgress)
+            ShowRecent(_latest);
+    }
+
+    private async Task LoadHistory(bool older)
+    {
+        _loadInProgress = true;
+
+        try
+        {
+            var page = older
+                ? await Storage.ReadBefore(_messages[0].Id, Lifetime.Token)
+                : await Storage.ReadAfter(_messages[^1].Id, Lifetime.Token);
+
+            if (page.Messages.Count == 0)
+            {
+                if (older)
+                    _hasOlder = false;
+
+                return;
+            }
+
+            await JS.InvokeVoidAsync("consoleChat.capture", Lifetime.Token, _history);
+            if (older)
+            {
+                _messages.InsertRange(0, page.Messages);
+                _hasOlder = page.HasMore;
+
+                if (_messages.Count > WindowLimit)
+                    _messages.RemoveRange(WindowLimit, _messages.Count - WindowLimit);
+            }
+            else
+            {
+                _messages.AddRange(page.Messages);
+                if (_messages.Count > WindowLimit)
+                {
+                    _messages.RemoveRange(0, _messages.Count - WindowLimit);
+                    _hasOlder = true;
+                }
+            }
+
+            _scrollAdjustment = "anchor";
+        }
+        catch (Exception exception) when (!Lifetime.IsTerminated)
+        {
+            Logger.LogWarning(exception, "Could not load chat history");
+            _notice = "Не удалось загрузить историю.";
+        }
+        finally
+        {
+            _loadInProgress = false;
+        }
+    }
+
+    private async Task Send()
+    {
+        if (_sending)
+            return;
+
+        var text = _draft;
+        _notice = null;
+        _sending = true;
+
+        try
+        {
+            var status = await Chat.SendAdmin(text, Lifetime.Token);
+            _notice = status switch
+            {
+                ChatSendStatus.Sent => null,
+                ChatSendStatus.Invalid => "Проверьте текст сообщения.",
+                ChatSendStatus.Rejected => "Сообщение отклонено модерацией.",
+                ChatSendStatus.RateLimited => "Отправлять сообщения можно раз в пять секунд.",
+                ChatSendStatus.ModerationUnavailable => "Проверка временно недоступна. Попробуйте позже.",
+                _ => throw new ArgumentOutOfRangeException(nameof(status))
+            };
+            if (status == ChatSendStatus.Sent)
+            {
+                if (_draft == text)
+                    _draft = "";
+
+                GoToLatest();
+            }
+        }
+        catch (Exception exception) when (!Lifetime.IsTerminated)
+        {
+            Logger.LogWarning(exception, "Could not send admin chat message");
+            _notice = "Не удалось отправить сообщение.";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}

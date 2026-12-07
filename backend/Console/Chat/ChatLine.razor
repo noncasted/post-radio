@@ -1,0 +1,13 @@
+@using Meta.Chat
+
+<li class="console-chat-message" data-chat-id="@Message.Id">
+    <strong class="@(Message.IsAdmin ? "console-chat-admin" : null)">@Message.Name</strong>
+    <time datetime="@Message.SentAt.ToString("O")" title="@Message.SentAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
+        @Message.SentAt.ToString("HH:mm 'UTC'")
+    </time>
+    <div>@Message.Text</div>
+</li>
+
+@code {
+    [Parameter, EditorRequired] public ChatMessage Message { get; set; } = null!;
+}
