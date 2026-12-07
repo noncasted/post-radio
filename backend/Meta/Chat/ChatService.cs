@@ -55,6 +55,9 @@ public sealed class ChatService(
         if (string.IsNullOrEmpty(text) || text.Length > MessageLimit || text.Any(char.IsControl))
             return ChatSendStatus.Invalid;
 
+        if (ChatSymbolArt.ContainsDrawing(text))
+            return ChatSendStatus.SymbolArtBlocked;
+
         if (ChatLinks.ContainsLink(InvisibleCharacters.Replace(name, "")) ||
             ChatLinks.ContainsLink(InvisibleCharacters.Replace(text, "")))
             return ChatSendStatus.LinkBlocked;

@@ -37,6 +37,7 @@ public static class ChatEndpoints
             ChatSendStatus.Sent => Results.NoContent(),
             ChatSendStatus.Invalid => Results.BadRequest(),
             ChatSendStatus.LinkBlocked => Results.UnprocessableEntity(),
+            ChatSendStatus.SymbolArtBlocked => Results.Text("symbol_art", statusCode: StatusCodes.Status422UnprocessableEntity),
             ChatSendStatus.RateLimited => Results.StatusCode(StatusCodes.Status429TooManyRequests),
             _ => throw new ArgumentOutOfRangeException(nameof(status))
         };
