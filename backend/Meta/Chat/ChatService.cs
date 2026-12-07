@@ -51,9 +51,8 @@ public sealed class ChatService(
         if (!cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;
 
-        var verdict = await moderation.Check(name, text, cancellation);
-        if (verdict != ChatSendStatus.Sent)
-            return verdict;
+        if (await moderation.ShouldBlock(name, text, cancellation))
+            return ChatSendStatus.Rejected;
 
         var message = await storage.Append(name, text, isAdmin, cancellation);
 

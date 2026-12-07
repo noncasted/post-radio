@@ -18,6 +18,14 @@
             </div>
         </div>
 
+        <div class="flex items-center gap-3">
+            <BbSwitch Checked="@(_isVisibleOnFrontend == true)"
+                      CheckedChanged="SetFrontendVisibility"
+                      Disabled="@(_busy || !_isVisibleOnFrontend.HasValue)"
+                      AriaLabel="Visible on radio site" />
+            <span class="text-sm">Visible on radio site</span>
+        </div>
+
         <div class="flex items-center gap-3 flex-wrap">
             <BbButton Disabled="@_busy" @onclick="RunFetch">
                 @if (_busy && _currentOp == "fetch")
@@ -84,6 +92,8 @@
     [Inject] public required IPlaylistsCollection Playlists { get; init; }
     [Inject] public required ISongsCollection Songs { get; init; }
     [Inject] public required IPlaylistLoader Loader { get; init; }
+    [Inject] private IOrleans Orleans { get; set; } = null!;
+    [Inject] private ToastService Toasts { get; set; } = null!;
 
     private readonly ILifetime _lifetime = new Lifetime();
 
@@ -95,6 +105,7 @@
     private int _loadedCount;
 
     private bool _busy;
+    private bool? _isVisibleOnFrontend;
     private string _currentOp = string.Empty;
     private string _status = string.Empty;
     private string _log = string.Empty;
@@ -113,17 +124,21 @@
 
     protected override void OnInitialized()
     {
-        Reload();
         Playlists.Updated.Advise(_lifetime, () => InvokeAsync(() => { Reload(); StateHasChanged(); }));
         Songs.Updated.Advise(_lifetime, () => InvokeAsync(() => { Reload(); StateHasChanged(); }));
     }
 
+    protected override void OnParametersSet() => Reload();
+
     private void Reload()
     {
+        _isVisibleOnFrontend = null;
+
         if (Playlists.TryGetValue(PlaylistId, out var playlist))
         {
             _name = string.IsNullOrEmpty(playlist.Name) ? "Untitled" : playlist.Name;
             _url = playlist.Url;
+            _isVisibleOnFrontend = !playlist.IsHiddenOnFrontend;
         }
 
         var songs = SafeSnapshot(Songs, kv => kv.Value.Playlists.Contains(PlaylistId));
@@ -170,6 +185,31 @@
 
     private Task RunFetch() => RunOp("fetch", (data, progress) => Loader.Fetch(data, progress));
     private Task RunLoad() => RunOp("load", (data, progress) => Loader.Load(data, progress));
+
+    private async Task SetFrontendVisibility(bool isVisible)
+    {
+        if (_busy || !Playlists.TryGetValue(PlaylistId, out _))
+            return;
+
+        var id = PlaylistId;
+        _busy = true;
+
+        try
+        {
+            await Orleans.GetGrain<IPlaylist>(id).SetFrontendVisibility(isVisible);
+
+            if (PlaylistId == id)
+                _isVisibleOnFrontend = isVisible;
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message, "Playlist visibility could not be saved");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     private async Task RunOp(string op, Func<PlaylistData, IOperationProgress, Task> action)
     {

@@ -32,12 +32,12 @@ public sealed class ChatModeration(
         When the content is not in the blocked categories, reply ALLOW.
         """;
 
-    public async Task<ChatSendStatus> Check(string name, string text, CancellationToken cancellation)
+    public async Task<bool> ShouldBlock(string name, string text, CancellationToken cancellation)
     {
         var key = configuration[ApiKeySetting];
 
         if (string.IsNullOrWhiteSpace(key) || !await capacity.Slots.WaitAsync(0, cancellation))
-            return ChatSendStatus.ModerationUnavailable;
+            return false;
 
         try
         {
@@ -60,7 +60,7 @@ public sealed class ChatModeration(
             if (!response.IsSuccessStatusCode)
             {
                 logger.LogWarning("OpenCode Go chat moderation returned HTTP {StatusCode}", (int)response.StatusCode);
-                return ChatSendStatus.ModerationUnavailable;
+                return false;
             }
 
             using var result = await response.Content.ReadFromJsonAsync<JsonDocument>(cancellation);
@@ -73,20 +73,20 @@ public sealed class ChatModeration(
                 switch (content.GetString()?.Trim())
                 {
                     case "ALLOW":
-                        return ChatSendStatus.Sent;
+                        return false;
                     case "BLOCK":
-                        return ChatSendStatus.Rejected;
+                        return true;
                 }
             }
 
             logger.LogWarning("OpenCode Go returned an unrecognized chat moderation verdict");
-            return ChatSendStatus.ModerationUnavailable;
+            return false;
         }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException ||
+        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException or InvalidOperationException ||
                                           exception is OperationCanceledException && !cancellation.IsCancellationRequested)
         {
             logger.LogWarning("OpenCode Go chat moderation failed ({ErrorType})", exception.GetType().Name);
-            return ChatSendStatus.ModerationUnavailable;
+            return false;
         }
         finally
         {

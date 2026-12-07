@@ -51,11 +51,10 @@ window.radioChat = (function () {
         }
 
         function setComposing(active) {
-            if (form.hidden === !active)
+            if (panel.classList.contains("is-composing") === active)
                 return;
 
             var follow = followsLatest();
-            form.hidden = !active;
             if (active)
                 panel.classList.add("is-composing");
             else
@@ -116,7 +115,7 @@ window.radioChat = (function () {
                 return;
             }
 
-            if (key === "Escape" && !form.hidden && !event.isComposing) {
+            if (key === "Escape" && panel.classList.contains("is-composing") && !event.isComposing) {
                 event.preventDefault();
                 closeComposer();
                 return;
@@ -132,7 +131,7 @@ window.radioChat = (function () {
         }
 
         function onOutsideClick(event) {
-            if (!form.hidden && !panel.contains(event.target))
+            if (panel.classList.contains("is-composing") && !panel.contains(event.target))
                 closeComposer();
         }
 
@@ -237,8 +236,7 @@ window.radioChat = (function () {
                 var errors = {
                     400: "Проверьте имя и текст сообщения.",
                     422: "Сообщение отклонено модерацией.",
-                    429: "Отправлять сообщения можно раз в пять секунд.",
-                    503: "Проверка временно недоступна. Попробуйте позже."
+                    429: "Отправлять сообщения можно раз в пять секунд."
                 };
                 sendError = errors[request.status] || "Не удалось отправить сообщение.";
                 renderStatus();

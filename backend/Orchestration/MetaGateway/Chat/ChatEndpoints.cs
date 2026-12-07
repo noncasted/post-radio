@@ -38,7 +38,6 @@ public static class ChatEndpoints
             ChatSendStatus.Invalid => Results.BadRequest(),
             ChatSendStatus.Rejected => Results.StatusCode(StatusCodes.Status422UnprocessableEntity),
             ChatSendStatus.RateLimited => Results.StatusCode(StatusCodes.Status429TooManyRequests),
-            ChatSendStatus.ModerationUnavailable => Results.StatusCode(StatusCodes.Status503ServiceUnavailable),
             _ => throw new ArgumentOutOfRangeException(nameof(status))
         };
     }

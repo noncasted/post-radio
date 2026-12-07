@@ -215,7 +215,6 @@
                 ChatSendStatus.Invalid => "Проверьте текст сообщения.",
                 ChatSendStatus.Rejected => "Сообщение отклонено модерацией.",
                 ChatSendStatus.RateLimited => "Отправлять сообщения можно раз в пять секунд.",
-                ChatSendStatus.ModerationUnavailable => "Проверка временно недоступна. Попробуйте позже.",
                 _ => throw new ArgumentOutOfRangeException(nameof(status))
             };
             if (status == ChatSendStatus.Sent)

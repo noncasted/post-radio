@@ -61,15 +61,20 @@ public static class RadioEndpoints
         [FromServices] IPlaylistsCollection collection)
     {
         return collection
+               .Where(kv => !kv.Value.IsHiddenOnFrontend)
                .Select(kv => new PlaylistDto { Id = kv.Key, Name = kv.Value.Name, Url = kv.Value.Url })
                .ToList();
     }
 
     private static IReadOnlyList<SongDto> ListSongs(
         [FromServices] ISongsCollection collection,
+        [FromServices] IPlaylistsCollection playlists,
         [FromServices] IMediaStorage storage,
         [FromQuery] Guid? playlistId)
     {
+        if (playlistId.HasValue && !IsPlaylistVisible(playlists, playlistId.Value))
+            return [];
+
         var source = playlistId.HasValue
             ? collection.Where(kv => kv.Value.Playlists.Contains(playlistId.Value))
             : collection;
@@ -86,12 +91,17 @@ public static class RadioEndpoints
                    Author = kv.Value.Author,
                    Name = kv.Value.Name,
                    Url = kv.Value.Url,
-                   Playlists = kv.Value.Playlists,
+                   Playlists = kv.Value.Playlists.Where(id => IsPlaylistVisible(playlists, id)).ToList(),
                    AddDate = kv.Value.AddDate,
                    DurationMs = kv.Value.DurationMs,
                    IsValid = kv.Value.IsValid
                })
                .ToList();
+    }
+
+    private static bool IsPlaylistVisible(IPlaylistsCollection playlists, Guid id)
+    {
+        return playlists.TryGetValue(id, out var playlist) && !playlist.IsHiddenOnFrontend;
     }
 
     private static IResult GetSongStream(

@@ -1,6 +1,7 @@
 using Common;
 using Infrastructure;
 using Infrastructure.State;
+using Newtonsoft.Json;
 using Shared;
 
 namespace Meta.Audio;
@@ -9,6 +10,7 @@ public interface IPlaylist : IGrainWithGuidKey
 {
     Task Setup(string url);
     Task SetName(string name);
+    Task SetFrontendVisibility(bool isVisible);
     Task<PlaylistData> GetData();
 }
 
@@ -26,8 +28,14 @@ public class PlaylistState : IDirectStateValue
 {
     [Id(0)] public string Name { get; set; } = string.Empty;
     [Id(1)] public string Url { get; set; } = string.Empty;
+    [Id(3), JsonProperty] public bool IsHiddenOnFrontend { get; private set; }
 
     public int Version => 0;
+
+    public void SetFrontendVisibility(bool isVisible)
+    {
+        IsHiddenOnFrontend = !isVisible;
+    }
 }
 
 public class Playlist : Grain, IPlaylist
@@ -52,6 +60,12 @@ public class Playlist : Grain, IPlaylist
     public async Task SetName(string name)
     {
         var updated = await _state.Update(s => s.Name = name);
+        await _collection.OnUpdated(this.GetPrimaryKey(), updated);
+    }
+
+    public async Task SetFrontendVisibility(bool isVisible)
+    {
+        var updated = await _state.Update(s => s.SetFrontendVisibility(isVisible));
         await _collection.OnUpdated(this.GetPrimaryKey(), updated);
     }
 
