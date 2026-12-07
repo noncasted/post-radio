@@ -1,9 +1,13 @@
 using Benchmarks;
 using Cluster.Configs;
 using Cluster.Discovery;
+using Cluster.Monitoring.Online;
 using Meta.Audio;
+using Meta.Chat;
+using Meta.Chat.Moderation;
 using Meta.Images;
 using Meta.Media;
+using Meta.Statistics;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,6 +25,17 @@ public class GameModule : IGameModule
                .AddImagesServices()
                .AddFrontendConfig();
 
+        if (role == GameRoles.Meta || role == GameRoles.Console)
+        {
+            builder.Services.AddSingleton<ChatStorage>();
+            builder.Services.AddTransient<ChatService>();
+            builder.Services.AddSingleton<ChatFeed>();
+            builder.Services.AddSingleton<ChatCooldown>();
+            builder.Services.AddSingleton<ModerationCapacity>();
+            builder.Services.AddHttpClient<ChatModeration>(client => client.Timeout = TimeSpan.FromSeconds(10));
+            builder.Services.AddHostedService(services => services.GetRequiredService<ChatFeed>());
+        }
+
         if (role == ServiceTag.Coordinator)
         {
             // Seeds the frontend config from config.frontend.json in the coordinator content root.
@@ -28,8 +43,15 @@ public class GameModule : IGameModule
             return;
         }
 
+        if (role == GameRoles.Meta || role == GameRoles.Console)
+            builder.Services.AddSingleton<PlaybackHistory>();
+
         if (role == GameRoles.Console)
         {
+            builder.Services.AddSingleton<IOnlineDaysStore, OnlineDaysStore>();
+            builder.Services.AddSingleton<OnlineHistory>();
+            builder.Services.AddSingleton<PlaybackStatistics>();
+
             // HTTP client for cross-gateway monitoring.
             builder.Services.AddHttpClient("meta", c => c.BaseAddress = new Uri("http://meta"));
 

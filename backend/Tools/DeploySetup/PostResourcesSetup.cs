@@ -1,4 +1,6 @@
 using Common.Extensions;
+using Meta.Chat;
+using Meta.Statistics;
 using Microsoft.Extensions.Configuration;
 using AuditLogTable = Console.AuditLogTable;
 
@@ -64,7 +66,11 @@ public static class PostResourcesSetup
         await SideEffectsSetup.Run(configuration);
         await BenchmarkSetup.Run(configuration);
         await using (var connection = await configuration.GetConnection())
+        {
             await AuditLogTable.Create(connection);
+            await ChatTable.Create(connection);
+            await PlaybackHistory.CreateTable(connection);
+        }
 
         if (requiresCleanup)
             await StatesCleanup.Run(configuration);

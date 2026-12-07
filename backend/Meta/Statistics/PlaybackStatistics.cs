@@ -1,0 +1,113 @@
+namespace Meta.Statistics;
+
+public sealed class PlaybackStatistics(PlaybackHistory history)
+{
+    private static readonly TimeSpan _sessionGap = TimeSpan.FromMinutes(3);
+    private const int ListenersInReport = 50;
+
+    public async Task<PlaybackReport> Read(DateOnly from, DateOnly through, CancellationToken cancellationToken)
+    {
+        var durations = new List<TimeSpan>();
+        var playlists = new Dictionary<Guid, PlaybackPlaylist>();
+        var topListeners = new PriorityQueue<PlaybackListener, (TimeSpan, Guid)>();
+        var slices = new List<PlaybackSlice>();
+        var listenerCount = 0;
+        var listenersWithMultipleSessions = 0;
+        var total = TimeSpan.Zero;
+
+        await foreach (var slice in history.Read(from, through, cancellationToken))
+        {
+            if (slices.Count > 0 && slices[0].ListenerId != slice.ListenerId)
+                CompleteListener();
+
+            slices.Add(slice);
+        }
+
+        if (slices.Count > 0)
+            CompleteListener();
+
+        durations.Sort();
+
+        return new PlaybackReport(
+            listenerCount,
+            listenersWithMultipleSessions,
+            durations.Count,
+            total,
+            durations.Count == 0 ? TimeSpan.Zero : total / durations.Count,
+            Median(durations),
+            durations.Count == 0 ? TimeSpan.Zero : durations[^1],
+            Distribute(durations),
+            playlists.Values.OrderByDescending(row => row.Total).ThenBy(row => row.Id).ToArray(),
+            topListeners.UnorderedItems.Select(item => item.Element)
+                        .OrderByDescending(row => row.Total).ThenBy(row => row.Id).ToArray());
+
+        void CompleteListener()
+        {
+            var id = slices[0].ListenerId;
+            var listening = new ListeningIntervals(_sessionGap);
+            var firstSession = durations.Count;
+
+            foreach (var slice in slices)
+                listening.Add(slice.Start, slice.End, durations);
+
+            listening.Finish(durations);
+            var sessionCount = durations.Count - firstSession;
+            var playlistIds = new List<Guid>();
+
+            foreach (var playlist in slices.GroupBy(slice => slice.PlaylistId))
+            {
+                playlistIds.Add(playlist.Key);
+
+                var duration = TimeSpan.FromTicks(playlist.Sum(slice => (slice.End - slice.Start).Ticks));
+                var current = playlists.GetValueOrDefault(playlist.Key) ?? new PlaybackPlaylist(playlist.Key, 0, TimeSpan.Zero);
+                playlists[playlist.Key] = current with { Listeners = current.Listeners + 1, Total = current.Total + duration };
+            }
+
+            listenerCount++;
+
+            if (sessionCount > 1)
+                listenersWithMultipleSessions++;
+
+            total += listening.Total;
+            var listener = new PlaybackListener(id, sessionCount, listening.Total, playlistIds);
+            topListeners.Enqueue(listener, (listener.Total, listener.Id));
+
+            if (topListeners.Count > ListenersInReport)
+                topListeners.Dequeue();
+
+            slices.Clear();
+        }
+    }
+
+    private static TimeSpan Median(List<TimeSpan> durations)
+    {
+        if (durations.Count == 0)
+            return TimeSpan.Zero;
+
+        var middle = durations.Count / 2;
+
+        return durations.Count % 2 == 0
+            ? durations[middle - 1] + (durations[middle] - durations[middle - 1]) / 2
+            : durations[middle];
+    }
+
+    private static IReadOnlyList<int> Distribute(List<TimeSpan> durations)
+    {
+        var buckets = new int[4];
+
+        foreach (var duration in durations)
+        {
+            var index = duration.TotalMinutes switch
+            {
+                < 5 => 0,
+                < 15 => 1,
+                < 60 => 2,
+                _ => 3
+            };
+
+            buckets[index]++;
+        }
+
+        return buckets;
+    }
+}
