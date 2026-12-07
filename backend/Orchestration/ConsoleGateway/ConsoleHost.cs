@@ -69,9 +69,12 @@ public static class ConsoleHost
         app.MapDefaultEndpoints();
         app.MapConsoleMediaEndpoints();
 
-        app.MapRazorComponents<App>()
+        var console = app.MapRazorComponents<App>()
            .AddInteractiveServerRenderMode()
            .AddAdditionalAssemblies(typeof(Home).Assembly, typeof(global::Console.Infrastructure.InfrastructureDashboard).Assembly);
+
+        if (access.IsEnabled)
+            console.RequireAuthorization();
 
         return app;
     }
