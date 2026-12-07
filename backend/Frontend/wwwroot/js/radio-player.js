@@ -2,7 +2,7 @@
 // per-track diagnostics. Talks to .NET twice per track, never per audio event.
 window.radioPlayer = window.radioPlayer || {};
 
-(function (player, core, presence) {
+(function (player, core, presence, screenWakeLock) {
     var DEFAULTS = {
         volume: 0.5,
         startupTimeoutMs: 20000,
@@ -234,9 +234,12 @@ window.radioPlayer = window.radioPlayer || {};
 
         document.addEventListener("visibilitychange", visibilityHandler);
         state.handlers.push(["document", "visibilitychange", visibilityHandler]);
+        screenWakeLock.attach(audio);
     }
 
     function detach() {
+        screenWakeLock.detach();
+
         var i;
 
         for (i = 0; i < state.handlers.length; i++) {
@@ -759,4 +762,4 @@ window.radioPlayer = window.radioPlayer || {};
         state.started = false;
         state.paused = false;
     };
-})(window.radioPlayer, window.radioCore, window.radioPresence);
+})(window.radioPlayer, window.radioCore, window.radioPresence, window.radioScreenWakeLock);

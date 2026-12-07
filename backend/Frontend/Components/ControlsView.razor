@@ -35,6 +35,11 @@
         </div>
     </div>
 
+    <label class="screen-wake-lock-option" hidden>
+        <input id="screen-wake-lock" type="checkbox" />
+        <span>Не выключать экран во время эфира</span>
+    </label>
+
     <div class="playlist-selection">
         @foreach (var playlist in _playlists)
         {
@@ -107,6 +112,18 @@
         box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     }
     .round-btn:hover { background: #6a5cff; }
+    .screen-wake-lock-option:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 6px;
+        background: rgba(0,0,0,0.65);
+        color: #ddd;
+        font-size: 13px;
+        cursor: pointer;
+    }
+    .screen-wake-lock-option input { accent-color: #7e6fff; }
     .playlist-selection {
         display: flex;
         flex-direction: column;
