@@ -19,7 +19,7 @@ Coolify Docker host + Traefik (TLS)
 volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Keys)
 ```
 
-`backend` is the `monolith` target of `backend/Orchestration/Dockerfile`, entry `dotnet Monolith.dll` (`MonolithRunner` of the framework, `tools/framework/backend/Cluster/CLAUDE.md` § Monolith). One port per host:
+`backend` is the `monolith` target of `backend/Orchestration/Dockerfile`, entry `dotnet Monolith.dll` (`MonolithRunner` of the framework, `tools/framework/.agents/docs/BACKEND_CLUSTER.md` § Monolith). One port per host:
 
 | Host | Port | Public domain (Traefik labels of `backend`) |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Key
 - **Custom Docker Options:** empty (no `--privileged`)
 - **Destination Network:** `post-radio-production` (external; the name is in the compose and in `traefik.docker.network`)
 
-Prerequisites on the host: the Destination network `post-radio-production` with Postgres and `coolify-proxy` on it, and the external network `observability` of the logs and traces stack (`tools/framework/deploy/observability/CLAUDE.md`). Without either, `docker compose up` fails on the external network.
+Prerequisites on the host: the Destination network `post-radio-production` with Postgres and `coolify-proxy` on it, and the external network `observability` of the logs and traces stack (`tools/framework/.agents/docs/OBSERVABILITY.md`). Without either, `docker compose up` fails on the external network.
 
 Switching modes: change the Compose Location, deploy once (Coolify loads the compose of that deploy), keep Domains empty in the monolith. Old containers of the other mode are removed by Coolify.
 
@@ -87,7 +87,7 @@ Literals set by the compose (not Coolify variables), all validated at startup (f
 
 ## Telemetry
 
-Logs and traces go to the observability stack of the host (the contract for the games: `tools/framework/deploy/observability/CLAUDE.md`), read through the `backend-logs` skill (`prod logs post-radio ...`, `prod traces ...`). The compose sets it all, no Coolify variables: `OTEL_EXPORTER_OTLP_ENDPOINT=http://otlp:4318`, `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (VictoriaLogs rejects OTLP JSON), `OTEL_RESOURCE_ATTRIBUTES=service.namespace=post-radio,deployment.environment=production`, `Telemetry__ExportMetrics=false` (the stack stores no metrics). `backend` (and in the services mode every .NET service) joins `observability`; `backend` has `gw_priority: 100` on `post-radio-production`.
+Logs and traces go to the observability stack of the host (the contract for the games: `tools/framework/.agents/docs/OBSERVABILITY.md`), read through the `backend-logs` skill (`prod logs post-radio ...`, `prod traces ...`). The compose sets it all, no Coolify variables: `OTEL_EXPORTER_OTLP_ENDPOINT=http://otlp:4318`, `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` (VictoriaLogs rejects OTLP JSON), `OTEL_RESOURCE_ATTRIBUTES=service.namespace=post-radio,deployment.environment=production`, `Telemetry__ExportMetrics=false` (the stack stores no metrics). `backend` (and in the services mode every .NET service) joins `observability`; `backend` has `gw_priority: 100` on `post-radio-production`.
 
 ## Build model
 

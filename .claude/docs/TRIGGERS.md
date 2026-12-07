@@ -40,7 +40,7 @@
 **Keywords:** DeployId, IDeployManagement, IDeployContext, IDeployAware, DeployIdPipe, DeployLifetime, DeploymentState, IServiceDiscoveryStorage, DeployHealthChecker, IDeployCleanup, cluster restart, coordinator ready, epoch
 
 → [VOCABULARY.md](VOCABULARY.md) § Deploy Epoch + [DEPLOY.md](DEPLOY.md) + [DEPLOY_TROUBLESHOOTING.md](DEPLOY_TROUBLESHOOTING.md)
-→ Контракт: `tools/framework/backend/Cluster/CLAUDE.md`
+→ Контракт: `tools/framework/.agents/docs/BACKEND_CLUSTER.md`
 
 ---
 

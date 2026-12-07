@@ -7,16 +7,16 @@ Backend-only проект на **.NET 10 + Orleans + Aspire (dev) / Docker Compo
 
 ## Framework (`tools/framework`)
 
-Общая база наших игр - git submodule `tools/framework` (pin - тег релиза, сейчас `v0.18.2`) со своими `CLAUDE.md`
-(прочитай их перед любой правкой там).
+Общая база наших игр — git submodule `tools/framework` (пин — тег релиза, сейчас `v0.22.1`).
+Перед правками во фреймворке прочитай `tools/framework/AGENTS.md` и контракт нужной области.
 - Базовые backend-проекты живут во фреймворке: `tools/framework/backend/Common`, `Infrastructure`, `Cluster`, `Console`
   (и `Session`, `Hosting`, `ClientTelemetry`, `MatchMetrics`, которые post-radio не использует); reactive-примитивы -
   `tools/framework/common` (assembly `Framework.Common`, namespace `Internal`; бывший `Common.Reactive`).
 - Проекты игры ссылаются на них `ProjectReference` -> `../tools/framework/backend/...`; версии пакетов -
   `tools/framework/Directory.Packages.props`, его импортирует `backend/Directory.Packages.props`.
-- Контракт каждой папки фреймворка (что игра регистрирует и на что может опираться) - в `CLAUDE.md` этой папки
-  (`tools/framework/backend/Cluster/CLAUDE.md` - deploy epoch и монолит, `tools/framework/backend/Infrastructure/CLAUDE.md` -
-  телеметрия, `tools/framework/backend/Console/CLAUDE.md` - консоль).
+- Контракты фреймворка (что игра регистрирует и на что может опираться) перечислены в `tools/framework/.agents/docs/INDEX.md`
+  (`tools/framework/.agents/docs/BACKEND_CLUSTER.md` - deploy epoch и монолит, `tools/framework/.agents/docs/BACKEND_INFRASTRUCTURE.md` -
+  телеметрия, `tools/framework/.agents/docs/BACKEND_CONSOLE.md` - консоль).
 - Правка в `tools/framework` влияет на все игры: в задаче игры submodule не трогаем; изменение фреймворка - отдельная
   задача с коммитом и push внутри submodule, затем коммит нового pointer здесь. Обновление на новый релиз - skill
   `update-framework`.
@@ -65,7 +65,7 @@ Backend-only проект на **.NET 10 + Orleans + Aspire (dev) / Docker Compo
 | Blazor, razor, @inject, [Inject], UiComponent, ComponentBase, InvokeAsync, StateHasChanged, [Parameter], ToastService, LucideIcon, BbAlert, early return | tools/framework/.claude/docs/BLAZOR.md |
 | member order, _camelCase, TryGetValue, braces, inline init, fail fast, code style | tools/framework/.claude/docs/CODE_STYLE_FULL.md |
 | plan of a feature or a refactoring, analogue in this game | tools/framework/.claude/docs/ARCHITECTURE_PATTERNS.md + `.claude/project-skills.md` § architecture |
-| DeployId, IDeployManagement, IDeployContext, IDeployAware, DeployIdPipe, DeployLifetime, DeploymentState, IServiceDiscoveryStorage, DeployHealthChecker, cluster restart, coordinator ready, epoch | docs/VOCABULARY.md (Deploy Epoch) + docs/DEPLOY.md + `tools/framework/backend/Cluster/CLAUDE.md` |
+| DeployId, IDeployManagement, IDeployContext, IDeployAware, DeployIdPipe, DeployLifetime, DeploymentState, IServiceDiscoveryStorage, DeployHealthChecker, cluster restart, coordinator ready, epoch | docs/VOCABULARY.md (Deploy Epoch) + docs/DEPLOY.md + `tools/framework/.agents/docs/BACKEND_CLUSTER.md` |
 | aspire run, Aspire AppHost, dcp, docker-compose, Coolify, Traefik, PgBouncer, DbUpstreamFactory, PgBouncerFactory, migrator, Dockerfile, DeploySetup, PostResourcesSetup | docs/DEPLOY.md |
 | deploy troubleshooting, prod broken, compose logs, pgbouncer error, migration failed | docs/DEPLOY_TROUBLESHOOTING.md + skill `backend-logs` |
 | start cluster, stop, rebuild, ports of the dev cluster | skills `start-cluster`, `control` + `.claude/project-skills.md` § start-cluster |

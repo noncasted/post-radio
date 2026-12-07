@@ -1,11 +1,11 @@
 # Production deploy of the backend as a monolith: pgbouncer, migrator and ONE container `backend` that runs every
-# host (Orchestration/Monolith, MonolithRunner of the framework: tools/framework/backend/Cluster/CLAUDE.md § Monolith):
+# host (Orchestration/Monolith, MonolithRunner of the framework: tools/framework/.agents/docs/BACKEND_CLUSTER.md § Monolith):
 # silo, coordinator, meta, console and the public site (Frontend). The separate services stay in docker-compose.yaml
 # (the fallback mode); this file is the other compose location of the same Coolify application.
 #
 # Coolify: literals instead of ${NAME:-default} (Coolify keeps the first value it saw of a default); ${NAME:?} only for
 # the variables set in the Coolify UI. Networks: the external Destination network `post-radio-production`, and
-# `observability` of the logs and traces stack of the host (tools/framework/deploy/observability/CLAUDE.md) for `backend`.
+# `observability` of the logs and traces stack of the host (tools/framework/.agents/docs/OBSERVABILITY.md) for `backend`.
 
 name: post-radio
 

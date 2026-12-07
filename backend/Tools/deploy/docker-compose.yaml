@@ -15,7 +15,7 @@ name: post-radio
 # external network so Coolify Traefik, managed Postgres and our containers all
 # resolve/reach each other deterministically. The .NET services also join
 # `observability`, the logs and traces stack of the host
-# (tools/framework/deploy/observability/CLAUDE.md), the own network first by
+# (tools/framework/.agents/docs/OBSERVABILITY.md), the own network first by
 # priority (otherwise a short name like `silo` may resolve to another game of the host).
 networks:
   post-radio-production:

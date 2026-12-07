@@ -44,7 +44,7 @@
 
 ## Deploy Epoch
 
-Код: `tools/framework/backend/Cluster/Deploy`, контракт - `tools/framework/backend/Cluster/CLAUDE.md`.
+Код: `tools/framework/backend/Cluster/Deploy`, контракт - `tools/framework/.agents/docs/BACKEND_CLUSTER.md`.
 
 | Concept | Primary Term | Description |
 |---------|--------------|-------------|
@@ -75,7 +75,7 @@ public async Task OnDeployChanged(Guid deployId, IReadOnlyLifetime deployLifetim
 | Dev orchestrator | Aspire AppHost + dcp | `backend/Orchestration/Aspire/Program.cs` — **только dev** |
 | Prod orchestrator | Docker Compose + Coolify Traefik | `backend/Tools/deploy/docker-compose.monolith.yaml` (запасной режим - `docker-compose.yaml`, сервисами) |
 | Monolith | один процесс `Monolith.dll` (`backend/Orchestration/Monolith`), все роли - хосты на своих портах | prod-режим; 8081 meta, 8082 console, 8083 site, 8084 silo, 8085 coordinator |
-| MonolithRunner / MonolithHost | раннер фреймворка и хост одной роли внутри монолита | `tools/framework/backend/Cluster`, CLAUDE.md § Monolith |
+| MonolithRunner / MonolithHost | раннер фреймворка и хост одной роли внутри монолита | `tools/framework/.agents/docs/BACKEND_CLUSTER.md` § Monolith |
 | Services/\<Role\> | exe каждой роли: `backend/Orchestration/Services/<Role>/<Role>.Service.csproj` | Silo, Coordinator, MetaGateway, ConsoleGateway, Frontend; библиотеки ролей - `Orchestration/<Role>`, сайт - `backend/Frontend` |
 | Deploy mirror | ветка `deploy`, генерируется `.github/workflows/sync-deploy-branch.yml` из `main` (+ submodule как обычные файлы) | Coolify собирает её; руками не коммитить; без секретов (фреймворк публичный) |
 | PgBouncer (dev) | Aspire sidecar | `PgBouncerFactory` |

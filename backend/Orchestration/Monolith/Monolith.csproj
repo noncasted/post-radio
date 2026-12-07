@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-    <!-- All hosts of the game in one process (MonolithRunner of the framework, backend/Cluster/CLAUDE.md § Monolith), for
+    <!-- All hosts of the game in one process (MonolithRunner of the framework, .agents/docs/BACKEND_CLUSTER.md § Monolith), for
          the deploy without separate services: the same host factories the separate services of Services/<Role> run alone. -->
     <PropertyGroup>
         <AssemblyName>Monolith</AssemblyName>

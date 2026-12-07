@@ -21,7 +21,7 @@ backend/Tools/Tests/
 ```
 
 The tests of the framework code (messaging, state, transactions, side effects, execution, cluster, reactive primitives)
-live in the framework: `tools/framework/backend/Tests`, `tools/framework/common/Tests~` (see `tools/framework/CLAUDE.md`
+live in the framework: `tools/framework/backend/Tests`, `tools/framework/common/Tests~` (see `tools/framework/AGENTS.md`
 § Tests). This project keeps only the tests of its own code and of its composition.
 
 Integration tests start PostgreSQL in Docker via Testcontainers — Docker must be running.

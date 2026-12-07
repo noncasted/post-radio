@@ -4,7 +4,7 @@ Local (dev) telemetry files are stored in `backend/.telemetry/` (gitignored by t
 Production logs and traces go over OTLP to the observability stack of the host and are read with the `backend-logs` skill.
 
 The writers are code of the framework; their contract (`AddTelemetryDefaults`, OTLP endpoints, the monolith):
-`tools/framework/backend/Infrastructure/CLAUDE.md`, `tools/framework/backend/Cluster/CLAUDE.md`.
+`tools/framework/.agents/docs/BACKEND_INFRASTRUCTURE.md`, `tools/framework/.agents/docs/BACKEND_CLUSTER.md`.
 
 ## Directory Structure
 

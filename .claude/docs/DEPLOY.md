@@ -61,7 +61,7 @@ backend    (target `monolith`, Monolith.dll: silo, coordinator, meta, console, s
 
 - All ports are `expose` only; Traefik routers are labels of `backend` (Coolify cannot route several ports of one service, the Domains of `backend` stay empty).
 - Healthcheck: `/ready` of all five ports. `/ready` of the cluster hosts reports Orleans started (`OrleansReadyHealthCheck`), of the coordinator also `DeployId != Guid.Empty` (`CoordinatorReadyHealthCheck`); the site has its own `self` check. The console lets `/health`, `/alive`, `/ready` through its auth middleware.
-- The runner (`MonolithRunner`, `MonolithHost`; `tools/framework/backend/Cluster/CLAUDE.md` § Monolith) starts each host with its own content root `hosts/<Tag>` and port from `Monolith:Hosts:<Tag>:Port`; SIGTERM stops every host and exits 0. A failing host stops the process.
+- The runner (`MonolithRunner`, `MonolithHost`; `tools/framework/.agents/docs/BACKEND_CLUSTER.md` § Monolith) starts each host with its own content root `hosts/<Tag>` and port from `Monolith:Hosts:<Tag>:Port`; SIGTERM stops every host and exits 0. A failing host stops the process.
 - Volumes: `console-keys` -> `/root/.aspnet/DataProtection-Keys` (console auth and antiforgery cookies; `user: root`), `media-data` -> `/app/media` (`MediaStorage__RootPath`).
 - Networks: external `post-radio-production` (Coolify Destination, with Postgres) and external `observability` (logs and traces stack); `docker-compose.yaml` services join both too.
 - Env, secrets, Coolify settings, the mirror and the migrator: `backend/Tools/deploy/COOLIFY.md`.
