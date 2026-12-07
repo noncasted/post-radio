@@ -19,7 +19,7 @@ public sealed class ChatModerationQueue(IDbSource database)
             UPDATE radio_chat AS chat
             SET moderation_due = clock_timestamp() + interval '30 seconds'
             FROM pending WHERE chat.id = pending.id
-            RETURNING chat.id, name, message, is_admin, sent_at, moderation_due
+            RETURNING chat.id, name, message, is_admin, sent_at, client_id, moderation_due
             """, connection);
         command.Parameters.Add(new NpgsqlParameter<int> { TypedValue = ModerationCapacity.Limit });
         command.Parameters.Add(new NpgsqlParameter<long> { TypedValue = publishedThrough });
@@ -27,7 +27,7 @@ public sealed class ChatModerationQueue(IDbSource database)
         var claims = new List<ChatModerationClaim>();
         await using var reader = await command.ExecuteReaderAsync(cancellation);
         while (await reader.ReadAsync(cancellation))
-            claims.Add(new ChatModerationClaim(ChatStorage.ReadMessage(reader), reader.GetDateTime(5)));
+            claims.Add(new ChatModerationClaim(ChatStorage.ReadMessage(reader), reader.GetDateTime(6)));
 
         return claims;
     }

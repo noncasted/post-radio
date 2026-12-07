@@ -3,6 +3,10 @@
 <li class="console-chat-message" data-chat-id="@Message.Id">
     <div class="console-chat-message-header">
         <strong class="@(Message.IsAdmin ? "console-chat-admin" : null)">@Message.Name</strong>
+        @if (!Message.IsAdmin)
+        {
+            <span class="console-chat-client-id">@(Message.ClientId is { } clientId ? $"ID {clientId}" : "ID неизвестен")</span>
+        }
         <time datetime="@Message.SentAt.ToString("O")" title="@Message.SentAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
             @Message.SentAt.ToString("HH:mm 'UTC'")
         </time>

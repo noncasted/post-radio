@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using Internal;
 using Meta.Chat;
+using MetaGateway.Presence;
 using Microsoft.AspNetCore.Mvc;
 
 namespace MetaGateway.Chat;
@@ -27,7 +28,13 @@ public static class ChatEndpoints
         if (remoteIp?.IsIPv4MappedToIPv6 == true)
             remoteIp = remoteIp.MapToIPv4();
 
-        var status = await chat.SendGuest(remoteIp?.ToString() ?? "unknown", post.Name, post.Text, context.RequestAborted);
+        var clientIds = context.Request.Headers["X-Radio-Client-Id"];
+        var clientId = clientIds.Count == 1 ? clientIds[0]?.Trim() : null;
+        if (clientId is { Length: 0 or > ListenerPresence.MaxClientIdLength } || clientId?.Any(char.IsControl) == true)
+            clientId = null;
+
+        var status = await chat.SendGuest(remoteIp?.ToString() ?? "unknown", clientId, post.Name, post.Text,
+            context.RequestAborted);
 
         if (status == ChatSendStatus.RateLimited)
             context.Response.Headers.RetryAfter = ChatCooldown.Seconds.ToString();

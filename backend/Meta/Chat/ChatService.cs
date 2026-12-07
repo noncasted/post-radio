@@ -15,7 +15,8 @@ public sealed class ChatService(
     private static readonly Regex InvisibleCharacters = new(
         @"[\p{Cf}\u034f\ufe00-\ufe0f]");
 
-    public async Task<ChatSendStatus> SendGuest(string sender, string? name, string? text, CancellationToken cancellation)
+    public async Task<ChatSendStatus> SendGuest(string sender, string? clientId, string? name, string? text,
+        CancellationToken cancellation)
     {
         name = name?.Trim();
 
@@ -25,12 +26,12 @@ public sealed class ChatService(
         if (name.Length > NameLimit || name.Any(char.IsControl) || IsReservedName(name))
             return ChatSendStatus.Invalid;
 
-        return await Send(sender, name, text, false, cancellation);
+        return await Send(sender, clientId, name, text, false, cancellation);
     }
 
     public Task<ChatSendStatus> SendAdmin(string? text, CancellationToken cancellation)
     {
-        return Send(AdminName, AdminName, text, true, cancellation);
+        return Send(AdminName, null, AdminName, text, true, cancellation);
     }
 
     public async Task DeleteUserMessage(long id, CancellationToken cancellation)
@@ -48,7 +49,8 @@ public sealed class ChatService(
             || visibleName.Contains("Аdmin", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<ChatSendStatus> Send(string sender, string name, string? text, bool isAdmin, CancellationToken cancellation)
+    private async Task<ChatSendStatus> Send(string sender, string? clientId, string name, string? text, bool isAdmin,
+        CancellationToken cancellation)
     {
         text = text?.Trim();
 
@@ -65,7 +67,7 @@ public sealed class ChatService(
         if (!cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;
 
-        var message = await storage.Append(name, text, isAdmin, cancellation);
+        var message = await storage.Append(name, text, isAdmin, clientId, cancellation);
         feed.Announce(message.Id);
         return ChatSendStatus.Sent;
     }

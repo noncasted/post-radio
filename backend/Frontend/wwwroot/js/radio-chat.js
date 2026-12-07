@@ -210,6 +210,7 @@ window.radioChat = (function () {
             renderStatus();
             request.open("POST", "/api/radio/chat/messages");
             request.setRequestHeader("Content-Type", "application/json");
+            request.setRequestHeader("X-Radio-Client-Id", window.radioPresence.clientId());
             request.timeout = 15000;
             request.onloadend = function () {
                 post = null;
