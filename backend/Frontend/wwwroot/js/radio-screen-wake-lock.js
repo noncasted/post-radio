@@ -2,18 +2,8 @@
 window.radioScreenWakeLock = window.radioScreenWakeLock || {};
 
 (function (screenWakeLock, core) {
-    var STORAGE_KEY = "radio.screenWakeLock";
     var STOP_EVENTS = ["pause", "ended", "error", "emptied"];
     var cleanup = null;
-
-    function readPreference() {
-        try {
-            return window.localStorage.getItem(STORAGE_KEY) === "true";
-        } catch (error) {
-            core.log("screen wake lock preference unavailable", error);
-            return false;
-        }
-    }
 
     function release(lock) {
         if (!lock.released) {
@@ -24,10 +14,9 @@ window.radioScreenWakeLock = window.radioScreenWakeLock || {};
     }
 
     screenWakeLock.attach = function (audio) {
-        var checkbox = document.getElementById("screen-wake-lock");
         var wakeLock = navigator.wakeLock;
 
-        if (!checkbox || !wakeLock || typeof wakeLock.request !== "function")
+        if (!wakeLock || typeof wakeLock.request !== "function")
             return;
 
         var playing = !audio.paused && !audio.ended && audio.readyState >= audio.HAVE_FUTURE_DATA;
@@ -78,7 +67,7 @@ window.radioScreenWakeLock = window.radioScreenWakeLock || {};
         }
 
         function sync() {
-            setWanted(checkbox.checked && playing && !audio.paused && !audio.ended
+            setWanted(playing && !audio.paused && !audio.ended
                       && document.visibilityState === "visible");
         }
 
@@ -92,19 +81,6 @@ window.radioScreenWakeLock = window.radioScreenWakeLock || {};
             setWanted(false);
         }
 
-        function onPreferenceChanged() {
-            try {
-                window.localStorage.setItem(STORAGE_KEY, checkbox.checked ? "true" : "false");
-            } catch (error) {
-                core.log("screen wake lock preference could not be saved", error);
-            }
-
-            sync();
-        }
-
-        checkbox.checked = readPreference();
-        checkbox.parentNode.hidden = false;
-        checkbox.addEventListener("change", onPreferenceChanged);
         audio.addEventListener("playing", onPlaying);
         STOP_EVENTS.forEach(function (name) { audio.addEventListener(name, onStop); });
         document.addEventListener("visibilitychange", sync);
@@ -112,8 +88,6 @@ window.radioScreenWakeLock = window.radioScreenWakeLock || {};
 
         cleanup = function () {
             setWanted(false);
-            checkbox.parentNode.hidden = true;
-            checkbox.removeEventListener("change", onPreferenceChanged);
             audio.removeEventListener("playing", onPlaying);
             STOP_EVENTS.forEach(function (name) { audio.removeEventListener(name, onStop); });
             document.removeEventListener("visibilitychange", sync);
