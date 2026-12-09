@@ -2,9 +2,41 @@
 window.radioChatHistory = function (log) {
     var recentLimit = 100;
     var receivedHistory = false;
+    var viewportHeight = log.clientHeight;
+    var followingLatest = followsLatest();
+    var resizeObserver;
 
     function followsLatest() {
         return log.scrollHeight - log.clientHeight - log.scrollTop < 24;
+    }
+
+    function onScroll() {
+        if (log.clientHeight === viewportHeight)
+            followingLatest = followsLatest();
+    }
+
+    function onResize() {
+        var height = log.clientHeight;
+        if (height === viewportHeight)
+            return;
+
+        viewportHeight = height;
+        if (followingLatest)
+            log.scrollTop = log.scrollHeight;
+    }
+
+    if (window.ResizeObserver) {
+        resizeObserver = new ResizeObserver(onResize);
+        resizeObserver.observe(log);
+        log.addEventListener("scroll", onScroll);
+    }
+
+    function dispose() {
+        if (!resizeObserver)
+            return;
+
+        resizeObserver.disconnect();
+        log.removeEventListener("scroll", onScroll);
     }
 
     function receive(messages, snapshot) {
@@ -64,5 +96,5 @@ window.radioChatHistory = function (log) {
         return line;
     }
 
-    return { receive: receive, followsLatest: followsLatest };
+    return { receive: receive, followsLatest: followsLatest, dispose: dispose };
 };

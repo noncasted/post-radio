@@ -1,19 +1,15 @@
 @using Frontend.Services
 
-@if (State.CurrentSong != null)
-{
-    <div class="song-data-overlay" aria-live="polite">
-        <div class="song-title" title="@State.CurrentSong.Name">@State.CurrentSong.Name</div>
-        <div class="song-author" title="@State.CurrentSong.Author">@State.CurrentSong.Author</div>
-    </div>
-}
+<div class="song-data-overlay" aria-live="polite">
+    <div class="song-title" title="@State.CurrentSong?.Name">@State.CurrentSong?.Name</div>
+    <div class="song-author" title="@State.CurrentSong?.Author">@State.CurrentSong?.Author</div>
+</div>
 
 <style>
     .song-data-overlay {
-        position: fixed;
-        left: clamp(1rem, 3vw, 3rem);
-        right: auto;
-        bottom: clamp(1rem, 4vh, 3rem);
+        grid-row: 2;
+        position: relative;
+        margin: .55rem 0 clamp(3.75rem, 8vh, 5rem) clamp(1rem, 3vw, 3rem);
         width: min(58rem, calc(100vw - clamp(2rem, 6vw, 6rem)));
         display: flex;
         flex-direction: column;
@@ -41,6 +37,7 @@
         width: fit-content;
         font-size: clamp(1.35rem, 2.6vw, 3rem);
         line-height: 1.1;
+        min-height: 1.1em;
         font-weight: 600;
         letter-spacing: 0.01em;
     }
@@ -50,6 +47,7 @@
         color: #eee;
         font-size: clamp(0.95rem, 1.35vw, 1.45rem);
         line-height: 1.2;
+        min-height: 1.2em;
         font-weight: 500;
         opacity: 0.92;
     }

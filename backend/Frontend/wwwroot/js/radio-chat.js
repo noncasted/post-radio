@@ -256,6 +256,7 @@ window.radioChat = (function () {
         root.radioChatCleanup = function () {
             document.removeEventListener("keydown", onKeyDown);
             document.removeEventListener("click", onOutsideClick);
+            history.dispose();
             if (stream)
                 stream.close();
             if (post)
