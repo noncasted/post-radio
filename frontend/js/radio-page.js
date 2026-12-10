@@ -139,20 +139,19 @@
             selectPlaylist(defaultId);
     });
 
-    api.getJson("options", function (options) {
-        if (options) {
-            maxVolume = options.maxVolume;
-            if (!volumeAdjusted)
-                volume.value = Math.round(options.baseVolume * 100);
-            applyVolume();
-        }
+    fetchImages(function (urls) {
+        images.start(refillImages, urls);
+    });
 
-        fetchImages(function (urls) {
-            images.start(refillImages, urls, options && {
-                intervalMs: options.imageSwitchIntervalMs,
-                fadeMs: options.imageFadeMs
-            });
-        });
+    api.getJson("options", function (options) {
+        if (!options)
+            return;
+
+        maxVolume = options.maxVolume;
+        if (!volumeAdjusted)
+            volume.value = Math.round(options.baseVolume * 100);
+        applyVolume();
+        images.setTiming(options.imageSwitchIntervalMs, options.imageFadeMs);
     });
 
     window.radioChat.mount(document.querySelector(".radio-chat"), notify);

@@ -5,8 +5,9 @@ namespace Console.Radio;
 
 public partial class Images
 {
-    private const int MinimumImageWidth = 1280;
-    private const int MinimumImageHeight = 720;
+    private const int ReferenceImageWidth = 1280;
+    private const int ReferenceImageHeight = 720;
+    private const int MinimumImageFitPercent = 98;
     private const int ResolutionBatchSize = 12;
 
     private readonly Dictionary<MediaImage, ImageResolution> _resolutions = new();
@@ -81,7 +82,9 @@ public partial class Images
 
                     var image = images[index];
                     _resolutions[image] = resolution;
-                    if (resolution.Width < MinimumImageWidth || resolution.Height < MinimumImageHeight)
+                    // A frame fitted with its aspect ratio intact reaches at least one edge of the reference area.
+                    if (resolution.Width * 100L < ReferenceImageWidth * MinimumImageFitPercent &&
+                        resolution.Height * 100L < ReferenceImageHeight * MinimumImageFitPercent)
                         matches.Add(image.Key);
                 }
             }
@@ -93,7 +96,7 @@ public partial class Images
             }
             else if (unreadable == 0)
             {
-                ToastService.Success("All active images meet the 1280 × 720 minimum.", "Images");
+                ToastService.Success("All active images meet the resolution threshold for their aspect ratio.", "Images");
             }
 
             if (unreadable > 0)

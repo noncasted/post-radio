@@ -62,8 +62,10 @@
         {
             @if (!IsArchive)
             {
-                <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)" @onclick="SelectBelowMinimumResolution">
-                    @(_isCheckingResolutions ? "Checking resolution…" : "Select below 720p")
+                <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)"
+                          title="Checks each image against a 1280 × 720 frame while preserving its aspect ratio."
+                          @onclick="SelectBelowMinimumResolution">
+                    @(_isCheckingResolutions ? "Checking resolution…" : "Select low-resolution images")
                 </BbButton>
             }
             <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)" @onclick="EnterSelectionMode">
@@ -558,7 +560,9 @@
 
     private void ApplyImages(IReadOnlyList<MediaImage> images)
     {
-        _images = images.ToList();
+        _images = images.OrderByDescending(image => image.LastModifiedUtc)
+                        .ThenBy(image => image.FileName, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
         _totalPages = _images.Count == 0 ? 1 : (_images.Count + _pageSize - 1) / _pageSize;
         if (_page >= _totalPages)
             _page = Math.Max(0, _totalPages - 1);

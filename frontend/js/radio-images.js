@@ -38,6 +38,7 @@ window.radioImages = window.radioImages || {};
         if (url !== null)
             image.src = url;
 
+        image.style.transition = "opacity " + state.fadeMs + "ms ease-in-out";
         image.style.opacity = visible ? "1" : "0";
         image.style.pointerEvents = visible ? "auto" : "none";
 
@@ -126,27 +127,27 @@ window.radioImages = window.radioImages || {};
         state.timer = window.setInterval(step, state.intervalMs);
     }
 
-    images.start = function (requestMore, urls, options) {
+    images.setTiming = function (intervalMs, fadeMs) {
+        if (fadeMs || fadeMs === 0)
+            state.fadeMs = fadeMs;
+
+        if (intervalMs && state.intervalMs !== intervalMs) {
+            state.intervalMs = intervalMs;
+
+            if (state.timer !== null)
+                restartTimer();
+        }
+    };
+
+    images.start = function (requestMore, urls) {
         state.requestMore = requestMore;
         state.slots = findSlots();
-
-        if (options) {
-            if (options.intervalMs)
-                state.intervalMs = options.intervalMs;
-
-            if (options.fadeMs || options.fadeMs === 0)
-                state.fadeMs = options.fadeMs;
-        }
-
         state.urls = urls || [];
         state.index = 0;
         state.pendingRefill = false;
         state.loading = false;
         state.active = "b";
         if (state.slots) {
-            var transition = "opacity " + state.fadeMs + "ms ease-in-out";
-            state.slots.a.main.style.transition = transition;
-            state.slots.b.main.style.transition = transition;
             setSlot(state.slots.a, null, false);
             setSlot(state.slots.b, null, false);
         }
