@@ -8,7 +8,7 @@
     --focus: #f1e7d5;
     --gutter: clamp(.75rem, 2vw, 1.65rem);
     --control-panel-height: calc(4.55rem + 2px);
-    --chat-width: clamp(16rem, 26vw, 26rem);
+    --track-width: clamp(16rem, 26vw, 26rem);
     font-family: system-ui, sans-serif;
     background: var(--page);
     color: var(--ink);
@@ -149,7 +149,7 @@ button:disabled { cursor: default; opacity: .46; }
     display: grid;
     justify-items: start;
     align-content: center;
-    width: min(100%, var(--chat-width));
+    width: min(100%, var(--track-width));
     min-height: var(--control-panel-height);
     padding: .25rem 0;
     text-shadow: 0 1px 5px #000;

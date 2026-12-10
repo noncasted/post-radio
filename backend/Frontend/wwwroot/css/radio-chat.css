@@ -12,7 +12,7 @@
     display: flex;
     flex-direction: column;
     align-self: stretch;
-    width: var(--chat-width);
+    width: clamp(17rem, 29vw, 30rem);
     min-width: 0;
     min-height: 0;
     gap: .45rem;
@@ -157,6 +157,13 @@
 .station.is-idle [data-chat-status] { visibility: hidden; }
 
 .station.is-idle .radio-chat-log { scrollbar-width: none; }
+
+@media (min-width: 761px) {
+    .radio-chat h2 { font-size: 1rem; }
+    .radio-chat-telegram { font-size: .875rem; }
+    .radio-chat-line { font-size: .96rem; }
+    .radio-chat-form input { font-size: 1.05rem; }
+}
 
 @media (max-width: 760px) {
     .radio-chat-telegram { display: none; }
