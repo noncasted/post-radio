@@ -5,6 +5,35 @@ public sealed class PlaybackStatistics(PlaybackHistory history)
     private static readonly TimeSpan _sessionGap = TimeSpan.FromMinutes(3);
     private const int ListenersInReport = 50;
 
+    public async Task<ListenerPlayback> ReadListener(Guid listenerId, CancellationToken cancellationToken)
+    {
+        var listening = new ListeningIntervals(_sessionGap);
+        var completedSessions = new List<TimeSpan>();
+        var playlists = new Dictionary<Guid, TimeSpan>();
+        DateTime? firstPlayedAt = null;
+        DateTime? lastPlayedAt = null;
+        Guid? lastPlaylist = null;
+
+        await foreach (var slice in history.ReadListener(listenerId, cancellationToken))
+        {
+            listening.Add(slice.Start, slice.End, completedSessions);
+            playlists[slice.PlaylistId] = playlists.GetValueOrDefault(slice.PlaylistId) + (slice.End - slice.Start);
+            firstPlayedAt ??= slice.Start;
+
+            if (lastPlayedAt is null || slice.End > lastPlayedAt)
+            {
+                lastPlayedAt = slice.End;
+                lastPlaylist = slice.PlaylistId;
+            }
+        }
+
+        listening.Finish(completedSessions);
+        var ranking = playlists.Select(playlist => new ListenerPlaylistPlayback(playlist.Key, playlist.Value))
+                               .OrderByDescending(playlist => playlist.Total).ThenBy(playlist => playlist.Id).ToArray();
+
+        return new ListenerPlayback(firstPlayedAt, lastPlayedAt, lastPlaylist, completedSessions.Count, listening.Total, ranking);
+    }
+
     public async Task<PlaybackReport> Read(DateOnly from, DateOnly through, CancellationToken cancellationToken)
     {
         var durations = new List<TimeSpan>();

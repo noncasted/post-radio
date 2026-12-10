@@ -1,0 +1,785 @@
+{
+  "schemaVersion": 1,
+  "shorts": [
+    {
+      "id": "short-001",
+      "status": "published",
+      "title": "Буерак — Страсть к курению | Русский постпанк",
+      "description": "Буерак — «Страсть к курению». Припев на фоне панелек и вечернего города.\n\nЕщё постпанк в эфире Post Radio. Ссылка на радио — в профиле канала.\n\n#Буерак #постпанк #PostRadio",
+      "tags": [
+        "Буерак",
+        "Buerak",
+        "Буерак Страсть к курению",
+        "Страсть к курению",
+        "русский постпанк",
+        "постпанк",
+        "пост-панк",
+        "russian post punk",
+        "post punk",
+        "Post Radio",
+        "постпанк радио"
+      ],
+      "audio": {
+        "artist": "Буерак",
+        "track": "Страсть к курению",
+        "playlist": "post-radio",
+        "songId": 256882660,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/256882660/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/256882660",
+        "sha256": "05a61597875a3bbc12460ba560b870d963d9aa35c4e4d5ed2522b785c1db0600",
+        "startSeconds": 94.7,
+        "endSeconds": 128.3,
+        "section": "Два повтора припева с коротким подводом",
+        "firstCaptionWordSeconds": 1.82,
+        "lyrics": {
+          "sourceUrl": null,
+          "method": "Локальный Whisper Small с точечными правками",
+          "issue": "В опубликованной строке «Моя страсть к курению» пропущен предлог «к». Найдено при просмотре пользователем.",
+          "nextVersion": "Сначала сверять найденный текст именно с этой записью, потом делать принудительное выравнивание."
+        }
+      },
+      "video": {
+        "durationSeconds": 33.6,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "codec": "H.264 + AAC",
+        "fileName": "post-radio-short-fades.mp4",
+        "sha256": "a69b71c95aaf2280c1df2bdefc0bb6f7031c4602953f48bbce0175b732ee2208",
+        "openingFrame": "Панельные дома, надпись POST RADIO и название песни",
+        "style": "Тёплый городской фотоальбом с двумя аниме-кадрами",
+        "camera": "static",
+        "edgeShading": "Мягкое затемнение по бокам",
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу по центру, текущему слову меняется цвет",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "label": "T34",
+            "position": 0.81,
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t34.jpg?v=2",
+            "sha256": "a780ad1de7449ad63baf3065bebd51ba0e82be0139282148d3263822a6e5c695"
+          },
+          {
+            "at_seconds": 3.8,
+            "label": "T124",
+            "position": 0.49,
+            "source": "https://pikabu.ru/story/fotografii_spalnyikh_rayonov_moskvyi_ili_drugaya_storona_rossiyskoy_stolitsyi_5490253",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t124.jpg?v=2",
+            "sha256": "d4b211728f75a3a21f395b20844cbd555395514fa1548256a5e8079bf29d3d63"
+          },
+          {
+            "at_seconds": 6.667,
+            "label": "A36",
+            "position": 0.6,
+            "source": "https://anime.reactor.cc/post/2273939",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a36.jpg?v=2",
+            "sha256": "6533fbed25cd036ba2cdf431a2afb04a520fccbdc1502c8ef52f85baa11afecd",
+            "trimBottom": 12
+          },
+          {
+            "at_seconds": 9.833,
+            "label": "T36",
+            "position": 0.52,
+            "source": "https://monogoroda.closeuprussia.com/v-storone-ot-trassy/",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t36.jpg?v=2",
+            "sha256": "b75769449019e0f419e2f06a8efbf379095ca5cc5e06c4166c0efbf578cd26c7"
+          },
+          {
+            "at_seconds": 13.533,
+            "label": "T48",
+            "position": 0.52,
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t48.jpg?v=2",
+            "sha256": "4be473565451488fe87db40e7f46884b57c3ca21874a6ed52358f68b3195bbfc"
+          },
+          {
+            "at_seconds": 17.1,
+            "label": "T29",
+            "position": 0.48,
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t29.jpg?v=2",
+            "sha256": "1ada2e4ddace79089bb1ac0a9678dca1b51bea90830be54021769901b13b6537"
+          },
+          {
+            "at_seconds": 20.867,
+            "label": "A32",
+            "position": 0.55,
+            "source": "https://zefirka.club/16029-anime-na-fone-realnogo-mira.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a32.jpg?v=2",
+            "sha256": "044d90aa6be0af17b01f9334f7aebb5bd0bd70f15eb819eb416b40da3354c2a9"
+          },
+          {
+            "at_seconds": 24.7,
+            "label": "T43",
+            "position": 0.57,
+            "source": "https://zefirka.club/wallpapers/437-panelki-nochju.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t43.jpg?v=2",
+            "sha256": "603e92166f376e5dba4de4ba59e9bbf03949d1afd4d0a321ccd19d4119ca5295"
+          },
+          {
+            "at_seconds": 28.467,
+            "label": "T31",
+            "position": 0.54,
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t31.jpg?v=2",
+            "sha256": "fab5666d0bfd2f61860d670ac3f0d9dbbe7f23dc30a3081d185d8ffdf5378cd0"
+          },
+          {
+            "at_seconds": 31.267,
+            "label": "T72",
+            "position": 0.57,
+            "source": "https://zefirka.club/wallpapers/9877-dumer-jestetika.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t72.jpg?v=2",
+            "sha256": "e4e3abafc75a5eb149c610487a979f30d1f112126449deebc651f936c6408f76"
+          }
+        ]
+      },
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "vbC6bmYt1rg",
+        "url": "https://www.youtube.com/shorts/vbC6bmYt1rg",
+        "publishedDate": "2026-12-10",
+        "visibility": "public",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "thumbnail": "Автоматически созданный значок 2",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Страсть к курению (Slowed + Reverb) — Буерак",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio при публикации"
+        }
+      },
+      "comment": {
+        "status": "posted",
+        "author": "@postradio24",
+        "text": "Больше постпанка в эфире Post Radio — https://post-radio.com/. Ссылка есть и в профиле.",
+        "url": "https://www.youtube.com/watch?v=vbC6bmYt1rg&lc=UgzfB-yaKt650B7UKnp4AaABAg",
+        "pinned": false
+      },
+      "revisions": [
+        "Первый черновик с зимними кадрами",
+        "Мягкое боковое затемнение вместо заметной рамки",
+        "Неподвижная строка с подсветкой слова и без наложений",
+        "Неподвижные летние кадры и аниме",
+        "Панельные дома на первом кадре, десять фотографий с коротким кроссфейдом"
+      ],
+      "experiment": {
+        "kind": "baseline",
+        "primaryVariable": null,
+        "hypothesis": null,
+        "nextTest": "Начать сразу с первой полной вокальной фразы и сравнить удержание на второй секунде и среднюю длительность.",
+        "result": "Первый скриншот — 52,6% продолжили смотреть. На следующем замере — 53,1%, 145 заинтересованных просмотров, средняя длительность 14 с при длине 33,6 с. График удержания пока недоступен."
+      },
+      "analytics": {
+        "snapshots": [
+          {
+            "source": "Скриншот YouTube Studio «Реакция зрителей»",
+            "observedAt": null,
+            "window": "since_publication",
+            "ageHours": null,
+            "shortsFeedShows": null,
+            "views": null,
+            "engagedViews": null,
+            "stayedToWatchPercent": 52.6,
+            "swipedAwayPercent": 47.4,
+            "averageViewDurationSeconds": null,
+            "averageViewedPercent": null,
+            "retentionAt2sPercent": null,
+            "retentionNearEndPercent": null,
+            "likes": null,
+            "comments": null,
+            "shares": null,
+            "subscribersGained": null,
+            "siteVisits": null,
+            "radioStarts": null
+          },
+          {
+            "source": "YouTube Studio — Обзор и Взаимодействие",
+            "observedAt": "2026-12-10T22:13+05:00",
+            "window": "since_publication",
+            "ageHours": null,
+            "shortsFeedShows": null,
+            "views": 284,
+            "engagedViews": 145,
+            "stayedToWatchPercent": 53.1,
+            "swipedAwayPercent": 46.9,
+            "averageViewDurationSeconds": 14,
+            "averageViewedPercent": null,
+            "retentionAt2sPercent": null,
+            "retentionNearEndPercent": null,
+            "likes": 2,
+            "comments": 1,
+            "shares": 0,
+            "subscribersGained": 0,
+            "siteVisits": null,
+            "radioStarts": null,
+            "sourceUrl": "https://studio.youtube.com/video/vbC6bmYt1rg/analytics/hub_engagement",
+            "watchTimeHours": 0.7,
+            "retentionStatus": "Studio ещё обрабатывает график удержания"
+          }
+        ]
+      }
+    },
+    {
+      "id": "short-002",
+      "status": "uploaded",
+      "title": "Перемотка — Первый снег | Уральский инди-постпанк",
+      "description": "«Первый снег» группы Перемотка — зимние дворы, трамваи и свет в окнах. Фрагмент песни из альбома «Начало прекрасной дружбы».\n\nЕщё музыка из эфира Post Radio — ссылка в профиле.\n\n#Перемотка #ПервыйСнег #ИндиПостпанк",
+      "tags": [
+        "Перемотка",
+        "Peremotka",
+        "Первый снег",
+        "Perviy Sneg",
+        "Начало прекрасной дружбы",
+        "уральский постпанк",
+        "Екатеринбург",
+        "русский инди",
+        "зимний постпанк",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Перемотка",
+        "track": "Первый снег",
+        "playlist": "post-radio",
+        "songId": 920208949,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/920208949/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/920208949",
+        "sha256": "0e34d0b765dbbec90018eee6acaac7f1bc5510d0287c63ae76c9df893d4fe263",
+        "startSeconds": 59.0,
+        "endSeconds": 89.1,
+        "section": "Первая строфа и первая законченная фраза рефрена",
+        "firstCaptionWordSeconds": 0.29,
+        "estimatedVocalEntrySeconds": 0.34,
+        "lyrics": {
+          "sourceUrl": "https://peremotka.bandcamp.com/track/perviy-sneg",
+          "method": "Текст сверен с автоматической расшифровкой записи из плейлиста. Принудительное пословное выравнивание Whisper Small (DTW по cross-attention), опорные точки сверены по свободному распознаванию Whisper Small и Medium.",
+          "issue": "Слуховая сверка текста и границ пословной подсветки человеком ещё не выполнена."
+        }
+      },
+      "video": {
+        "durationSeconds": 30.1,
+        "fileName": "post-radio-short-002.mp4",
+        "sha256": "0032b7593524cc22ae26257012321474a945d7acfadfe90915941fd8cd98a181",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "post-radio-short-002.webm",
+          "sha256": "1b5189fc4075836a0e3a76fee53a3c8c4319d3c5962d14097a138070ec34f239",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "Панельные дома, кадр T32, надпись POST RADIO и название песни",
+        "style": "Заснеженные панельки, дворы и трамваи. Два аниме-кадра.",
+        "camera": "static",
+        "edgeShading": "Мягкое затемнение по бокам",
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу по центру, текущее слово выделяется цветом",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.51,
+            "label": "T32",
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t32.jpg?v=2",
+            "sha256": "3569bb36e69675678f14aa55f20255bbc67c9b2bd72afd0eb631ec41e717cfaa"
+          },
+          {
+            "at_seconds": 3.333,
+            "position": 0.55,
+            "label": "T40",
+            "source": "https://monogoroda.closeuprussia.com/tipichnyj-zarinsk/",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t40.jpg?v=2",
+            "sha256": "ba2039189d0a4c5065a861a580ebeab406d972ab4fead609070f0b8717392ebb"
+          },
+          {
+            "at_seconds": 6.7,
+            "position": 0.69,
+            "label": "T07",
+            "source": "https://pikabu.ru/story/zimnim_vecherom_u_tramvaynyikh_putey_9713910",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t07.jpg?v=2",
+            "sha256": "e67433c01dd8d8b5d92bf3a1fa1798e50f375f0b4406972ed4a4bdd7388d5511"
+          },
+          {
+            "at_seconds": 10.033,
+            "position": 0.3,
+            "label": "A46",
+            "source": "https://anime.reactor.cc/post/5042380",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a46.jpg?v=2",
+            "sha256": "5bf4cc53a703a50c18fcd5ed3c82f5b0f8c34d8928e12fac7c8c35940d95c364",
+            "trimBottom": 12
+          },
+          {
+            "at_seconds": 13.367,
+            "position": 0.55,
+            "label": "T06",
+            "source": "https://pikabu.ru/story/zimnim_vecherom_u_tramvaynyikh_putey_9713910",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t06.jpg?v=2",
+            "sha256": "a45096eb9f17dbde950185209dd1097ecf5ec762551152391ee8c653a234e1d4"
+          },
+          {
+            "at_seconds": 16.733,
+            "position": 0.57,
+            "label": "T53",
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t53.jpg?v=2",
+            "sha256": "216548923cfe5844533d3eae07d002eab77b477e299b743129cc43d351ad0699"
+          },
+          {
+            "at_seconds": 20.067,
+            "position": 0.44,
+            "label": "A52",
+            "source": "https://zefirka.club/15209-ava-anime-v-realnoj-zhizni.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a52.jpg?v=2",
+            "sha256": "625fdf00432cf816f91fe9c45440d8e5bae4b6b1ca54591a516e3d099ea3bc5c"
+          },
+          {
+            "at_seconds": 23.4,
+            "position": 0.66,
+            "label": "T55",
+            "source": "https://zefirka.club/28413-jestetika-panelek.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t55.jpg?v=2",
+            "sha256": "bcf93eb1ec73bd9f8a0d103f207c69913a6675690af1349e7f9ce7dbb972c356"
+          },
+          {
+            "at_seconds": 26.767,
+            "position": 0.46,
+            "label": "T47",
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t47.jpg?v=2",
+            "sha256": "37d7ba60354cf9025618688897d1fe65c8d016c49f456f14569e9b8b2d6f89d2"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "shotAndCaptionFramesReviewed": true,
+          "minAudioSourceCorrelation": 0.997,
+          "maxAudioOffsetMs": 0.0,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "8ARbQUJpu0Q",
+        "url": "https://www.youtube.com/shorts/8ARbQUJpu0Q",
+        "scheduledAt": "2026-12-10T23:00:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "publishedDate": null,
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "contentId": {
+          "type": null,
+          "matchedTrack": null,
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, проверка перед публикацией"
+        }
+      },
+      "comment": {
+        "status": "pending_publication",
+        "author": "@postradio24",
+        "text": "Больше постпанка в эфире Post Radio — https://post-radio.com/. Ссылка есть и в профиле.",
+        "url": null,
+        "pinned": false
+      },
+      "revisions": [],
+      "experiment": {
+        "kind": "observational",
+        "primaryVariable": "Время до входа первой полной вокальной фразы",
+        "hypothesis": "Вход вокала в пределах первых 0,7 с связан с более высокой долей «Продолжили смотреть» и удержанием на 2-й секунде по сравнению с пилотом.",
+        "comparison": "Пилот short-001. Наблюдение по разным трекам. Сопоставлять одинаковые окна, учитывать показы и среднюю длительность.",
+        "nextTest": "Если ролики выйдут, сравнить долю «Продолжили смотреть», удержание на 2-й секунде и среднюю длительность на возрасте 24 ч, 72 ч и 7 дней.",
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-003",
+      "status": "uploaded",
+      "title": "Буерак — Грустно с тобой | Русский постпанк",
+      "description": "Припев «Грустно с тобой» группы Буерак на фоне вечерних панелек. Пока гаснет закат, в окнах загорается свет.\n\nСлушайте русский постпанк в эфире Post Radio. Ссылка в профиле.\n\n#Буерак #ГрустноСТобой #РусскийПостпанк",
+      "tags": [
+        "Буерак",
+        "Buerak",
+        "Грустно с тобой",
+        "Буерак Грустно с тобой",
+        "Grustno s toboy",
+        "русский постпанк",
+        "новосибирский постпанк",
+        "панельки",
+        "вечерний город",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Буерак",
+        "track": "Грустно с тобой",
+        "playlist": "post-radio",
+        "songId": 1342366615,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/1342366615/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/1342366615",
+        "sha256": "7c1e5b5b97fdb9a06c39a0ef1453211cbcf62320eb5a83a7e1534820a2066107",
+        "startSeconds": 20.95,
+        "endSeconds": 55.55,
+        "section": "Два соседних повтора припева перед куплетом",
+        "firstCaptionWordSeconds": 0.39,
+        "estimatedVocalEntrySeconds": 0.44,
+        "lyrics": {
+          "sourceUrl": "https://maximum.ru/mediateka/88-buerak/223grustno-s-toboj",
+          "method": "Текст сверен с автоматической расшифровкой записи из плейлиста. Принудительное пословное выравнивание Whisper Small (DTW по cross-attention), опорные точки сверены по свободному распознаванию Whisper Small и Medium.",
+          "issue": "Слуховая сверка текста и границ пословной подсветки человеком ещё не выполнена."
+        }
+      },
+      "video": {
+        "durationSeconds": 34.6,
+        "fileName": "post-radio-short-003.mp4",
+        "sha256": "12c71bef9c984fc1772bf30afb232fe3481e8fb0c7f84eec23127a32be84a323",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "post-radio-short-003.webm",
+          "sha256": "126d8c7c5272ae6e8cb3db2c3ee8e88e08f743f433ead49993cedd8a194e462e",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "Панельные дома, кадр T20, надпись POST RADIO и название песни",
+        "style": "Розовый закат над панельками, одинокие окна и ночные улицы. Два аниме-кадра.",
+        "camera": "static",
+        "edgeShading": "Мягкое затемнение по бокам",
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу по центру, текущее слово выделяется цветом",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.71,
+            "label": "T20",
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t20.jpg?v=2",
+            "sha256": "758d15d78ab712245a2df8f4aa9e42e6bddb57d296db3c80d84e296925d698b7"
+          },
+          {
+            "at_seconds": 3.133,
+            "position": 0.67,
+            "label": "T44",
+            "source": "https://zefirka.club/28413-jestetika-panelek.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t44.jpg?v=2",
+            "sha256": "33827c306ebabf68281173305b6c8b882fbeb55c236568447d576ee5bb7545f7"
+          },
+          {
+            "at_seconds": 6.3,
+            "position": 0.57,
+            "label": "T43",
+            "source": "https://zefirka.club/wallpapers/437-panelki-nochju.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t43.jpg?v=2",
+            "sha256": "603e92166f376e5dba4de4ba59e9bbf03949d1afd4d0a321ccd19d4119ca5295"
+          },
+          {
+            "at_seconds": 9.433,
+            "position": 0.39,
+            "label": "A31",
+            "source": "https://zefirka.club/9352-anime-tjan-na-fone-rossii.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a31.jpg?v=2",
+            "sha256": "a74344ab679fd3b2e7b908d41e082fa4f10c2c34d4a2656d325ebba01237557e"
+          },
+          {
+            "at_seconds": 12.567,
+            "position": 0.48,
+            "label": "T26",
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t26.jpg?v=2",
+            "sha256": "3315513e8886091e859249dbba22aa1d5857cd5ba3087febf4553bd8d7f66a95"
+          },
+          {
+            "at_seconds": 15.733,
+            "position": 0.71,
+            "label": "T31",
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t31.jpg?v=2",
+            "sha256": "fab5666d0bfd2f61860d670ac3f0d9dbbe7f23dc30a3081d185d8ffdf5378cd0"
+          },
+          {
+            "at_seconds": 18.867,
+            "position": 0.61,
+            "label": "T49",
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t49.jpg?v=2",
+            "sha256": "0f2c6d437917cab22554f3d41a8fc09bc9f06e600e6cc6f0694cc79ded0e4c63"
+          },
+          {
+            "at_seconds": 22.033,
+            "position": 0.64,
+            "label": "A40",
+            "source": "https://anime.reactor.cc/post/4736704",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a40.jpg?v=2",
+            "sha256": "a8f026da003233e091df3e4f76c39f4adaa641f4282cd15f6e1eef5e83f36908",
+            "trimBottom": 12
+          },
+          {
+            "at_seconds": 25.167,
+            "position": 0.55,
+            "label": "T75",
+            "source": "https://zefirka.club/wallpapers/437-panelki-nochju.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t75.jpg?v=2",
+            "sha256": "61e6953f431c06e4e7452f99173963d7e6061226a821a63ff1a7ac7fb5a48fb5"
+          },
+          {
+            "at_seconds": 28.3,
+            "position": 0.65,
+            "label": "T81",
+            "source": "https://zefirka.club/wallpapers/437-panelki-nochju.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t81.jpg?v=2",
+            "sha256": "95c91300e7f15febc59bd8a6b1b26abb5fec27a25dafa9265859250ca65a0675"
+          },
+          {
+            "at_seconds": 31.467,
+            "position": 0.57,
+            "label": "T72",
+            "source": "https://zefirka.club/wallpapers/9877-dumer-jestetika.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t72.jpg?v=2",
+            "sha256": "e4e3abafc75a5eb149c610487a979f30d1f112126449deebc651f936c6408f76"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "shotAndCaptionFramesReviewed": true,
+          "minAudioSourceCorrelation": 0.997,
+          "maxAudioOffsetMs": 0.0,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "sV1Wq6x1JA0",
+        "url": "https://www.youtube.com/shorts/sV1Wq6x1JA0",
+        "scheduledAt": "2026-12-11T01:00:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "publishedDate": null,
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Грустно с тобой (Slowed + Reverb) — Буерак",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, проверка перед публикацией"
+        }
+      },
+      "comment": {
+        "status": "pending_publication",
+        "author": "@postradio24",
+        "text": "Больше постпанка в эфире Post Radio — https://post-radio.com/. Ссылка есть и в профиле.",
+        "url": null,
+        "pinned": false
+      },
+      "revisions": [],
+      "experiment": {
+        "kind": "observational",
+        "primaryVariable": "Время до входа первой полной вокальной фразы",
+        "hypothesis": "Вход вокала в пределах первых 0,7 с связан с более высокой долей «Продолжили смотреть» и удержанием на 2-й секунде по сравнению с пилотом.",
+        "comparison": "Пилот short-001. Наблюдение по разным трекам. Сопоставлять одинаковые окна, учитывать показы и среднюю длительность.",
+        "nextTest": "Если ролики выйдут, сравнить долю «Продолжили смотреть», удержание на 2-й секунде и среднюю длительность на возрасте 24 ч, 72 ч и 7 дней.",
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-004",
+      "status": "uploaded",
+      "title": "Ploho — Холод | Сибирский постпанк",
+      "description": "Ploho — «Холод» из альбома «Куда птицы улетают умирать». Серые дворы, туман и пустые железнодорожные пути.\n\nБольше холодного постпанка в эфире Post Radio. Ссылка в профиле.\n\n#Ploho #Холод #СибирскийПостпанк",
+      "tags": [
+        "Ploho",
+        "Плохо",
+        "Холод",
+        "Ploho Холод",
+        "Kholod",
+        "Куда птицы улетают умирать",
+        "сибирский постпанк",
+        "coldwave",
+        "Russian coldwave",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Ploho",
+        "track": "Холод",
+        "playlist": "post-radio",
+        "songId": 539660550,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/539660550/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/539660550",
+        "sha256": "25c8fcbfe26eee8aea19c10cac0002246af74dda1aa8f6429b5aabe89a47ab7d",
+        "startSeconds": 70.7,
+        "endSeconds": 96.2,
+        "section": "Вторая строфа целиком с коротким инструментальным хвостом",
+        "firstCaptionWordSeconds": 0.43,
+        "estimatedVocalEntrySeconds": 0.48,
+        "lyrics": {
+          "sourceUrl": "https://plohoband.bandcamp.com/track/--6",
+          "method": "Текст сверен с автоматической расшифровкой записи из плейлиста. Принудительное пословное выравнивание Whisper Small (DTW по cross-attention), опорные точки сверены по свободному распознаванию Whisper Small и Medium.",
+          "issue": "Слуховая сверка текста и границ пословной подсветки человеком ещё не выполнена."
+        }
+      },
+      "video": {
+        "durationSeconds": 25.5,
+        "fileName": "post-radio-short-004.mp4",
+        "sha256": "919a19444dd044bab1ffae26356e6697c7e43b44bb29faa4c358a54405095c5a",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "post-radio-short-004.webm",
+          "sha256": "4287719e12420038e8be4677c9fdefe1bafddbe475fc2c366fead2028b304069",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "Панельные дома, кадр T28, надпись POST RADIO и название песни",
+        "style": "Чёрно-белый фасад, туман, пустые пути и дворы. Два аниме-кадра.",
+        "camera": "static",
+        "edgeShading": "Мягкое затемнение по бокам",
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу по центру, текущее слово выделяется цветом",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.48,
+            "label": "T28",
+            "source": "https://bigfoto.name/photo/17748-panelnyj-dom-jestetika-104-foto.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t28.jpg?v=2",
+            "sha256": "b825721cab6583a4942786bb09586eda4c8e056ee662ec67f81cf0b0d4f509bb"
+          },
+          {
+            "at_seconds": 3.2,
+            "position": 0.52,
+            "label": "T127",
+            "source": "https://pikabu.ru/story/podborka_fotografiy_spalnyikh_rayonov_moskvyi_s_vyisotyi_5485300",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t127.jpg?v=2",
+            "sha256": "2ba9722939f97331b0409529a9b30c828cd3f252d1f6024b1ccb8e50f787c993"
+          },
+          {
+            "at_seconds": 6.367,
+            "position": 0.58,
+            "label": "T01",
+            "source": "https://unsplash.com/photos/a-couple-of-tall-buildings-sitting-next-to-each-other-OgEW6rmOs7k",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t01.jpg?v=2",
+            "sha256": "2d56172c8f0ba42f2d5aa1c6ebca70e01c4cdc7cb13dd3320750bebccc3e66f9"
+          },
+          {
+            "at_seconds": 9.567,
+            "position": 0.23,
+            "label": "A04",
+            "source": "https://zefirka.club/15209-ava-anime-v-realnoj-zhizni.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a04.jpg?v=2",
+            "sha256": "d15843db1dbe8452f018b3cd657f9fb8f79340a48bb73b079a39765c6b098cde"
+          },
+          {
+            "at_seconds": 12.733,
+            "position": 0.52,
+            "label": "T48",
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t48.jpg?v=2",
+            "sha256": "4be473565451488fe87db40e7f46884b57c3ca21874a6ed52358f68b3195bbfc"
+          },
+          {
+            "at_seconds": 15.933,
+            "position": 0.42,
+            "label": "T69",
+            "source": "https://www.theguardian.com/artanddesign/gallery/2020/dec/02/hotels-fit-for-a-kgb-officer-soviet-cities-in-the-twilight-in-pictures",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t69.jpg?v=2",
+            "sha256": "8595b15b395b0c6a4c6053542f8d8d5f0ab954ba3d39f56a1d4fb6a922e4c925"
+          },
+          {
+            "at_seconds": 19.133,
+            "position": 0.79,
+            "label": "A08",
+            "source": "https://zefirka.club/9352-anime-tjan-na-fone-rossii.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a08.jpg?v=2",
+            "sha256": "673c34b5e00603aeb94e1e2e8285a3380512ca76b556a3be201d2bb0341bdc35"
+          },
+          {
+            "at_seconds": 22.3,
+            "position": 0.54,
+            "label": "T66",
+            "source": "https://abrakadabra.fun/56375-jestetika-dumera.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-melancholy-t66.jpg?v=2",
+            "sha256": "6d651e0308ba5051edf1b4e328a652f14577a08717f6d96bdc65616181d5fe51"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "shotAndCaptionFramesReviewed": true,
+          "minAudioSourceCorrelation": 0.9976,
+          "maxAudioOffsetMs": 0.0,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "MbjttOu7psw",
+        "url": "https://www.youtube.com/shorts/MbjttOu7psw",
+        "scheduledAt": "2026-12-11T00:00:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "publishedDate": null,
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Холод — Ploho",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, проверка перед публикацией"
+        }
+      },
+      "comment": {
+        "status": "pending_publication",
+        "author": "@postradio24",
+        "text": "Больше постпанка в эфире Post Radio — https://post-radio.com/. Ссылка есть и в профиле.",
+        "url": null,
+        "pinned": false
+      },
+      "revisions": [],
+      "experiment": {
+        "kind": "observational",
+        "primaryVariable": "Время до входа первой полной вокальной фразы",
+        "hypothesis": "Вход вокала в пределах первых 0,7 с связан с более высокой долей «Продолжили смотреть» и удержанием на 2-й секунде по сравнению с пилотом.",
+        "comparison": "Пилот short-001. Наблюдение по разным трекам. Сопоставлять одинаковые окна, учитывать показы и среднюю длительность.",
+        "nextTest": "Если ролики выйдут, сравнить долю «Продолжили смотреть», удержание на 2-й секунде и среднюю длительность на возрасте 24 ч, 72 ч и 7 дней.",
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    }
+  ]
+}

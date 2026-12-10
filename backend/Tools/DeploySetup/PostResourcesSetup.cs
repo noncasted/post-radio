@@ -1,5 +1,6 @@
 using Common.Extensions;
 using Meta.Chat;
+using Meta.Listeners;
 using Meta.Statistics;
 using Microsoft.Extensions.Configuration;
 using AuditLogTable = Console.AuditLogTable;
@@ -70,6 +71,7 @@ public static class PostResourcesSetup
             await AuditLogTable.Create(connection);
             await ChatTable.Create(connection);
             await PlaybackHistory.CreateTable(connection);
+            await ListenerTags.CreateTable(connection);
         }
 
         if (requiresCleanup)

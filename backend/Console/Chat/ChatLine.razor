@@ -3,9 +3,17 @@
 <li class="console-chat-message" data-chat-id="@Message.Id">
     <div class="console-chat-message-header">
         <strong class="@(Message.IsAdmin ? "console-chat-admin" : null)">@Message.Name</strong>
-        @if (!Message.IsAdmin)
+        @if (!Message.IsAdmin && Message.ClientId is { } clientId)
         {
-            <span class="console-chat-client-id">@(Message.ClientId is { } clientId ? $"ID {clientId}" : "ID неизвестен")</span>
+            <a class="console-chat-client-id" href="@GameConsoleConstants.Pages.ListenerDetail(clientId)">ID @clientId</a>
+            @if (Tag is not null)
+            {
+                <span class="console-chat-tag">@Tag</span>
+            }
+        }
+        else if (!Message.IsAdmin)
+        {
+            <span class="console-chat-client-id">ID неизвестен</span>
         }
         <time datetime="@Message.SentAt.ToString("O")" title="@Message.SentAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")">
             @Message.SentAt.ToString("HH:mm 'UTC'")
@@ -20,5 +28,6 @@
 
 @code {
     [Parameter, EditorRequired] public ChatMessage Message { get; set; } = null!;
+    [Parameter] public string? Tag { get; set; }
     [Parameter, EditorRequired] public EventCallback<long> Delete { get; set; }
 }

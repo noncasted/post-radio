@@ -1,19 +1,20 @@
 @using Internal
 @using Meta.Chat
+@using Meta.Listeners
 @using Microsoft.Extensions.Logging
 @inherits UiComponent
 @implements IDisposable
 
 @if (_latest is null)
 {
-    <section class="console-chat">
+    <section class="console-chat" id="radio-chat">
         <h2>Общий чат</h2>
         <p role="status">Загрузка чата…</p>
     </section>
     return;
 }
 
-<section class="console-chat">
+<section class="console-chat" id="radio-chat">
     <header>
         <h2>Общий чат</h2>
         @if (!_following)
@@ -30,7 +31,8 @@
             }
             @foreach (var entry in _messages)
             {
-                <ChatLine @key="entry.Id" Message="entry" Delete="DeleteMessage" />
+                <ChatLine @key="entry.Id" Message="entry" Tag="@(entry.ClientId is { } id ? _tags.GetValueOrDefault(id) : null)"
+                          Delete="DeleteMessage" />
             }
         </ol>
     </div>
@@ -50,6 +52,7 @@
     [Inject] private ChatFeed Feed { get; set; } = null!;
     [Inject] private ChatStorage Storage { get; set; } = null!;
     [Inject] private ChatService Chat { get; set; } = null!;
+    [Inject] private ListenerTags Tags { get; set; } = null!;
     [Inject] private IJSRuntime JS { get; set; } = null!;
     [Inject] private ILogger<ChatWidget> Logger { get; set; } = null!;
 
@@ -59,6 +62,7 @@
     private ElementReference _history;
     private ChatPage? _latest;
     private List<ChatMessage> _messages = [];
+    private IReadOnlyDictionary<string, string> _tags = new Dictionary<string, string>();
     private bool _hasOlder;
     private bool _following = true;
     private HashSet<long>? _removedWhileLoading;
@@ -67,12 +71,25 @@
     private string? _notice;
     private string _draft = "";
 
-    protected override Task OnSetup(IReadOnlyLifetime lifetime)
+    protected override async Task OnSetup(IReadOnlyLifetime lifetime)
     {
-        if (RendererInfo.IsInteractive)
-            Feed.View(lifetime, page => { _ = InvokeAsync(() => UpdateLatest(page)); });
+        if (!RendererInfo.IsInteractive)
+            return;
 
-        return Task.CompletedTask;
+        Feed.View(lifetime, page => { _ = InvokeAsync(() => UpdateLatest(page)); });
+
+        try
+        {
+            _tags = await Tags.ReadAll(lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.IsTerminated)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not load listener tags");
+            _notice = "Не удалось загрузить теги слушателей.";
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

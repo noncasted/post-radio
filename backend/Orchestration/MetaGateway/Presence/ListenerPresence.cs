@@ -1,10 +1,9 @@
-using System.Security.Cryptography;
-using System.Text;
 using Cluster.Deploy;
 using Cluster.Monitoring;
 using Common.Extensions;
 using Infrastructure;
 using Internal;
+using Meta.Listeners;
 
 namespace MetaGateway.Presence;
 
@@ -37,7 +36,7 @@ public class ListenerPresence : IListenerPresence, ICoordinatorSetupCompleted
     // listener must not blink out because of that.
     public static readonly TimeSpan ListenerTtl = TimeSpan.FromMinutes(3);
     public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(15);
-    public const int MaxClientIdLength = 128;
+    public const int MaxClientIdLength = ListenerIdentity.MaxClientIdLength;
 
     private readonly IServiceSlicedState<ConnectedUsersLiveData, List<ConnectedUserEntry>> _liveData;
     private readonly IDeployContext _deployContext;
@@ -105,18 +104,7 @@ public class ListenerPresence : IListenerPresence, ICoordinatorSetupCompleted
         }
     }
 
-    // The device fingerprint becomes a Guid: the first 16 bytes of its SHA-256. The tracker only ever needs to tell
-    // two devices apart, never to identify one.
-    public static Guid? ToListenerId(string? clientId)
-    {
-        var value = clientId?.Trim();
-
-        if (string.IsNullOrWhiteSpace(value) == true || value.Length > MaxClientIdLength)
-            return null;
-
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return new Guid(hash.AsSpan(0, 16));
-    }
+    public static Guid? ToListenerId(string? clientId) => ListenerIdentity.ToListenerId(clientId);
 
     private async Task SweepLoop(IReadOnlyLifetime lifetime)
     {

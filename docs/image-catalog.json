@@ -968,7 +968,10 @@
       "height": 853,
       "sha256": "2c6cf1280ca5624ca64dff374115b67e0b7499f36fb8aa5e59734b5a6117f3f4",
       "perceptualHash": "d2d70924e33f08cf",
-      "differenceHash": "c0c0e0ccccc428f1"
+      "differenceHash": "c0c0e0ccccc428f1",
+      "category": "Building",
+      "mood": -2,
+      "description": "Пятиэтажка в конце заснеженной улицы. Дом и редкие фонари проступают сквозь сине-фиолетовый туман."
     },
     {
       "selectionLabel": "T124",
@@ -980,7 +983,10 @@
       "height": 1067,
       "sha256": "d4b211728f75a3a21f395b20844cbd555395514fa1548256a5e8079bf29d3d63",
       "perceptualHash": "94d82824cddedeca",
-      "differenceHash": "b1b1e8c4e6eeced5"
+      "differenceHash": "b1b1e8c4e6eeced5",
+      "category": "Building",
+      "mood": 0,
+      "description": "Красно-белые панельные дома за кирпичной церковью. Между зданиями видны голые деревья и снег."
     },
     {
       "selectionLabel": "T127",
@@ -992,7 +998,10 @@
       "height": 1599,
       "sha256": "2ba9722939f97331b0409529a9b30c828cd3f252d1f6024b1ccb8e50f787c993",
       "perceptualHash": "c0fe85fa530174cb",
-      "differenceHash": "e02063f1b1afdad2"
+      "differenceHash": "e02063f1b1afdad2",
+      "category": "Cityscape",
+      "mood": -1,
+      "description": "Высотный вид на жилой район. Ряды светлых многоэтажек и дальние башни уходят в серую дымку."
     },
     {
       "selectionLabel": "A36",
@@ -1004,7 +1013,10 @@
       "height": 855,
       "sha256": "6533fbed25cd036ba2cdf431a2afb04a520fccbdc1502c8ef52f85baa11afecd",
       "perceptualHash": "b0e3095bfa361a4d",
-      "differenceHash": "8b8e8e8c9e9c96b7"
+      "differenceHash": "8b8e8e8c9e9c96b7",
+      "category": "AnimeGirl",
+      "mood": 1,
+      "description": "Темноволосая аниме-девушка сидит у большого окна пустого вагона. Низкое солнце золотит салон."
     },
     {
       "selectionLabel": "A37",
@@ -1064,7 +1076,10 @@
       "height": 1746,
       "sha256": "3e8d8a8f1ec58c111feb12cf39fe6018e6012955e734d8ca0b50401794c8f96a",
       "perceptualHash": "95b3a3d1c429ae66",
-      "differenceHash": "dade3d74f4f4daf4"
+      "differenceHash": "dade3d74f4f4daf4",
+      "category": "AnimeGirl",
+      "mood": -1,
+      "description": "Аниме-девушка с каштановым хвостом подпирает щёку у открытого окна. Снаружи видна многоэтажка."
     },
     {
       "selectionLabel": "A42",
@@ -1124,7 +1139,10 @@
       "height": 1745,
       "sha256": "5bf4cc53a703a50c18fcd5ed3c82f5b0f8c34d8928e12fac7c8c35940d95c364",
       "perceptualHash": "bea3a3834358f839",
-      "differenceHash": "c95e3530763030b0"
+      "differenceHash": "c95e3530763030b0",
+      "category": "AnimeGirl",
+      "mood": 1,
+      "description": "Светловолосая аниме-девушка сидит на корточках рядом с большим сугробом в заснеженном дворе."
     },
     {
       "selectionLabel": "A47",
@@ -1232,7 +1250,10 @@
       "height": 875,
       "sha256": "5ad47949302e7bbf7e34c283d860ec2b0874ec7a8f6082e3fbbe10e867b9026e",
       "perceptualHash": "94b6c8699a6bc965",
-      "differenceHash": "8c8c8c1c5c5693f0"
+      "differenceHash": "8c8c8c1c5c5693f0",
+      "category": "Meme",
+      "mood": 0,
+      "description": "Мужчина в фуражке и коричневой куртке сидит за кухонным столом. Позади полки и цветастые занавески."
     },
     {
       "selectionLabel": "M21",
@@ -1245,7 +1266,10 @@
       "resolutionException": "directSelection",
       "sha256": "c9aa37ed0a1a6a487fbeaaedc76c2850ef8f83483d207b7ed934521c4f42c009",
       "perceptualHash": "8eb9a328e99796c2",
-      "differenceHash": "7e276c22a5646cac"
+      "differenceHash": "7e276c22a5646cac",
+      "category": "Meme",
+      "mood": 1,
+      "description": "Кот в чёрной шапке с сигаретой на фоне заводской проходной. Мокрый асфальт отражает огни."
     },
     {
       "selectionLabel": "W01",
@@ -1473,7 +1497,10 @@
       "height": 720,
       "sha256": "9917da0c27689dcc98e7c2d285288bd45c3df203afc6060c7d567cadf0b501c6",
       "perceptualHash": "acf3338c73334c70",
-      "differenceHash": "169e8b9b37b7271d"
+      "differenceHash": "169e8b9b37b7271d",
+      "category": "Wojak",
+      "mood": -2,
+      "description": "Рисованный думер в чёрной шапке смотрит в сторону. За ним тёмный жилой массив и красные огни вдали."
     },
     {
       "selectionLabel": "W20",
@@ -1897,7 +1924,10 @@
       "perceptualHash": "d9c7b4198e23b4ac",
       "differenceHash": "909092f1909898bc",
       "sha256": "1651df21c2c3fc0c68709ae243d35882a9304085072432a03e14a1dc10a7da0e",
-      "publicImageUrl": "https://post-radio.ru/api/radio/media/images/24c5485a123f3cac61d726210c74c865.jpg?v=2"
+      "publicImageUrl": "https://post-radio.ru/api/radio/media/images/24c5485a123f3cac61d726210c74c865.jpg?v=2",
+      "category": "AltGirl",
+      "mood": -1,
+      "description": "Девушка в чёрной футболке с красным принтом стоит у синей металлической двери. За ней жёлтый смайлик-граффити."
     },
     {
       "fileName": "257cd2c3d82439e1fe73a43fcadf7c34.jpg",

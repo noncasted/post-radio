@@ -12,6 +12,12 @@ public static class GameConsoleConstants
         public const string Playlists = "/playlists";
         public const string Songs = "/songs";
         public const string Images = "/images";
+        public const string Listener = "/listeners";
+
+        public static string ListenerDetail(string clientId)
+        {
+            return $"{Listener}?clientId={Uri.EscapeDataString(clientId)}";
+        }
 
         public static string PlaylistDetail(Guid id)
         {

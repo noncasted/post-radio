@@ -10,6 +10,26 @@ public sealed class ChatStorage(IDbSource database)
     public const int RecentLimit = 100;
     public const int HistoryBatchSize = 50;
 
+    public async Task<ChatListenerActivity?> ReadListenerActivity(string clientId, CancellationToken cancellation)
+    {
+        const string sql = """
+            SELECT name, sent_at, (
+                SELECT sent_at FROM radio_chat
+                WHERE client_id = $1 AND NOT is_admin ORDER BY id LIMIT 1
+            )
+            FROM radio_chat
+            WHERE client_id = $1 AND NOT is_admin ORDER BY id DESC LIMIT 1
+            """;
+
+        await using var connection = await database.Value.OpenConnectionAsync(cancellation);
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = clientId });
+        await using var reader = await command.ExecuteReaderAsync(cancellation);
+        return await reader.ReadAsync(cancellation)
+            ? new ChatListenerActivity(reader.GetString(0), reader.GetDateTime(2), reader.GetDateTime(1))
+            : null;
+    }
+
     internal async Task<ChatSnapshot> ReadSnapshot(long? removalVersion, CancellationToken cancellation)
     {
         await using var connection = await database.Value.OpenConnectionAsync(cancellation);

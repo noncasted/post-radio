@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="../../docs/image-catalog.json" LogicalName="Meta.Images.image-catalog.json"/>
         <EmbeddedResource Include="Chat/tlds-alpha-by-domain.txt" LogicalName="Meta.Chat.tlds-alpha-by-domain.txt"/>
         <InternalsVisibleTo Include="Tests"/>
     </ItemGroup>

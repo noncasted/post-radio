@@ -27,7 +27,8 @@ tools/framework/.build/
 .gitmodules
 
 # Docs / tasks
-docs/
+docs/*
+!docs/image-catalog.json
 **/*.md
 
 # Editor state

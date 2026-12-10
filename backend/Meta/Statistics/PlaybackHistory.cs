@@ -15,7 +15,8 @@ public sealed class PlaybackHistory(IDbSource database)
                 playlist_id uuid NOT NULL,
                 playback tstzmultirange NOT NULL,
                 PRIMARY KEY (day, listener_id, playlist_id)
-            )
+            );
+            CREATE INDEX IF NOT EXISTS ix_radio_playback_day_listener ON radio_playback_day (listener_id);
             """;
 
         await using var command = new NpgsqlCommand(sql, connection);
@@ -60,10 +61,37 @@ public sealed class PlaybackHistory(IDbSource database)
             ORDER BY listener_id, lower(slice), upper(slice)
             """;
 
-        await using var connection = await database.Value.OpenConnectionAsync(cancellationToken);
-        await using var command = new NpgsqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql);
         command.Parameters.AddWithValue("from", from);
         command.Parameters.AddWithValue("through", through);
+
+        await foreach (var slice in Read(command, cancellationToken))
+            yield return slice;
+    }
+
+    internal async IAsyncEnumerable<PlaybackSlice> ReadListener(Guid listenerId,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT listener_id, playlist_id, lower(slice), upper(slice)
+            FROM radio_playback_day
+            CROSS JOIN LATERAL unnest(playback) AS intervals(slice)
+            WHERE listener_id = $1
+            ORDER BY lower(slice), upper(slice), playlist_id
+            """;
+
+        await using var command = new NpgsqlCommand(sql);
+        command.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = listenerId });
+
+        await foreach (var slice in Read(command, cancellationToken))
+            yield return slice;
+    }
+
+    private async IAsyncEnumerable<PlaybackSlice> Read(NpgsqlCommand command,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await using var connection = await database.Value.OpenConnectionAsync(cancellationToken);
+        command.Connection = connection;
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))

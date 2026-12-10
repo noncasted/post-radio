@@ -6,6 +6,7 @@ using Meta.Audio;
 using Meta.Chat;
 using Meta.Chat.Moderation;
 using Meta.Images;
+using Meta.Listeners;
 using Meta.Media;
 using Meta.Statistics;
 using Microsoft.AspNetCore.SignalR;
@@ -57,6 +58,7 @@ public class GameModule : IGameModule
             builder.Services.AddSingleton<IOnlineDaysStore, OnlineDaysStore>();
             builder.Services.AddSingleton<OnlineHistory>();
             builder.Services.AddSingleton<PlaybackStatistics>();
+            builder.Services.AddSingleton<ListenerTags>();
 
             // HTTP client for cross-gateway monitoring.
             builder.Services.AddHttpClient("meta", c => c.BaseAddress = new Uri("http://meta"));

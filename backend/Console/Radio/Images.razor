@@ -266,7 +266,7 @@
 @if (_selectedImage != null)
 {
     <div class="image-preview-overlay fixed inset-0 z-50 flex items-center justify-center p-6" @onclick="ClosePreview">
-        <div class="image-preview-panel" @onclick:stopPropagation>
+        <div class="image-preview-panel" role="dialog" aria-modal="true" aria-label="Image preview" @onclick:stopPropagation>
             <div class="image-preview-header">
                 <div class="flex min-w-0 items-center gap-3">
                     <div class="rounded-md bg-primary/10 p-2">
@@ -277,7 +277,7 @@
                         <div class="text-xs text-muted-foreground">@(GetResolutionLabel(_selectedImage) ?? "Full resolution preview")</div>
                     </div>
                 </div>
-                <div class="flex shrink-0 items-center gap-2">
+                <div class="image-preview-actions flex flex-wrap items-center gap-2">
                     <BbButton Size="ButtonSize.Small" Disabled="@IsBusy" @onclick="MoveSelected">
                         <LucideIcon Name="@MoveIcon" Size="14" class="mr-1" />
                         @MoveLabel
@@ -290,16 +290,22 @@
                         <LucideIcon Name="trash-2" Size="14" class="mr-1" />
                         Delete
                     </BbButton>
-                    <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="ClosePreview">
+                    <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" aria-label="Close preview" @onclick="ClosePreview">
                         <LucideIcon Name="x" Size="18" />
                     </BbButton>
                 </div>
             </div>
 
-            <div class="image-preview-body">
-                <img src="@GetImageUrl(_selectedImage)"
-                     alt="@_selectedImage.FileName"
-                     class="image-preview-image" />
+            <div class="image-preview-content">
+                <div class="image-preview-body">
+                    <img src="@GetImageUrl(_selectedImage)"
+                         alt="@_selectedImage.FileName"
+                         class="image-preview-image" />
+                </div>
+                <ImagePreviewMetadata @key="(_selectedImage.Key, _location)"
+                                      ImageKey="@_selectedImage.Key"
+                                      ImageUrl="@GetImageUrl(_selectedImage)"
+                                      Location="@_location" />
             </div>
         </div>
     </div>
@@ -405,14 +411,13 @@
 
     .image-preview-panel {
         display: inline-flex;
-        width: fit-content;
-        max-width: calc(100vw - 3rem);
-        max-height: calc(100vh - 3rem);
+        width: min(94rem, calc(100vw - 3rem));
+        height: calc(100dvh - 3rem);
         flex-direction: column;
         overflow: hidden;
-        border: 1px solid hsl(var(--border));
+        border: 1px solid var(--border);
         border-radius: 0.75rem;
-        background: hsl(var(--card));
+        background: var(--card);
         box-shadow: 0 30px 110px rgb(0 0 0 / 0.85);
         cursor: default;
     }
@@ -423,12 +428,20 @@
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        border-bottom: 1px solid hsl(var(--border));
+        border-bottom: 1px solid var(--border);
         padding: 0.75rem 1rem;
-        background: hsl(var(--card));
+        background: var(--card);
+    }
+
+    .image-preview-content {
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+        flex: 1 1 auto;
     }
 
     .image-preview-body {
+        min-width: 0;
         display: flex;
         min-height: 0;
         flex: 1 1 auto;
@@ -439,9 +452,61 @@
 
     .image-preview-image {
         display: block;
-        max-width: calc(100vw - 3rem);
-        max-height: calc(100vh - 8.5rem);
+        width: 100%;
+        height: 100%;
         object-fit: contain;
+    }
+
+    .image-preview-metadata {
+        box-sizing: border-box;
+        flex: 0 0 17rem;
+        overflow: auto;
+        border-inline-start: 1px solid var(--border);
+        background: var(--card);
+        padding: 1rem;
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    .image-preview-metadata dl {
+        display: grid;
+        gap: 0.15rem;
+        margin: 0;
+    }
+
+    .image-preview-metadata dt {
+        color: var(--muted-foreground);
+        font-size: 0.75rem;
+    }
+
+    .image-preview-metadata dd {
+        margin: 0 0 0.5rem;
+    }
+
+    .image-preview-metadata a {
+        text-decoration: underline;
+    }
+
+    @@media (max-width: 700px) {
+        .image-preview-metadata {
+            flex: 0 1 auto;
+            max-height: 36vh;
+            border-inline-start: 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .image-preview-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .image-preview-actions {
+            max-width: 100%;
+        }
+
+        .image-preview-content {
+            flex-direction: column;
+        }
     }
 
     @@media (max-width: 900px) {
@@ -464,6 +529,7 @@
 
 @code {
     [Inject] public required IImagesCollection Collection { get; init; }
+    [Inject] private ImageMetadataService ImageMetadata { get; init; } = null!;
     [Inject] public required IConsoleNavigation Navigation { get; init; }
     [Inject] public required IHttpClientFactory HttpClientFactory { get; init; }
     [Inject] public required IMediaStorage Storage { get; init; }
@@ -670,9 +736,10 @@
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync();
-            await Storage.SaveImage(fileName, stream);
+            var image = await Storage.SaveImage(fileName, stream);
             await Collection.Refresh();
             await ReloadCurrentImages();
+            await ImageMetadata.RegisterUpload(image, uri.AbsoluteUri);
 
             ToastService.Success($"Saved image from clipboard: {fileName}", "Done");
         }

@@ -14,6 +14,7 @@ on:
     paths:
       - 'backend/**'
       - 'frontend/**'
+      - 'docs/image-catalog.json'
       - 'tools/metadata/**'
       - 'tools/framework'
       - '.dockerignore'
@@ -30,7 +31,7 @@ concurrency:
 env:
   DEPLOY_BRANCH: deploy
   # The paths of this repository the images build from (tools/metadata/songs.json is copied into the images).
-  MIRROR_PATHS: backend frontend tools/metadata .dockerignore .editorconfig
+  MIRROR_PATHS: backend frontend docs/image-catalog.json tools/metadata .dockerignore .editorconfig
   # The paths of the framework the build references, under tools/framework/: the projects (backend, common, shared),
   # the props and global.json at its root (Directory.Build.props applies to every framework project,
   # backend/Directory.Packages.props imports its Directory.Packages.props) and the analyzer dll
@@ -55,6 +56,7 @@ jobs:
           sparse-checkout: |
             backend
             frontend
+            docs
             tools/metadata
 
       # The framework part at the commit main pins, as plain files: the deploy branch has no submodules, so Coolify

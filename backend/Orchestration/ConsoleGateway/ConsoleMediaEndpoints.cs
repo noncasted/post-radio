@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Meta.Media;
 using Meta.Audio;
+using Meta.Images;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -39,7 +40,10 @@ public static class ConsoleMediaEndpoints
         return builder;
     }
 
-    private static async Task<IResult> UploadImage([FromServices] IMediaStorage storage, HttpRequest request)
+    private static async Task<IResult> UploadImage(
+        [FromServices] IMediaStorage storage,
+        [FromServices] ImageMetadataService metadata,
+        HttpRequest request)
     {
         if (!request.HasFormContentType)
             return Results.BadRequest(new { error = "Expected multipart form data." });
@@ -65,7 +69,8 @@ public static class ConsoleMediaEndpoints
         {
             await using var stream = file.OpenReadStream();
             var image = await storage.SaveImage(file.FileName, stream);
-            return Results.Ok(new { image.Key, image.FileName, image.SizeBytes, image.LastModifiedUtc });
+            var details = await metadata.RegisterUpload(image);
+            return Results.Ok(new { details.Id, image.Key, image.FileName, image.SizeBytes, image.LastModifiedUtc });
         }
         catch (InvalidOperationException ex)
         {

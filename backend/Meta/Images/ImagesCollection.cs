@@ -2,6 +2,7 @@ using Common;
 using Common.Extensions;
 using Internal;
 using Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Meta.Media;
 
@@ -136,6 +137,8 @@ public static class ImagesServicesExtensions
 {
     public static IHostApplicationBuilder AddImagesServices(this IHostApplicationBuilder builder)
     {
+        builder.Services.AddSingleton<ImageCatalog>();
+        builder.Services.AddSingleton<ImageMetadataService>();
         builder.Add<ImagesCollection>()
                .As<IImagesCollection>()
                .As<ICoordinatorSetupCompleted>();
