@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using Meta.Media;
 using Meta.Audio;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
 
@@ -186,12 +187,12 @@ public static class ConsoleMediaEndpoints
         return GetImageResult(storage, key, archived, download: true);
     }
 
-    private static IResult DownloadAllImages([FromServices] IMediaStorage storage, bool archived = false)
+    private static IResult DownloadAllImages([FromServices] IMediaStorage storage, HttpContext context, bool archived = false)
     {
         var location = archived ? ImageLocation.Archive : ImageLocation.Active;
         var label = archived ? "images-archived" : "images";
         var fileName = $"{label}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
-        return Results.Stream(stream => storage.WriteImagesArchive(stream, location), "application/zip", fileName);
+        return DownloadImageZip(context, fileName, stream => storage.WriteImagesArchive(stream, location));
     }
 
     private static IResult DownloadSelectedImages([FromServices] IMediaStorage storage, HttpRequest request, bool archived = false)
@@ -206,7 +207,16 @@ public static class ConsoleMediaEndpoints
 
         var fileName = $"images-selected-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
         var location = archived ? ImageLocation.Archive : ImageLocation.Active;
-        return Results.Stream(stream => WriteSelectedImagesArchive(storage, keys, location, stream), "application/zip", fileName);
+        return DownloadImageZip(request.HttpContext, fileName, stream => WriteSelectedImagesArchive(storage, keys, location, stream));
+    }
+
+    private static IResult DownloadImageZip(HttpContext context, string fileName, Func<Stream, Task> write)
+    {
+        // ZipArchive finalizes entries and the directory with synchronous stream writes.
+        if (context.Features.Get<IHttpBodyControlFeature>() is { } bodyControl)
+            bodyControl.AllowSynchronousIO = true;
+
+        return Results.Stream(write, "application/zip", fileName);
     }
 
     private static IResult GetImageResult(IMediaStorage storage, string key, bool archived, bool download)
