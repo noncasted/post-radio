@@ -64,6 +64,10 @@ button:disabled { cursor: default; opacity: .46; }
 }
 
 .station-start {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -71,6 +75,7 @@ button:disabled { cursor: default; opacity: .46; }
     min-width: 9.5rem;
     min-height: 3.75rem;
     padding: .65rem 1.4rem;
+    transform: translate(-50%, -50%);
     border: 0;
     border-radius: 999px;
     background: #64e790;
@@ -278,6 +283,11 @@ button:disabled { cursor: default; opacity: .46; }
 .station-noscript { position: absolute; inset: auto var(--gutter) 0; color: var(--ink); }
 
 @media (max-width: 760px) {
+    .station-start {
+        position: static;
+        transform: none;
+    }
+
     .station-about {
         top: calc(env(safe-area-inset-top, 0px) + var(--gutter) + .55rem);
         right: calc(var(--gutter) + 6.5rem);
