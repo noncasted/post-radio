@@ -58,11 +58,22 @@ public static class RadioEndpoints
     }
 
     private static IReadOnlyList<PlaylistDto> ListPlaylists(
-        [FromServices] IPlaylistsCollection collection)
+        [FromServices] IPlaylistsCollection collection,
+        [FromServices] IFrontendConfig config)
     {
-        return collection
-               .Where(kv => !kv.Value.IsHiddenOnFrontend)
-               .Select(kv => new PlaylistDto { Id = kv.Key, Name = kv.Value.Name, Url = kv.Value.Url })
+        var visiblePlaylists = collection.Where(kv => !kv.Value.IsHiddenOnFrontend).ToArray();
+        var defaultPlaylistId = config.Value.DefaultPlaylistId ?? visiblePlaylists
+            .FirstOrDefault(kv => string.Equals(kv.Value.Name.Trim(), FrontendOptions.AutomaticPlaylistName,
+                StringComparison.OrdinalIgnoreCase)).Key;
+
+        return visiblePlaylists
+               .Select(kv => new PlaylistDto
+               {
+                   Id = kv.Key,
+                   Name = kv.Value.Name,
+                   Url = kv.Value.Url,
+                   IsDefault = kv.Key == defaultPlaylistId
+               })
                .ToList();
     }
 
@@ -356,6 +367,7 @@ public class PlaylistDto
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public required string Url { get; init; }
+    public bool IsDefault { get; init; }
 }
 
 public class SongDto

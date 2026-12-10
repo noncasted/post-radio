@@ -5,6 +5,7 @@ public class PlaylistDto
     public required Guid Id { get; init; }
     public required string Name { get; init; }
     public required string Url { get; init; }
+    public bool IsDefault { get; init; }
 }
 
 public class SongDto

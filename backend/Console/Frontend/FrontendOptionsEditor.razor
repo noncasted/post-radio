@@ -1,4 +1,5 @@
 @using global::Cluster.Configs
+@using Meta.Audio
 <div class="rounded-lg border bg-card p-4 flex flex-col gap-3">
     <div class="flex items-center gap-2">
         <div class="rounded-md bg-sky-500/15 p-1.5">
@@ -7,6 +8,25 @@
         <h2 class="text-sm font-semibold">Frontend</h2>
     </div>
     <div class="flex flex-col">
+        <label class="flex items-center gap-3 py-1.5 border-b border-border/60">
+            <LucideIcon Name="list-music" Size="12" class="text-muted-foreground shrink-0" />
+            <span class="text-sm flex-1">Default playlist</span>
+            <select class="h-8 rounded-md border bg-background px-2 text-sm"
+                    @bind:get="Value.DefaultPlaylistId" @bind:set="Value.SetDefaultPlaylist">
+                <option value="">Automatic (@FrontendOptions.AutomaticPlaylistName)</option>
+                <option value="@Guid.Empty">All</option>
+                @if (Value.DefaultPlaylistId is { } id && id != Guid.Empty &&
+                     (!Playlists.TryGetValue(id, out var playlist) || playlist.IsHiddenOnFrontend))
+                {
+                    <option value="@id" disabled>Unavailable (using All)</option>
+                }
+                @foreach (var (playlistId, state) in Playlists.Where(entry => !entry.Value.IsHiddenOnFrontend)
+                                                            .OrderBy(entry => entry.Value.Name))
+                {
+                    <option value="@playlistId">@state.Name</option>
+                }
+            </select>
+        </label>
         <div class="flex items-center gap-3 py-1.5 border-b border-border/60">
             <LucideIcon Name="volume-2" Size="12" class="text-muted-foreground shrink-0" />
             <span class="text-sm flex-1">Base Volume (0..1, relative from zero to max)</span>
@@ -36,4 +56,5 @@
 
 @code {
     [Parameter, EditorRequired] public Cluster.Configs.FrontendOptions Value { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyDictionary<Guid, PlaylistState> Playlists { get; set; } = null!;
 }

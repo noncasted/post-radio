@@ -178,9 +178,7 @@
         _fetchedPlaylists = fetched;
         _playlists = fetched.Prepend(AllPlaylist).ToList();
 
-        // "All" is the default: it spans every playlist, so a first-time listener gets
-        // the widest rotation instead of whichever playlist happens to be last.
-        var selected = AllPlaylist;
+        var selected = fetched.FirstOrDefault(playlist => playlist.IsDefault) ?? AllPlaylist;
         _selectedId = selected.Id;
 
         // Loading a playlist's songs is playback work: pointless on a crawl, and the

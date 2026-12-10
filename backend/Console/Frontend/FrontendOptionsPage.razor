@@ -2,6 +2,7 @@
 @using Cluster.Configs
 @using global::Common.Extensions
 @using global::Internal
+@using Meta.Audio
 @inherits UiComponent
 
 <PageTitle>Frontend Options</PageTitle>
@@ -31,11 +32,12 @@
         </div>
     </div>
 
-    <FrontendOptionsEditor Value="_frontend" />
+    <FrontendOptionsEditor Value="_frontend" Playlists="Playlists" />
 </div>
 
 @code {
     [Inject] public IFrontendConfig FrontendConfig { get; set; } = null!;
+    [Inject] public IPlaylistsCollection Playlists { get; set; } = null!;
     [Inject] public ToastService ToastService { get; set; } = null!;
 
     private Cluster.Configs.FrontendOptions _frontend = new();
@@ -44,6 +46,7 @@
     protected override Task OnSetup(IReadOnlyLifetime lifetime)
     {
         ResetDraft();
+        Playlists.Updated.Advise(lifetime, () => InvokeAsync(StateHasChanged).NoAwait());
 
         FrontendConfig.View(lifetime, value =>
         {
@@ -81,11 +84,16 @@
         }
     }
 
-    private static Cluster.Configs.FrontendOptions Copy(Cluster.Configs.FrontendOptions value) => new()
+    private static Cluster.Configs.FrontendOptions Copy(Cluster.Configs.FrontendOptions value)
     {
-        BaseVolume = value.BaseVolume,
-        MaxVolume = value.MaxVolume,
-        ImageSwitchIntervalMs = value.ImageSwitchIntervalMs,
-        ImageFadeMs = value.ImageFadeMs
-    };
+        var copy = new Cluster.Configs.FrontendOptions
+        {
+            BaseVolume = value.BaseVolume,
+            MaxVolume = value.MaxVolume,
+            ImageSwitchIntervalMs = value.ImageSwitchIntervalMs,
+            ImageFadeMs = value.ImageFadeMs
+        };
+        copy.SetDefaultPlaylist(value.DefaultPlaylistId);
+        return copy;
+    }
 }
