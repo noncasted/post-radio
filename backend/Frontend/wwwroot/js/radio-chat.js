@@ -14,7 +14,7 @@ window.radioChat = (function () {
         catch (error) { /* The preference still applies until the page closes. */ }
     }
 
-    function mount(root) {
+    function mount(root, notify) {
         if (!root || root === activeRoot)
             return;
 
@@ -39,6 +39,7 @@ window.radioChat = (function () {
         var save = nameForm.querySelector('button[type="submit"]');
         var name = readPreference(nameKey);
         var stream;
+        var reconnectTimer;
         var post;
         var connectionStatus = "Подключение к чату…";
         var sendError = "";
@@ -249,14 +250,21 @@ window.radioChat = (function () {
         document.addEventListener("keydown", onKeyDown);
         document.addEventListener("click", onOutsideClick);
 
-        if (window.EventSource) {
+        function connect() {
             stream = new EventSource("/api/radio/chat/stream");
             stream.addEventListener("snapshot", receive);
             stream.addEventListener("messages", receive);
             stream.onerror = function () {
-                connectionStatus = "Переподключение к чату…";
+                stream.close();
+                connectionStatus = "";
                 renderStatus();
+                notify("Связь с чатом прервалась. Повторим через 5 секунд.");
+                reconnectTimer = window.setTimeout(connect, 5000);
             };
+        }
+
+        if (window.EventSource) {
+            connect();
         } else {
             connectionStatus = "Чат недоступен в этом браузере.";
             renderStatus();
@@ -266,6 +274,7 @@ window.radioChat = (function () {
             document.removeEventListener("keydown", onKeyDown);
             document.removeEventListener("click", onOutsideClick);
             history.dispose();
+            window.clearTimeout(reconnectTimer);
             if (stream)
                 stream.close();
             if (post)

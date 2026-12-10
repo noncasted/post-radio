@@ -1,11 +1,13 @@
-@implements IAsyncDisposable
-
-<aside class="radio-chat" aria-label="Общий чат" @ref="_root">
+<aside class="radio-chat" aria-label="Чат">
     <section class="radio-chat-panel" data-chat-panel id="radio-chat-panel">
+        <header class="radio-chat-header">
+            <h2>Чат</h2>
+            <a href="https://t.me/posttradio">Telegram <span aria-hidden="true">↗</span></a>
+        </header>
         <div class="radio-chat-log" data-chat-log role="log" aria-label="Сообщения" tabindex="0"></div>
         <form class="radio-chat-form" data-chat-form>
             <input data-chat-message maxlength="500" required autocomplete="off" enterkeyhint="send"
-                   aria-label="Сообщение" placeholder="Написать сообщение" />
+                   aria-label="Сообщение" placeholder="Сообщение в эфир" />
             <button type="submit" class="radio-chat-icon" aria-label="Отправить" title="Отправить">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z M22 2 11 13"/></svg>
             </button>
@@ -14,17 +16,17 @@
     </section>
 
     <div class="radio-chat-toolbar">
+        <button type="button" class="radio-chat-icon" data-chat-edit aria-haspopup="dialog"
+                aria-label="Изменить имя" title="Изменить имя">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10" cy="7" r="4"/><path d="M3 21v-2a5 5 0 0 1 5-5h4 M19 13v8 M15 17h8"/>
+            </svg>
+        </button>
         <button type="button" class="radio-chat-icon" data-chat-toggle aria-expanded="true"
                 aria-controls="radio-chat-panel" aria-label="Скрыть чат" title="Скрыть чат">
             <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9A8.5 8.5 0 0 1 21 11.5Z"/>
                 <path data-chat-toggle-mark d="M9 12h7"/>
-            </svg>
-        </button>
-        <button type="button" class="radio-chat-icon" data-chat-edit aria-haspopup="dialog"
-                aria-label="Задать имя" title="Задать имя">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="10" cy="7" r="4"/><path d="M3 21v-2a5 5 0 0 1 5-5h4 M19 13v8 M15 17h8"/>
             </svg>
         </button>
     </div>
@@ -42,37 +44,3 @@
         </form>
     </div>
 </aside>
-
-@code {
-    [Inject] private IJSRuntime JS { get; set; } = null!;
-
-    private ElementReference _root;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender)
-            return;
-
-        try
-        {
-            await JS.InvokeVoidAsync("radioChat.mount", _root);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("radioChat.unmount", _root);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (InvalidOperationException) when (!RendererInfo.IsInteractive)
-        {
-        }
-    }
-}

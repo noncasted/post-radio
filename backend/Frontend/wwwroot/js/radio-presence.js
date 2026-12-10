@@ -1,8 +1,7 @@
 // ES5 only. Presence heartbeat: the single source of the online counter.
 //
-// A beat is sent only while audio is really playing, so a page view, a crawler or an
-// abandoned tab never counts as a listener. The client id is a coarse device fingerprint
-// rather than a per-circuit id, so two tabs of the same browser collapse into one listener.
+// The first Play click sends a presence beat. Further beats require active audio.
+// The client id stays stable across tabs of the same browser.
 window.radioPresence = window.radioPresence || {};
 
 (function (presence, core) {
@@ -168,7 +167,7 @@ window.radioPresence = window.radioPresence || {};
             report(false, true);
     }
 
-    // Started once per page, with a predicate telling whether audio is currently playing.
+    // Started from the first Play click. The first beat carries no playback duration.
     presence.start = function (listeningPredicate) {
         isListening = listeningPredicate;
 
@@ -176,8 +175,9 @@ window.radioPresence = window.radioPresence || {};
             return;
 
         window.addEventListener("pagehide", onPageHide);
+        lastBeatAt = core.now();
+        report(true, false);
         timer = window.setInterval(tick, 5000);
-        tick();
     };
 
     presence.stop = function () {

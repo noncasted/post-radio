@@ -12,13 +12,6 @@
 
     <Import Project="..\Orchestration\Roles.props"/>
 
-    <ItemGroup>
-        <!-- Same reason as ConsoleGateway: the SDK image does not auto-restore the package
-             that carries _framework/blazor.web.js, and without it publish output has no
-             Blazor bootstrap script. -->
-        <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets"/>
-    </ItemGroup>
-
     <!-- The telemetry defaults and the health paths of the framework hosts (AddTelemetryDefaults, TelemetryInstrumentation). -->
     <ItemGroup>
         <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>

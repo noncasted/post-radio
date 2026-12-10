@@ -50,20 +50,4 @@ window.radioCore = window.radioCore || {};
             window.console.warn("[radio] " + message, payload);
     };
 
-    // Fire-and-forget interop: a dead circuit must never break local playback.
-    core.invoke = function (dotnet, name) {
-        var args = Array.prototype.slice.call(arguments, 2);
-
-        if (!dotnet)
-            return;
-
-        try {
-            var promise = dotnet.invokeMethodAsync.apply(dotnet, [name].concat(args));
-
-            if (promise && promise.catch)
-                promise.catch(function (e) { core.log("interop failed: " + name, e); });
-        } catch (e) {
-            core.log("interop threw: " + name, e);
-        }
-    };
 })(window.radioCore);

@@ -1,5 +1,5 @@
 // ES5 only. Owns playback state end to end: queue, watchdog, resume probe and
-// per-track diagnostics. Talks to .NET twice per track, never per audio event.
+// per-track diagnostics.
 window.radioPlayer = window.radioPlayer || {};
 
 (function (player, core, presence, screenWakeLock) {
@@ -21,7 +21,7 @@ window.radioPlayer = window.radioPlayer || {};
     var TRACKED_EVENTS = ["loadedmetadata", "loadeddata", "durationchange", "play", "pause", "seeking", "seeked", "abort", "emptied"];
 
     var state = {
-        dotnet: null,
+        callbacks: null,
         config: DEFAULTS,
         audio: null,
         preload: null,
@@ -33,6 +33,7 @@ window.radioPlayer = window.radioPlayer || {};
         paused: false,
         advancing: false,
         watchdogTimer: null,
+        reconnectTimer: null,
         lastStarvedAt: 0,
         hiddenSince: null,
         preloadedUrl: null
@@ -330,21 +331,28 @@ window.radioPlayer = window.radioPlayer || {};
             return;
 
         state.lastStarvedAt = now;
-        core.invoke(state.dotnet, "OnQueueStarved", reason);
+        state.callbacks.onQueueStarved(reason);
+    }
+
+    function cancelReconnect() {
+        window.clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
     }
 
     function playNext() {
-        if (!state.started || state.advancing || state.paused)
+        if (!state.started || state.advancing || state.paused || state.reconnectTimer !== null)
             return;
 
         if (state.queue.length === 0) {
             state.current = null;
+            stopAudio();
             requestQueue("queue-empty");
             return;
         }
 
         var track = state.queue.shift();
         state.current = track;
+        state.callbacks.onTrackSelected(track);
         state.diag = newDiagnostics();
         clearPreload();
 
@@ -378,36 +386,41 @@ window.radioPlayer = window.radioPlayer || {};
             return;
         }
 
-        if (!promise || !promise.then) {
-            core.invoke(state.dotnet, "OnTrackStarted", track.token, track.songId);
-            return;
+        observePlay(track, promise);
+    }
+
+    function observePlay(track, promise) {
+        function onStarted() {
+            if (state.current === track)
+                state.callbacks.onTrackStarted(track);
         }
 
-        promise.then(
-            function () {
-                if (state.current === track)
-                    core.invoke(state.dotnet, "OnTrackStarted", track.token, track.songId);
-            },
-            function (e) { onPlayRejected(track, e); });
+        if (promise && promise.then)
+            promise.then(onStarted, function (error) { onPlayRejected(track, error); });
+        else
+            onStarted();
     }
 
     function onPlayRejected(track, error) {
         var name = (error && error.name) ? error.name : "unknown";
+
+        if (state.current !== track || name === "AbortError")
+            return;
+
+        if (name === "NotAllowedError") {
+            state.paused = true;
+            state.callbacks.onPlayBlocked();
+            return;
+        }
 
         if (state.diag) {
             state.diag.playErrorName = name;
             state.diag.playErrorMessage = (error && error.message) ? error.message : "";
         }
 
-        if (name === "AbortError") {
-            core.log("play aborted", error);
-            return;
-        }
-
         core.warn("play failed", error);
 
-        if (state.current === track)
-            finish("play-failed:" + name);
+        finish("play-failed:" + name);
     }
 
     function finish(reason) {
@@ -425,8 +438,16 @@ window.radioPlayer = window.radioPlayer || {};
         state.current = null;
         state.diag = null;
 
-        core.invoke(state.dotnet, "OnTrackFinished", track.token, track.songId, reason, diagnostics);
+        var reconnecting = ["media-error:2", "startup-timeout", "buffering-timeout", "progress-timeout"].indexOf(reason) >= 0;
+        if (reconnecting) {
+            stopAudio();
+            state.reconnectTimer = window.setTimeout(function () {
+                state.reconnectTimer = null;
+                playNext();
+            }, 5000);
+        }
 
+        state.callbacks.onTrackFinished(track, reason, diagnostics, reconnecting);
         state.advancing = false;
         playNext();
     }
@@ -614,10 +635,10 @@ window.radioPlayer = window.radioPlayer || {};
         });
     }
 
-    player.init = function (dotnetRef, options) {
+    player.init = function (callbacks, options) {
         var key;
 
-        state.dotnet = dotnetRef;
+        state.callbacks = callbacks;
         state.config = {};
 
         for (key in DEFAULTS) {
@@ -641,7 +662,6 @@ window.radioPlayer = window.radioPlayer || {};
             window.clearInterval(state.watchdogTimer);
 
         state.watchdogTimer = window.setInterval(tick, state.config.watchdogIntervalMs);
-        presence.start(player.isListening);
     };
 
     // The online counter asks this: a listener is a browser with a track actually running.
@@ -671,19 +691,16 @@ window.radioPlayer = window.radioPlayer || {};
     };
 
     player.start = function () {
-        if (state.started) {
-            if (!state.paused && state.audio && state.audio.paused && state.current)
-                state.audio.play();
-
-            return;
-        }
-
+        presence.start(player.isListening);
         state.started = true;
         state.paused = false;
         playNext();
     };
 
     player.skip = function () {
+        cancelReconnect();
+        state.paused = false;
+
         if (!state.current) {
             playNext();
             return;
@@ -692,7 +709,21 @@ window.radioPlayer = window.radioPlayer || {};
         finish("skip-requested");
     };
 
+    player.previous = function (track) {
+        cancelReconnect();
+        if (state.current && state.current !== track)
+            state.queue.unshift(state.current);
+
+        state.queue.unshift(track);
+        state.paused = false;
+        if (state.current)
+            finish("previous-requested");
+        else
+            playNext();
+    };
+
     player.reset = function (reason) {
+        cancelReconnect();
         state.queue = [];
         clearPreload();
 
@@ -732,10 +763,7 @@ window.radioPlayer = window.radioPlayer || {};
         markProgress(false);
 
         if (state.audio) {
-            var promise = state.audio.play();
-
-            if (promise && promise.catch)
-                promise.catch(function (e) { core.log("resume after pause rejected", e); });
+            observePlay(state.current, state.audio.play());
         }
     };
 
@@ -745,6 +773,7 @@ window.radioPlayer = window.radioPlayer || {};
     };
 
     player.dispose = function () {
+        cancelReconnect();
         presence.stop();
 
         if (state.watchdogTimer !== null) {
@@ -755,7 +784,7 @@ window.radioPlayer = window.radioPlayer || {};
         detach();
         stopAudio();
         clearPreload();
-        state.dotnet = null;
+        state.callbacks = null;
         state.queue = [];
         state.current = null;
         state.diag = null;

@@ -1,41 +1,58 @@
 @page "/"
-@using Frontend.Services
-@inject IRadioApi Api
-@implements IDisposable
 
-@*
-    No PageTitle here: App.razor already sets the crawler-facing <title>, and anything
-    rendered through HeadOutlet lands after it and wins, so a second title would quietly
-    undo it. Reintroduce this only with the full title text.
-*@
+<div class="station">
+    <div class="station-visual" aria-hidden="true">
+        <img class="station-cover" src="@Assets["images/station-cover.webp"]" alt="" fetchpriority="high" />
+        <img class="station-slide" id="image-a-main" alt="" />
+        <img class="station-slide" id="image-b-main" alt="" />
+    </div>
 
-<TelegramLink />
-<ImagesView State="@_state" />
-<AudioPlayer State="@_state" />
-<div class="radio-left">
-    <SongDataView State="@_state" />
-    <Frontend.Components.Chat.RadioChat />
+    <h1 class="sr-only">Post Radio</h1>
+    <div class="station-notice" id="radio-notice" role="status" aria-atomic="true"></div>
+
+    <main class="station-main">
+        <Frontend.Components.Chat.RadioChat />
+    </main>
+
+    <footer class="station-player" aria-label="Плеер">
+        <div class="track">
+            <button class="station-start" id="start-radio" type="button" aria-label="Начать слушать радио">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
+                <span>Play</span>
+            </button>
+            <div class="track-info" id="track-info" aria-live="polite" hidden>
+                <strong class="track-name" id="track-name"></strong>
+                <span class="track-artist" id="track-artist"></span>
+            </div>
+        </div>
+        <div class="transport" id="transport" hidden>
+            <div class="transport-buttons">
+                <button id="previous" type="button" aria-label="Предыдущий трек" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zM19 5l-11 7 11 7z"/></svg>
+                </button>
+                <button class="transport-play" id="play" type="button" aria-label="Воспроизвести">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape" d="M8 5v14l12-7z"/></svg>
+                </button>
+                <button id="next" type="button" aria-label="Следующий трек" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5l11 7-11 7z"/></svg>
+                </button>
+            </div>
+            <label class="transport-volume">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"/></svg>
+                <span class="sr-only">Громкость</span>
+                <input id="volume" type="range" min="0" max="100" value="50" />
+            </label>
+        </div>
+        <div class="station-playlists" id="playlists" role="group" aria-label="Плейлисты">
+            <button type="button" value="" aria-pressed="true">Все</button>
+        </div>
+        <label class="station-playlist-picker">
+            <span>Плейлист</span>
+            <select id="playlist-picker"><option value="">Все</option></select>
+        </label>
+        <audio id="audio" preload="auto"></audio>
+        <audio id="audio-preload" preload="none" muted></audio>
+    </footer>
 </div>
-<ControlsView State="@_state" />
-<SkipNotifications State="@_state" />
-<StartWait State="@_state" />
 
-@code {
-    private SessionState _state = null!;
-
-    protected override async Task OnInitializedAsync()
-    {
-        _state = new SessionState(Api);
-
-        // OnInitializedAsync runs twice under prerendering. Options only feed the volume
-        // slider and the JS player config, and neither is observable in the prerendered
-        // frame, so fetching them there would just double the load on meta for nothing.
-        // SessionState ships usable defaults until the interactive pass arrives.
-        if (!RendererInfo.IsInteractive)
-            return;
-
-        await _state.LoadOptions();
-    }
-
-    public void Dispose() => _state.Dispose();
-}
+<noscript><p class="station-noscript">Включите JavaScript, чтобы слушать радио и пользоваться чатом.</p></noscript>

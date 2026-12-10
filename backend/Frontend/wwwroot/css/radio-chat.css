@@ -1,146 +1,189 @@
-:root {
-    --radio-chat-width: clamp(17rem, 28vw, 34rem);
-}
-
-.radio-left {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    pointer-events: none;
-}
-
 .radio-chat {
-    grid-row: 1;
-    --chat-surface: rgba(24, 24, 24, .93);
-    --chat-border: rgba(255, 255, 255, .18);
-    --chat-control: #282828;
-    --chat-hover: #3a3a3a;
-    --chat-muted: #bdbdbd;
-    color: #e6e6e6;
-    font-size: 1.25rem;
-}
-
-.radio-chat [hidden] { display: none; }
-
-.radio-chat-panel,
-.radio-chat-toolbar {
-    z-index: 35;
-    pointer-events: auto;
+    display: flex;
+    align-items: end;
+    gap: .4rem;
+    max-width: 100%;
+    min-height: 0;
+    color: var(--ink);
+    text-shadow: 0 1px 5px #000;
 }
 
 .radio-chat-panel {
-    position: relative;
-    box-sizing: border-box;
-    height: 100%;
-    width: var(--radio-chat-width);
     display: flex;
     flex-direction: column;
-    padding: .6rem .65rem .65rem;
-    gap: .55rem;
-    cursor: text;
+    align-self: stretch;
+    width: var(--chat-width);
+    min-width: 0;
+    min-height: 0;
+    gap: .45rem;
+    padding: .55rem;
+    border: 1px solid var(--edge);
+    border-radius: 1.05rem;
+    background: rgb(20 21 20 / .34);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
 }
 
-body:not(.controls-hidden) .radio-chat-panel,
-.radio-chat-panel.is-composing { background: var(--chat-surface); }
+.radio-chat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .15rem .35rem 0;
+}
 
-.radio-chat h2 { margin: 0; font-size: 1.125rem; font-weight: 650; }
+.radio-chat-header a {
+    padding-block: .35rem;
+    color: var(--muted);
+    font-size: .8rem;
+    text-decoration: none;
+}
+.radio-chat-header a:hover { text-decoration: underline; }
+
+.radio-chat h2 { margin: 0; font-size: .9rem; font-weight: 650; }
+.radio-chat-toolbar { display: flex; flex-direction: column; gap: .3rem; }
 
 .radio-chat-log {
     flex: 1;
     min-height: 0;
+    align-content: safe end;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-color: #777 transparent;
     scrollbar-width: thin;
-    padding-right: .25rem;
-    opacity: .75;
-    text-shadow: 0 1px 3px #000, 0 0 7px #000;
+    padding: .15rem .35rem;
 }
 
-body:not(.controls-hidden) .radio-chat-log,
-.radio-chat-panel.is-composing .radio-chat-log { opacity: 1; text-shadow: none; }
-
-.radio-chat-line { margin: 0 0 .45rem; overflow-wrap: anywhere; line-height: 1.4; }
-.radio-chat-line strong { color: #f2f2f2; }
-.radio-chat-line .radio-chat-admin { color: #86efac; }
-.radio-chat-form { display: none; gap: .45rem; }
-body:not(.controls-hidden) .radio-chat-form,
-.radio-chat-panel.is-composing .radio-chat-form { display: flex; }
-.radio-chat-form input { flex: 1; min-width: 0; }
-.radio-chat input, .radio-chat button {
-    box-sizing: border-box;
-    color: inherit;
-    border: 1px solid var(--chat-border);
-    border-radius: .45rem;
-    background: var(--chat-control);
-    font: inherit;
+.radio-chat-log:empty { padding: 0; }
+.radio-chat-line {
+    margin: .2rem 0 .45rem;
+    font-size: .86rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
 }
-.radio-chat input { padding: .48rem .6rem; }
-.radio-chat input::placeholder { color: var(--chat-muted); }
-.radio-chat button { cursor: pointer; }
-.radio-chat button:hover { background: var(--chat-hover); }
-.radio-chat button:disabled { opacity: .6; cursor: default; }
-.radio-chat :focus-visible { outline: 2px solid #ccc; outline-offset: 2px; }
 
-.radio-chat-toolbar {
-    position: fixed;
-    left: 0;
-    bottom: 0;
+.radio-chat-line strong { margin-right: .4em; color: #efdfc3; }
+.radio-chat-line .radio-chat-admin { color: #cdf6cc; }
+.radio-chat-form {
     display: flex;
-    gap: .45rem;
-    padding: .5rem;
-    transition: opacity .4s ease, visibility .4s;
+    align-items: center;
+    gap: .2rem;
+    padding-left: .5rem;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
 }
-body.controls-hidden .radio-chat-toolbar {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+
+.radio-chat input, .radio-chat button {
+    border: 0;
+    color: var(--ink);
+    background: transparent;
 }
+
+.radio-chat input { padding: .5rem; font-size: 1rem; }
+.radio-chat input::placeholder { color: var(--muted); }
+.radio-chat-form input { flex: 1; min-width: 0; }
+.radio-chat button:hover:not(:disabled) { background: rgb(255 255 255 / .15); }
 .radio-chat .radio-chat-icon {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
     display: grid;
     place-items: center;
     padding: 0;
-    background: var(--chat-surface);
+    border-radius: 50%;
 }
-.radio-chat .radio-chat-icon:hover { background: var(--chat-hover); }
+
+.radio-chat-toolbar .radio-chat-icon {
+    border: 1px solid var(--edge);
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
 .radio-chat-icon svg {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1.12rem;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linejoin: round;
     stroke-linecap: round;
+    filter: drop-shadow(0 1px 2px #000);
 }
-.radio-chat p[role="status"] { margin: 0; color: var(--chat-muted); font-size: .875rem; }
+
+.radio-chat p[role="status"] { margin: 0 .5rem; color: var(--muted); font-size: .8rem; }
 .radio-chat p[role="status"]:empty { display: none; }
 
 .radio-chat-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 120;
-    pointer-events: auto;
+    z-index: 3;
     display: grid;
     place-items: center;
-    background: rgba(0, 0, 0, .62);
+    background: rgb(0 0 0 / .55);
 }
+
 .radio-chat-name {
     display: grid;
-    width: min(21rem, calc(100vw - 4rem));
+    width: min(22rem, calc(100vw - 2rem));
     gap: .65rem;
-    padding: 1rem;
-    border: 1px solid var(--chat-border);
-    border-radius: .75rem;
-    background: #1d1d1d;
+    padding: 1.1rem;
+    border: 1px solid var(--edge);
+    border-radius: .9rem;
+    background: var(--page);
+    text-shadow: none;
 }
-.radio-chat-name-actions { display: flex; justify-content: flex-end; gap: .45rem; }
-.radio-chat-name-actions button { padding: .45rem .7rem; }
-.radio-chat-name-actions button[type="submit"] { background: #454545; }
-.radio-chat-name-actions button[type="submit"]:hover { background: #545454; }
 
-@media (max-width: 700px) {
-    :root { --radio-chat-width: min(62vw, 23rem); }
+.radio-chat-name input, .radio-chat-name-actions button {
+    border: 1px solid var(--edge);
+    border-radius: .5rem;
+}
+
+.radio-chat-name-actions { display: flex; justify-content: flex-end; gap: .45rem; }
+.radio-chat-name-actions button { min-height: 2.75rem; padding: .45rem .7rem; }
+
+.station.is-idle .radio-chat-panel {
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.station.is-idle .radio-chat-header,
+.station.is-idle .radio-chat-form,
+.station.is-idle .radio-chat-toolbar,
+.station.is-idle [data-chat-status] { visibility: hidden; }
+
+.station.is-idle .radio-chat-log { scrollbar-width: none; }
+
+@media (max-width: 760px) {
+    .radio-chat {
+        position: relative;
+        display: block;
+        width: 100%;
+    }
+
+    .radio-chat-panel {
+        width: 100%;
+        height: 100%;
+    }
+
+    .radio-chat-header {
+        min-height: 2.75rem;
+        padding: 0 6.35rem 0 .35rem;
+    }
+
+    .radio-chat-toolbar {
+        position: absolute;
+        top: .55rem;
+        right: .55rem;
+        flex-direction: row;
+    }
+
+    .radio-chat-panel[hidden] + .radio-chat-toolbar {
+        top: auto;
+        right: 0;
+        bottom: 0;
+    }
 }

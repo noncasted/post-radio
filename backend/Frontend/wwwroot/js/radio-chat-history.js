@@ -92,7 +92,7 @@ window.radioChatHistory = function (log) {
         if (item.isAdmin)
             author.className = "radio-chat-admin";
         line.appendChild(author);
-        line.appendChild(document.createTextNode(": " + item.text));
+        line.appendChild(document.createTextNode(item.text));
         return line;
     }
 

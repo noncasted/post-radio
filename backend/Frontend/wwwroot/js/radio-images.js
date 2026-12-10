@@ -1,12 +1,11 @@
-// ES5 only. Owns the background slideshow: .NET hands over a batch of URLs and
-// an interval, JS does the cycling, preloading and cross-fading on its own.
+// ES5 slideshow with image preloading and cross-fades.
 window.radioImages = window.radioImages || {};
 
-(function (images, core) {
+(function (images) {
     var REFILL_THRESHOLD = 3;
 
     var state = {
-        dotnet: null,
+        requestMore: null,
         urls: [],
         index: 0,
         intervalMs: 8000,
@@ -21,8 +20,6 @@ window.radioImages = window.radioImages || {};
         var slot = function (name) {
             return {
                 main: document.getElementById("image-" + name + "-main"),
-                left: document.getElementById("image-" + name + "-left"),
-                right: document.getElementById("image-" + name + "-right"),
                 hideTimer: null
             };
         };
@@ -32,59 +29,25 @@ window.radioImages = window.radioImages || {};
         return (found.a.main && found.b.main) ? found : null;
     }
 
-    function applyFade() {
-        if (!state.slots)
-            return;
-
-        var seconds = (state.fadeMs / 1000) + "s";
-        var apply = function (slot) {
-            var parts = [slot.main, slot.left, slot.right];
-
-            for (var i = 0; i < parts.length; i++) {
-                if (parts[i])
-                    parts[i].style.transition = "opacity " + seconds + " ease-in-out";
-            }
-        };
-
-        apply(state.slots.a);
-        apply(state.slots.b);
-    }
-
-    // A faded-out slot must stop being a hit-test target: otherwise the invisible
-    // image on top steals the right-click and "copy image" grabs the wrong picture.
     function setSlot(slot, url, visible) {
-        var parts = [slot.main, slot.left, slot.right];
+        window.clearTimeout(slot.hideTimer);
+        slot.hideTimer = null;
 
-        if (slot.hideTimer !== null && slot.hideTimer !== undefined) {
-            window.clearTimeout(slot.hideTimer);
-            slot.hideTimer = null;
-        }
+        var image = slot.main;
+        if (url !== null)
+            image.src = url;
 
-        for (var i = 0; i < parts.length; i++) {
-            if (!parts[i])
-                continue;
+        image.style.opacity = visible ? "1" : "0";
+        image.style.pointerEvents = visible ? "auto" : "none";
 
-            if (url !== null)
-                parts[i].src = url;
-
-            parts[i].style.opacity = visible ? "1" : "0";
-            parts[i].style.pointerEvents = visible ? "auto" : "none";
-
-            if (visible)
-                parts[i].style.visibility = "visible";
-        }
-
-        if (visible)
+        if (visible) {
+            image.style.visibility = "visible";
             return;
+        }
 
-        // Once the fade is over the slot is fully out of the layout's hit testing.
         slot.hideTimer = window.setTimeout(function () {
             slot.hideTimer = null;
-
-            for (var j = 0; j < parts.length; j++) {
-                if (parts[j])
-                    parts[j].style.visibility = "hidden";
-            }
+            image.style.visibility = "hidden";
         }, state.fadeMs + 50);
     }
 
@@ -121,7 +84,7 @@ window.radioImages = window.radioImages || {};
 
         if (state.urls.length - state.index <= REFILL_THRESHOLD && !state.pendingRefill) {
             state.pendingRefill = true;
-            core.invoke(state.dotnet, "OnImagesNeeded", state.urls.length);
+            state.requestMore();
         }
 
         return url;
@@ -156,8 +119,8 @@ window.radioImages = window.radioImages || {};
         state.timer = window.setInterval(step, state.intervalMs);
     }
 
-    images.start = function (dotnetRef, urls, options) {
-        state.dotnet = dotnetRef;
+    images.start = function (requestMore, urls, options) {
+        state.requestMore = requestMore;
         state.slots = findSlots();
 
         if (options) {
@@ -171,29 +134,16 @@ window.radioImages = window.radioImages || {};
         state.urls = urls || [];
         state.index = 0;
         state.pendingRefill = false;
-        applyFade();
-
-        // The prerendered document paints the first picture into slot A before the circuit
-        // is even up. Hiding it only to fade the same file back in would blank the
-        // background for a whole fade, so adopt the slot instead of restarting from empty.
-        var primed = state.slots && state.slots.a.main ? state.slots.a.main.getAttribute("src") : null;
-        var adopt = primed && state.urls.length > 0 && state.urls[0] === primed;
-
+        state.active = "b";
         if (state.slots) {
-            if (!adopt)
-                setSlot(state.slots.a, null, false);
-
+            var transition = "opacity " + state.fadeMs + "ms ease-in-out";
+            state.slots.a.main.style.transition = transition;
+            state.slots.b.main.style.transition = transition;
+            setSlot(state.slots.a, null, false);
             setSlot(state.slots.b, null, false);
         }
 
-        if (adopt) {
-            setSlot(state.slots.a, primed, true);
-            state.index = 1;
-            state.active = "a";
-        } else {
-            step();
-        }
-
+        step();
         restartTimer();
     };
 
@@ -236,9 +186,9 @@ window.radioImages = window.radioImages || {};
             }
         }
 
-        state.dotnet = null;
+        state.requestMore = null;
         state.urls = [];
         state.index = 0;
         state.slots = null;
     };
-})(window.radioImages, window.radioCore);
+})(window.radioImages);

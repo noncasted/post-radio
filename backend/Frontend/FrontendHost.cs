@@ -31,14 +31,7 @@ public static class FrontendHost
 
         builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
 
-        // Under InteractiveServer the api client runs on the server, so it talks to meta
-        // directly instead of looping back through this host's own proxy.
-        builder.Services.AddScoped<IRadioApi>(sp => new RadioApi(
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient("meta"),
-            sp.GetRequiredService<ILogger<RadioApi>>()));
-
-        builder.Services.AddRazorComponents()
-               .AddInteractiveServerComponents();
+        builder.Services.AddRazorComponents();
 
         var site = builder.Configuration.GetSection("Site").Get<SiteOptions>() ?? new SiteOptions();
         builder.Services.AddSingleton(site);
@@ -61,7 +54,7 @@ public static class FrontendHost
 
         app.UseAntiforgery();
 
-        // MapStaticAssets over UseStaticFiles: it fingerprints wwwroot and _framework at build time
+        // MapStaticAssets over UseStaticFiles: it fingerprints wwwroot at build time
         // and serves them immutable, so a repeat visit stops spending a round trip revalidating
         // every script. Plain UseStaticFiles sent no Cache-Control at all.
         app.MapStaticAssets();
@@ -70,8 +63,7 @@ public static class FrontendHost
         MapMetaProxy(app);
         MapSeoFiles(app);
 
-        app.MapRazorComponents<App>()
-           .AddInteractiveServerRenderMode();
+        app.MapRazorComponents<App>();
 
         return app;
     }
