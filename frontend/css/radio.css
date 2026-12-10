@@ -41,7 +41,7 @@ button:disabled { cursor: default; opacity: .46; }
     min-height: 16rem;
 }
 
-.station-visual, .station-visual::after, .station-slide {
+.station-visual, .station-visual::after, .station-slide, .station-slide-main {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -53,7 +53,22 @@ button:disabled { cursor: default; opacity: .46; }
     overflow: hidden;
     background: var(--page) radial-gradient(ellipse at 50% 40%, #303030, #151515);
 }
-.station-slide { object-fit: cover; opacity: 0; }
+.station-slide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+.station-slide-side {
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(18px);
+}
+.station-slide-left { left: 0; }
+.station-slide-right { right: 0; }
+.station-slide-main { object-fit: contain; }
 .station-visual::after {
     content: "";
     pointer-events: none;

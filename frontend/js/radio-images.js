@@ -19,37 +19,39 @@ window.radioImages = window.radioImages || {};
 
     function findSlots() {
         var slot = function (name) {
+            var element = document.getElementById("image-" + name);
             return {
-                main: document.getElementById("image-" + name + "-main"),
+                element: element,
+                layers: element.getElementsByTagName("img"),
+                main: element.querySelector(".station-slide-main"),
                 hideTimer: null
             };
         };
 
-        var found = { a: slot("a"), b: slot("b") };
-
-        return (found.a.main && found.b.main) ? found : null;
+        return { a: slot("a"), b: slot("b") };
     }
 
     function setSlot(slot, url, visible) {
         window.clearTimeout(slot.hideTimer);
         slot.hideTimer = null;
 
-        var image = slot.main;
-        if (url !== null)
-            image.src = url;
+        if (url !== null) {
+            for (var i = 0; i < slot.layers.length; i++)
+                slot.layers[i].src = url;
+        }
 
-        image.style.transition = "opacity " + state.fadeMs + "ms ease-in-out";
-        image.style.opacity = visible ? "1" : "0";
-        image.style.pointerEvents = visible ? "auto" : "none";
+        slot.element.style.transition = "opacity " + state.fadeMs + "ms ease-in-out";
+        slot.element.style.opacity = visible ? "1" : "0";
+        slot.main.style.pointerEvents = visible ? "auto" : "none";
 
         if (visible) {
-            image.style.visibility = "visible";
+            slot.element.style.visibility = "visible";
             return;
         }
 
         slot.hideTimer = window.setTimeout(function () {
             slot.hideTimer = null;
-            image.style.visibility = "hidden";
+            slot.element.style.visibility = "hidden";
         }, state.fadeMs + 50);
     }
 
@@ -147,10 +149,8 @@ window.radioImages = window.radioImages || {};
         state.pendingRefill = false;
         state.loading = false;
         state.active = "b";
-        if (state.slots) {
-            setSlot(state.slots.a, null, false);
-            setSlot(state.slots.b, null, false);
-        }
+        setSlot(state.slots.a, null, false);
+        setSlot(state.slots.b, null, false);
 
         step();
         restartTimer();
