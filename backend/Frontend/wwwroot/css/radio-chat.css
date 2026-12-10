@@ -165,6 +165,14 @@
     .radio-chat-form input { font-size: 1.05rem; }
 }
 
+@media (min-width: 761px) and (max-width: 1280px), (min-width: 761px) and (max-height: 650px) {
+    .radio-chat-panel { width: clamp(13.5rem, 25vw, 22rem); }
+    .radio-chat h2 { font-size: .9rem; }
+    .radio-chat-telegram, .radio-chat-line { font-size: .84rem; }
+    .radio-chat-form input { font-size: .95rem; }
+    .radio-chat .radio-chat-icon { width: 2.35rem; height: 2.35rem; }
+}
+
 @media (max-width: 760px) {
     .radio-chat-telegram { display: none; }
 
