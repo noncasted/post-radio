@@ -23,6 +23,7 @@ window.radioChat = (function () {
 
         var panel = root.querySelector("[data-chat-panel]");
         var log = root.querySelector("[data-chat-log]");
+        var coarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)");
         var history = window.radioChatHistory(log);
         var toggle = root.querySelector("[data-chat-toggle]");
         var edit = root.querySelector("[data-chat-edit]");
@@ -187,8 +188,16 @@ window.radioChat = (function () {
         };
         panel.onclick = function (event) {
             var target = event.target;
+            if (target === message || send.contains(target))
+                return;
+
+            if (event.pointerType === "touch" || (coarsePointer && coarsePointer.matches)) {
+                closeComposer();
+                return;
+            }
+
             var scrollbar = target === log && event.clientX >= log.getBoundingClientRect().left + log.clientWidth;
-            if (target !== message && !scrollbar && !send.contains(target) && !String(window.getSelection() || ""))
+            if (!scrollbar && !String(window.getSelection() || ""))
                 focusMessage();
         };
         panel.onfocusin = function () { setComposing(true); };
