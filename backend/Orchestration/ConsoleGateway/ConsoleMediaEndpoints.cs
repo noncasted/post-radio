@@ -176,23 +176,25 @@ public static class ConsoleMediaEndpoints
         return false;
     }
 
-    private static IResult GetImageFile([FromServices] IMediaStorage storage, string key)
+    private static IResult GetImageFile([FromServices] IMediaStorage storage, string key, bool archived = false)
     {
-        return GetImageResult(storage, key, download: false);
+        return GetImageResult(storage, key, archived, download: false);
     }
 
-    private static IResult DownloadImageFile([FromServices] IMediaStorage storage, string key)
+    private static IResult DownloadImageFile([FromServices] IMediaStorage storage, string key, bool archived = false)
     {
-        return GetImageResult(storage, key, download: true);
+        return GetImageResult(storage, key, archived, download: true);
     }
 
-    private static IResult DownloadAllImages([FromServices] IMediaStorage storage)
+    private static IResult DownloadAllImages([FromServices] IMediaStorage storage, bool archived = false)
     {
-        var fileName = $"images-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
-        return Results.Stream(stream => storage.WriteImagesArchive(stream), "application/zip", fileName);
+        var location = archived ? ImageLocation.Archive : ImageLocation.Active;
+        var label = archived ? "images-archived" : "images";
+        var fileName = $"{label}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
+        return Results.Stream(stream => storage.WriteImagesArchive(stream, location), "application/zip", fileName);
     }
 
-    private static IResult DownloadSelectedImages([FromServices] IMediaStorage storage, HttpRequest request)
+    private static IResult DownloadSelectedImages([FromServices] IMediaStorage storage, HttpRequest request, bool archived = false)
     {
         var keys = request.Query["key"]
                           .Where(key => !string.IsNullOrWhiteSpace(key))
@@ -203,12 +205,13 @@ public static class ConsoleMediaEndpoints
             return Results.BadRequest(new { error = "At least one image key is required." });
 
         var fileName = $"images-selected-{DateTime.UtcNow:yyyyMMdd-HHmmss}.zip";
-        return Results.Stream(stream => WriteSelectedImagesArchive(storage, keys, stream), "application/zip", fileName);
+        var location = archived ? ImageLocation.Archive : ImageLocation.Active;
+        return Results.Stream(stream => WriteSelectedImagesArchive(storage, keys, location, stream), "application/zip", fileName);
     }
 
-    private static IResult GetImageResult(IMediaStorage storage, string key, bool download)
+    private static IResult GetImageResult(IMediaStorage storage, string key, bool archived, bool download)
     {
-        var path = storage.GetImagePath(key);
+        var path = storage.GetImagePath(key, archived ? ImageLocation.Archive : ImageLocation.Active);
         if (!File.Exists(path))
             return Results.NotFound();
 
@@ -219,14 +222,15 @@ public static class ConsoleMediaEndpoints
         return Results.File(path, contentType, fileName, enableRangeProcessing: true);
     }
 
-    private static async Task WriteSelectedImagesArchive(IMediaStorage storage, IReadOnlyList<string> keys, Stream stream)
+    private static async Task WriteSelectedImagesArchive(
+        IMediaStorage storage, IReadOnlyList<string> keys, ImageLocation location, Stream stream)
     {
         using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
         var entryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var key in keys)
         {
-            var path = storage.GetImagePath(key);
+            var path = storage.GetImagePath(key, location);
             if (!File.Exists(path))
                 continue;
 

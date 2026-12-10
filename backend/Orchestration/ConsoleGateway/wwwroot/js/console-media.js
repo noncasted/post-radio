@@ -18,6 +18,24 @@
         document.body.removeChild(link);
     };
     window.readClipboardText = async () => await navigator.clipboard.readText();
+    window.readImageResolutions = (urls) => Promise.all(urls.map(url => new Promise(resolve => {
+        const image = new Image();
+        const timer = setTimeout(() => {
+            finish(null);
+            image.removeAttribute('src');
+        }, 12000);
+
+        const finish = (resolution) => {
+            clearTimeout(timer);
+            image.onload = null;
+            image.onerror = null;
+            resolve(resolution);
+        };
+
+        image.onload = () => finish({ width: image.naturalWidth, height: image.naturalHeight });
+        image.onerror = () => finish(null);
+        image.src = url;
+    })));
     window.registerImageUploadInput = (inputId, endpoint, dotNetHelper, maxFileSize, maxFileCount) => {
         const input = document.getElementById(inputId);
         if (!input) {

@@ -13,6 +13,7 @@ window.radioImages = window.radioImages || {};
         timer: null,
         active: "b",
         pendingRefill: false,
+        loading: false,
         slots: null
     };
 
@@ -76,10 +77,10 @@ window.radioImages = window.radioImages || {};
     }
 
     function nextUrl() {
-        if (state.urls.length === 0)
+        if (state.index === state.urls.length)
             return null;
 
-        var url = state.urls[state.index % state.urls.length];
+        var url = state.urls[state.index];
         state.index++;
 
         if (state.urls.length - state.index <= REFILL_THRESHOLD && !state.pendingRefill) {
@@ -91,7 +92,8 @@ window.radioImages = window.radioImages || {};
     }
 
     function step() {
-        if (!state.slots)
+        var slots = state.slots;
+        if (!slots || state.loading)
             return;
 
         var url = nextUrl();
@@ -99,12 +101,17 @@ window.radioImages = window.radioImages || {};
         if (url === null)
             return;
 
+        state.loading = true;
         preload(url, function (ok) {
-            if (!ok || !state.slots)
+            if (state.slots !== slots)
                 return;
 
-            var incoming = state.active === "a" ? state.slots.b : state.slots.a;
-            var outgoing = state.active === "a" ? state.slots.a : state.slots.b;
+            state.loading = false;
+            if (!ok)
+                return;
+
+            var incoming = state.active === "a" ? slots.b : slots.a;
+            var outgoing = state.active === "a" ? slots.a : slots.b;
 
             setSlot(incoming, url, true);
             setSlot(outgoing, null, false);
@@ -134,6 +141,7 @@ window.radioImages = window.radioImages || {};
         state.urls = urls || [];
         state.index = 0;
         state.pendingRefill = false;
+        state.loading = false;
         state.active = "b";
         if (state.slots) {
             var transition = "opacity " + state.fadeMs + "ms ease-in-out";
@@ -150,23 +158,11 @@ window.radioImages = window.radioImages || {};
     images.append = function (urls) {
         state.pendingRefill = false;
 
-        if (!urls || !urls.length)
+        if (!state.slots || !urls || !urls.length)
             return;
 
-        // Keep the list bounded: drop what has already been shown.
-        if (state.index > 0 && state.urls.length > 200) {
-            state.urls = state.urls.slice(state.index);
-            state.index = 0;
-        }
-
-        for (var i = 0; i < urls.length; i++)
-            state.urls.push(urls[i]);
-
-        if (state.timer === null)
-            restartTimer();
-
-        if (state.urls.length === urls.length)
-            step();
+        state.urls = state.urls.slice(state.index).concat(urls);
+        state.index = 0;
     };
 
     images.dispose = function () {

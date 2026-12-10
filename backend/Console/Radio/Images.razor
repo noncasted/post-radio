@@ -24,58 +24,79 @@
             </div>
             <div>
                 <div class="text-lg font-semibold leading-tight">Images (@_images.Count)</div>
-                <div class="text-xs text-muted-foreground">@_images.Count image(s) in media storage</div>
+                <div class="text-xs text-muted-foreground">@(IsArchive ? "Archived images" : "Images in the slideshow")</div>
             </div>
         </div>
         <div class="flex-1"></div>
+        <nav aria-label="Image location" class="flex items-center gap-2">
+            <BbButton Variant="@(IsArchive ? ButtonVariant.Outline : ButtonVariant.Default)"
+                      aria-pressed="@(!IsArchive ? "true" : "false")" Disabled="@IsBusy"
+                      @onclick="() => ShowImages(ImageLocation.Active)">Active</BbButton>
+            <BbButton Variant="@(IsArchive ? ButtonVariant.Default : ButtonVariant.Outline)"
+                      aria-pressed="@(IsArchive ? "true" : "false")" Disabled="@IsBusy"
+                      @onclick="() => ShowImages(ImageLocation.Archive)">Archive</BbButton>
+        </nav>
         @if (_isSelectionMode)
         {
             <div class="rounded-md bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
                 @_selectedImageKeys.Count selected
             </div>
-            <BbButton Variant="ButtonVariant.Outline" Disabled="@(!HasSelection)" @onclick="DownloadSelection">
+            <BbButton Disabled="@(!HasSelection || IsBusy)" @onclick="MoveSelection">
+                <LucideIcon Name="@MoveIcon" Size="16" class="mr-2" />
+                @MoveLabel
+            </BbButton>
+            <BbButton Variant="ButtonVariant.Outline" Disabled="@(!HasSelection || IsBusy)" @onclick="DownloadSelection">
                 <LucideIcon Name="download" Size="16" class="mr-2" />
                 Download
             </BbButton>
-            <BbButton Variant="ButtonVariant.Destructive" Disabled="@(!HasSelection)" @onclick="DeleteSelection">
+            <BbButton Variant="ButtonVariant.Destructive" Disabled="@(!HasSelection || IsBusy)" @onclick="DeleteSelection">
                 <LucideIcon Name="trash-2" Size="16" class="mr-2" />
                 Delete
             </BbButton>
-            <BbButton Variant="ButtonVariant.Ghost" @onclick="ExitSelectionMode">
+            <BbButton Variant="ButtonVariant.Ghost" Disabled="@IsBusy" @onclick="ExitSelectionMode">
                 <LucideIcon Name="x" Size="16" class="mr-2" />
                 Cancel
             </BbButton>
         }
         else
         {
-            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || _isUploading || _isPasting)" @onclick="EnterSelectionMode">
+            @if (!IsArchive)
+            {
+                <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)" @onclick="SelectBelowMinimumResolution">
+                    @(_isCheckingResolutions ? "Checking resolution…" : "Select below 720p")
+                </BbButton>
+            }
+            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)" @onclick="EnterSelectionMode">
                 <LucideIcon Name="check" Size="16" class="mr-2" />
                 Select
             </BbButton>
-            <BbButton Variant="ButtonVariant.Outline" Disabled="@_isUploading" @onclick="RefreshImages">
+            <BbButton Variant="ButtonVariant.Outline" Disabled="@IsBusy" @onclick="RefreshImages">
                 <LucideIcon Name="refresh-cw" Size="16" class="mr-2" />
                 Refresh
             </BbButton>
-            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_isUploading || _isPasting)" @onclick="PasteImageUrl">
-                @if (_isPasting)
-                {
-                    <LucideIcon Name="loader-circle" Size="16" class="mr-2 animate-spin" />
-                    <span>Pasting...</span>
-                }
-                else
-                {
-                    <LucideIcon Name="clipboard" Size="16" class="mr-2" />
-                    <span>Paste</span>
-                }
-            </BbButton>
-            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0)" @onclick="DownloadAll">
+            <BbButton Variant="ButtonVariant.Outline" Disabled="@(_images.Count == 0 || IsBusy)" @onclick="DownloadAll">
                 <LucideIcon Name="archive" Size="16" class="mr-2" />
                 Download all
             </BbButton>
-            <BbButton Disabled="@(_isUploading || _isPasting)" @onclick="OpenUpload">
-                <LucideIcon Name="upload" Size="16" class="mr-2" />
-                Upload
-            </BbButton>
+            @if (!IsArchive)
+            {
+                <BbButton Variant="ButtonVariant.Outline" Disabled="@IsBusy" @onclick="PasteImageUrl">
+                    @if (_isPasting)
+                    {
+                        <LucideIcon Name="loader-circle" Size="16" class="mr-2 animate-spin" />
+                        <span>Pasting...</span>
+                    }
+                    else
+                    {
+                        <LucideIcon Name="clipboard" Size="16" class="mr-2" />
+                        <span>Paste</span>
+                    }
+                </BbButton>
+                <BbButton Disabled="@IsBusy" @onclick="OpenUpload">
+                    <LucideIcon Name="upload" Size="16" class="mr-2" />
+                    Upload
+                </BbButton>
+            }
         }
     </div>
 
@@ -89,7 +110,14 @@
     @if (_images.Count == 0)
     {
         <div class="rounded-lg border bg-card p-10 text-center text-sm text-muted-foreground">
-            No images yet. Click <strong>Upload</strong> to add individual images or a folder.
+            @if (IsArchive)
+            {
+                <span>No archived images.</span>
+            }
+            else
+            {
+                <span>No active images. Click <strong>Upload</strong> to add individual images or a folder.</span>
+            }
         </div>
     }
     else
@@ -100,6 +128,8 @@
                 <ImageGridItem @key="image.Key"
                                Image="@image"
                                ImageUrl="@GetImageUrl(image)"
+                               Resolution="@GetResolutionLabel(image)"
+                               Disabled="@IsBusy"
                                IsSelectionMode="@_isSelectionMode"
                                IsSelected="@_selectedImageKeys.Contains(image.Key)"
                                OnOpen="OpenPreview"
@@ -242,15 +272,19 @@
                     </div>
                     <div class="min-w-0">
                         <div class="truncate text-sm font-semibold">@_selectedImage.FileName</div>
-                        <div class="text-xs text-muted-foreground">Full resolution preview</div>
+                        <div class="text-xs text-muted-foreground">@(GetResolutionLabel(_selectedImage) ?? "Full resolution preview")</div>
                     </div>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
-                    <BbButton Variant="ButtonVariant.Outline" Size="ButtonSize.Small" @onclick="DownloadSelected">
+                    <BbButton Size="ButtonSize.Small" Disabled="@IsBusy" @onclick="MoveSelected">
+                        <LucideIcon Name="@MoveIcon" Size="14" class="mr-1" />
+                        @MoveLabel
+                    </BbButton>
+                    <BbButton Variant="ButtonVariant.Outline" Size="ButtonSize.Small" Disabled="@IsBusy" @onclick="DownloadSelected">
                         <LucideIcon Name="download" Size="14" class="mr-1" />
                         Download
                     </BbButton>
-                    <BbButton Variant="ButtonVariant.Destructive" Size="ButtonSize.Small" @onclick="DeleteSelected">
+                    <BbButton Variant="ButtonVariant.Destructive" Size="ButtonSize.Small" Disabled="@IsBusy" @onclick="DeleteSelected">
                         <LucideIcon Name="trash-2" Size="14" class="mr-1" />
                         Delete
                     </BbButton>
@@ -513,7 +547,7 @@
         try
         {
             await Collection.Refresh();
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
         }
         catch (Exception ex)
         {
@@ -634,7 +668,7 @@
             await using var stream = await response.Content.ReadAsStreamAsync();
             await Storage.SaveImage(fileName, stream);
             await Collection.Refresh();
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
 
             ToastService.Success($"Saved image from clipboard: {fileName}", "Done");
         }
@@ -694,7 +728,7 @@
         try
         {
             await Collection.Refresh();
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
         }
         catch (Exception ex)
         {
@@ -816,7 +850,7 @@
         if (_images.Count == 0)
             return;
 
-        await JS.InvokeVoidAsync("downloadFileFromUrl", "/console/media/images/all.zip");
+        await JS.InvokeVoidAsync("downloadFileFromUrl", "/console/media/images/all.zip" + ArchiveQuery('?'));
     }
 
     private void EnterSelectionMode()
@@ -851,7 +885,7 @@
         }
 
         var query = string.Join("&", images.Select(image => $"key={Uri.EscapeDataString(image.Key)}"));
-        await JS.InvokeVoidAsync("downloadFileFromUrl", $"/console/media/images/selected.zip?{query}");
+        await JS.InvokeVoidAsync("downloadFileFromUrl", $"/console/media/images/selected.zip?{query}" + ArchiveQuery('&'));
     }
 
     private async Task DeleteSelection()
@@ -874,14 +908,14 @@
         {
             foreach (var image in images)
             {
-                if (await Collection.Delete(image.Key))
+                if (await Collection.Delete(image.Key, _location))
                     removed++;
                 else
                     missing++;
             }
 
             await Collection.Refresh();
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
             _selectedImageKeys.Clear();
             _isSelectionMode = false;
 
@@ -897,7 +931,7 @@
             _error = $"[Images] Delete failed: {ex.Message}";
             ToastService.Error(_error, "Error");
             await Collection.Refresh();
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
         }
     }
 
@@ -921,7 +955,7 @@
 
         try
         {
-            var removed = await Collection.Delete(image.Key);
+            var removed = await Collection.Delete(image.Key, _location);
             if (!removed)
             {
                 ToastService.Error($"Image '{image.FileName}' was not found", "Error");
@@ -929,7 +963,7 @@
             }
 
             _selectedImage = null;
-            ApplyImages(Collection.Images);
+            await ReloadCurrentImages();
             ToastService.Success($"Deleted {image.FileName}", "Done");
         }
         catch (Exception ex)
@@ -939,14 +973,14 @@
         }
     }
 
-    private static string GetImageUrl(MediaImage image)
+    private string GetImageUrl(MediaImage image)
     {
-        return $"/console/media/images/{Uri.EscapeDataString(image.Key)}";
+        return $"/console/media/images/{Uri.EscapeDataString(image.Key)}" + ArchiveQuery('?');
     }
 
-    private static string GetImageDownloadUrl(MediaImage image)
+    private string GetImageDownloadUrl(MediaImage image)
     {
-        return $"/console/media/images/{Uri.EscapeDataString(image.Key)}/download";
+        return $"/console/media/images/{Uri.EscapeDataString(image.Key)}/download" + ArchiveQuery('?');
     }
 
     private List<MediaImage> GetSelectedImages()

@@ -17,8 +17,7 @@
     var volume = document.getElementById("volume");
     var maxVolume = 1;
     var volumeAdjusted = false;
-    var imageCursor = Math.floor(Math.random() * 16777216);
-    var batchSize = 12;
+    var previousCycleLastUrl;
 
     function notify(message) {
         window.clearTimeout(noticeTimer);
@@ -45,14 +44,28 @@
     }
 
     function fetchImages(callback) {
-        api.getJson("images/batch?start=" + imageCursor + "&count=" + batchSize, function (batch) {
-            if (batch && batch.urls.length) {
-                imageCursor = (imageCursor + batch.urls.length) % 16777216;
-                callback(batch.urls);
+        api.getJson("images/catalog", function (catalog) {
+            if (!catalog || !catalog.urls.length) {
+                window.setTimeout(function () { fetchImages(callback); }, 20000);
                 return;
             }
 
-            window.setTimeout(function () { fetchImages(callback); }, 20000);
+            var urls = catalog.urls;
+            for (var i = urls.length - 1; i > 0; i--) {
+                var other = Math.floor(Math.random() * (i + 1));
+                var url = urls[i];
+                urls[i] = urls[other];
+                urls[other] = url;
+            }
+
+            if (urls.length > 1 && urls[0] === previousCycleLastUrl) {
+                var next = 1 + Math.floor(Math.random() * (urls.length - 1));
+                urls[0] = urls[next];
+                urls[next] = previousCycleLastUrl;
+            }
+
+            previousCycleLastUrl = urls[urls.length - 1];
+            callback(urls);
         });
     }
 

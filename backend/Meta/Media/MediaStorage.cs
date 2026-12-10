@@ -11,6 +11,7 @@ public class MediaStorage : IMediaStorage
         _rootPath = Path.GetFullPath(options.Value.RootPath);
         _audioPath = Path.Combine(_rootPath, AudioDirectoryName);
         _imagesPath = Path.Combine(_rootPath, ImagesDirectoryName);
+        _archivedImagesPath = Path.Combine(_imagesPath, "archive");
         _logger = logger;
     }
 
@@ -33,14 +34,16 @@ public class MediaStorage : IMediaStorage
 
     private readonly string _audioPath;
     private readonly string _imagesPath;
+    private readonly string _archivedImagesPath;
     private readonly ILogger<MediaStorage> _logger;
+    private readonly SemaphoreSlim _imageOperations = new(1, 1);
     private readonly string _rootPath;
     private bool _loggedRootPath;
 
     public Task EnsureStorage()
     {
         Directory.CreateDirectory(_audioPath);
-        Directory.CreateDirectory(_imagesPath);
+        Directory.CreateDirectory(_archivedImagesPath);
 
         if (!_loggedRootPath)
         {
@@ -78,12 +81,12 @@ public class MediaStorage : IMediaStorage
         }
     }
 
-    public async Task<IReadOnlyList<MediaImage>> GetImages()
+    public async Task<IReadOnlyList<MediaImage>> GetImages(ImageLocation location = ImageLocation.Active)
     {
         await EnsureStorage();
 
-        return Directory.EnumerateFiles(_imagesPath)
-                        .Where(IsSupportedImagePath)
+        return new DirectoryInfo(GetImagesPath(location)).EnumerateFiles()
+                        .Where(file => IsSupportedImagePath(file.Name) && file.Exists)
                         .Select(ToMediaImage)
                         .OrderBy(image => image.FileName, StringComparer.OrdinalIgnoreCase)
                         .ToList();
@@ -100,35 +103,87 @@ public class MediaStorage : IMediaStorage
         await EnsureStorage();
 
         var safeFileName = NormalizeImageFileName(fileName);
-        var path = GetAvailableImagePath(safeFileName);
+        var tempPath = Path.Combine(_imagesPath, $"{Guid.NewGuid():N}.tmp");
 
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
-            bufferSize: 1024 * 128, useAsync: true);
-        await stream.CopyToAsync(file);
+        try
+        {
+            await using (var file = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                bufferSize: 1024 * 128, useAsync: true))
+                await stream.CopyToAsync(file);
 
-        return ToMediaImage(path);
+            await _imageOperations.WaitAsync();
+            try
+            {
+                var path = GetAvailableImagePath(safeFileName);
+                File.Move(tempPath, path);
+                return ToMediaImage(new FileInfo(path));
+            }
+            finally
+            {
+                _imageOperations.Release();
+            }
+        }
+        finally
+        {
+            File.Delete(tempPath);
+        }
     }
 
-    public async Task<bool> DeleteImage(string key)
+    public async Task<bool> DeleteImage(string key, ImageLocation location = ImageLocation.Active)
     {
         await EnsureStorage();
 
-        var path = GetImagePath(key);
-        if (!File.Exists(path))
-            return false;
+        await _imageOperations.WaitAsync();
+        try
+        {
+            var path = GetImagePath(key, location);
+            if (!File.Exists(path))
+                return false;
 
-        File.Delete(path);
-        return true;
+            File.Delete(path);
+            return true;
+        }
+        finally
+        {
+            _imageOperations.Release();
+        }
     }
 
-    public async Task WriteImagesArchive(Stream stream)
+    public async Task<int> MoveImages(IReadOnlyCollection<string> keys, ImageLocation destination)
     {
-        var images = await GetImages();
+        await EnsureStorage();
+        var source = destination == ImageLocation.Archive ? ImageLocation.Active : ImageLocation.Archive;
+
+        await _imageOperations.WaitAsync();
+        try
+        {
+            var moved = 0;
+            foreach (var key in keys)
+            {
+                var sourcePath = GetImagePath(key, source);
+                if (!File.Exists(sourcePath))
+                    continue;
+
+                File.Move(sourcePath, GetImagePath(key, destination));
+                moved++;
+            }
+
+            return moved;
+        }
+        finally
+        {
+            _imageOperations.Release();
+        }
+    }
+
+    public async Task WriteImagesArchive(Stream stream, ImageLocation location = ImageLocation.Active)
+    {
+        var images = await GetImages(location);
 
         using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
         foreach (var image in images)
         {
-            var path = GetImagePath(image.Key);
+            var path = GetImagePath(image.Key, location);
             if (!File.Exists(path))
                 continue;
 
@@ -142,11 +197,20 @@ public class MediaStorage : IMediaStorage
 
     public string GetAudioUrl(long id) => $"/api/radio/media/audio/{id}";
 
-    public string GetImageUrl(string key) => $"/api/radio/media/images/{Uri.EscapeDataString(SafeFileName(key))}";
+    // Use a different cache key from responses served before archiving was available.
+    public string GetImageUrl(string key) => $"/api/radio/media/images/{Uri.EscapeDataString(SafeFileName(key))}?v=2";
 
     public string GetAudioPath(long id) => Path.Combine(_audioPath, $"{id}{AudioExtension}");
 
-    public string GetImagePath(string key) => Path.Combine(_imagesPath, SafeFileName(key));
+    public string GetImagePath(string key, ImageLocation location = ImageLocation.Active) =>
+        Path.Combine(GetImagesPath(location), SafeFileName(key));
+
+    private string GetImagesPath(ImageLocation location) => location switch
+    {
+        ImageLocation.Active => _imagesPath,
+        ImageLocation.Archive => _archivedImagesPath,
+        _ => throw new ArgumentOutOfRangeException(nameof(location))
+    };
 
     private static bool IsSupportedImagePath(string path)
     {
@@ -157,12 +221,13 @@ public class MediaStorage : IMediaStorage
     {
         var baseName = Path.GetFileNameWithoutExtension(safeFileName);
         var extension = Path.GetExtension(safeFileName);
-        var path = Path.Combine(_imagesPath, safeFileName);
+        var candidate = safeFileName;
 
-        for (var suffix = 1; File.Exists(path); suffix++)
-            path = Path.Combine(_imagesPath, $"{baseName}-{suffix}{extension}");
+        for (var suffix = 1; File.Exists(GetImagePath(candidate)) ||
+                             File.Exists(GetImagePath(candidate, ImageLocation.Archive)); suffix++)
+            candidate = $"{baseName}-{suffix}{extension}";
 
-        return path;
+        return GetImagePath(candidate);
     }
 
     private static string NormalizeImageFileName(string fileName)
@@ -179,9 +244,8 @@ public class MediaStorage : IMediaStorage
 
     private static string SafeFileName(string key) => Path.GetFileName(key);
 
-    private static MediaImage ToMediaImage(string path)
+    private static MediaImage ToMediaImage(FileInfo info)
     {
-        var info = new FileInfo(path);
         return new MediaImage(info.Name, info.Name, info.Length, info.LastWriteTimeUtc);
     }
 }

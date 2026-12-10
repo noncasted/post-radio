@@ -22,7 +22,7 @@ public static class RadioEndpoints
     private static readonly object EmptyUrlSkipLogRateLimitLock = new();
     private const int MaxEmptyUrlSkipLogRateLimitEntries = 1024;
     private const int MaxImageBatchSize = 128;
-    private const string ImageCacheControl = "public, max-age=604800";
+    private const string ImageCacheControl = "public, no-cache";
 
     public static IEndpointRouteBuilder AddRadioEndpoints(this IEndpointRouteBuilder builder)
     {
@@ -33,6 +33,7 @@ public static class RadioEndpoints
         group.MapGet("/songs/{id:long}/stream", GetSongStream);
         group.MapGet("/images", ListImages);
         group.MapGet("/images/batch", GetImageUrls);
+        group.MapGet("/images/catalog", GetImageCatalog);
         group.MapGet("/images/{index:int}", GetImageUrl);
         group.MapGet("/media/audio/{id:long}", GetAudioFile);
         group.MapGet("/media/images/{key}", GetImageFile);
@@ -160,18 +161,27 @@ public static class RadioEndpoints
     {
         var path = storage.GetImagePath(key);
         var file = new FileInfo(path);
-
+        context.Response.Headers.CacheControl = "no-store";
         if (!file.Exists)
             return Results.NotFound();
+
+        FileStream image;
+        try
+        {
+            image = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        }
+        catch (FileNotFoundException)
+        {
+            return Results.NotFound();
+        }
 
         if (!ContentTypes.TryGetContentType(path, out var contentType))
             contentType = "application/octet-stream";
 
-        // Backgrounds are a quarter of a megabyte each and the slideshow revisits them, so
-        // without this every loop re-downloads the whole set.
+        // Validate cached backgrounds so a running slideshow stops fetching archived files.
         context.Response.Headers.CacheControl = ImageCacheControl;
 
-        return Results.File(path, contentType,
+        return Results.File(image, contentType,
             lastModified: file.LastWriteTimeUtc,
             entityTag: BuildEntityTag(file),
             enableRangeProcessing: true);
@@ -190,10 +200,6 @@ public static class RadioEndpoints
         return await collection.GetUrl(index);
     }
 
-    /// <summary>
-    /// One request per slideshow batch instead of one per picture: the frontend used to spend
-    /// a round trip on every url, which delayed the first painted background by that whole run.
-    /// </summary>
     private static async Task<ImagesBatchDto> GetImageUrls(
         [FromServices] IImagesCollection collection,
         [FromQuery] int start,
@@ -201,6 +207,11 @@ public static class RadioEndpoints
     {
         var urls = await collection.GetUrls(start, Math.Clamp(count, 0, MaxImageBatchSize));
         return new ImagesBatchDto { Urls = urls };
+    }
+
+    private static ImagesBatchDto GetImageCatalog([FromServices] IImagesCollection collection)
+    {
+        return new ImagesBatchDto { Urls = collection.GetCatalogUrls() };
     }
 
     private static IResult ReceiveSkipReport(

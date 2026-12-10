@@ -15,8 +15,10 @@ public interface IImagesCollection
     Task Refresh();
     Task<string> GetUrl(int index);
     Task<IReadOnlyList<string>> GetUrls(int start, int count);
+    IReadOnlyList<string> GetCatalogUrls();
     Task<MediaImage> Save(string fileName, Stream stream);
-    Task<bool> Delete(string key);
+    Task<bool> Delete(string key, ImageLocation location = ImageLocation.Active);
+    Task<int> Move(IReadOnlyCollection<string> keys, ImageLocation destination);
 }
 
 public class ImagesRefreshQueueId : IDurableQueueId
@@ -41,6 +43,7 @@ public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
     private readonly IMessaging _messaging;
     private readonly IMediaStorage _mediaStorage;
     private readonly ImagesRefreshQueueId _refreshQueue = new();
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
 
     private IReadOnlyList<MediaImage> _entries = new List<MediaImage>();
 
@@ -66,11 +69,6 @@ public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
         return Task.FromResult(_mediaStorage.GetImageUrl(key));
     }
 
-    /// <summary>
-    /// A whole slideshow batch in one call. The frontend walks a contiguous run from a random
-    /// offset, so <paramref name="start"/> wraps instead of clamping, and asking per index
-    /// would cost one frontend-to-gateway round trip per picture.
-    /// </summary>
     public Task<IReadOnlyList<string>> GetUrls(int start, int count)
     {
         var entries = _entries;
@@ -87,6 +85,11 @@ public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
         return Task.FromResult<IReadOnlyList<string>>(urls);
     }
 
+    public IReadOnlyList<string> GetCatalogUrls()
+    {
+        return _entries.Select(image => _mediaStorage.GetImageUrl(image.Key)).ToArray();
+    }
+
     public async Task<MediaImage> Save(string fileName, Stream stream)
     {
         var image = await _mediaStorage.SaveImage(fileName, stream);
@@ -94,18 +97,38 @@ public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
         return image;
     }
 
-    public async Task<bool> Delete(string key)
+    public async Task<bool> Delete(string key, ImageLocation location = ImageLocation.Active)
     {
-        var removed = await _mediaStorage.DeleteImage(key);
-        if (removed)
+        var removed = await _mediaStorage.DeleteImage(key, location);
+        if (removed && location == ImageLocation.Active)
             await Refresh();
 
         return removed;
     }
 
+    public async Task<int> Move(IReadOnlyCollection<string> keys, ImageLocation destination)
+    {
+        try
+        {
+            return await _mediaStorage.MoveImages(keys, destination);
+        }
+        finally
+        {
+            await Refresh();
+        }
+    }
+
     private async Task OnRefreshRequested()
     {
-        _entries = await _mediaStorage.GetImages();
+        await _refreshLock.WaitAsync();
+        try
+        {
+            _entries = await _mediaStorage.GetImages();
+        }
+        finally
+        {
+            _refreshLock.Release();
+        }
     }
 }
 
