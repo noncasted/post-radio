@@ -141,6 +141,14 @@ else
 
 ---
 
+## Lesson 7. Домены без протокола в чате
+
+Шаблон «слово.слово» блокировал сообщения вроде «поц.панк». Для адреса без протокола `ChatLinks` сверяет
+последнюю метку с локальной копией списка IANA. Международные зоны приводятся к ASCII через IDNA.
+Копия хранится в `backend/Meta/Chat/tlds-alpha-by-domain.txt`. [Список зон IANA](https://data.iana.org/TLD/tlds-alpha-by-domain.txt)
+
+---
+
 ## Accumulation Log
 
 | # | Дата | Файл | Ошибка | Урок | Статус |
@@ -149,6 +157,7 @@ else
 | 2 | 2026-03 | Cluster/Coordination/RuntimePipe.cs (теперь фреймворк) | Non-reentrant observer-grain | `[Reentrant]` + discard | Fixed |
 | 3 | 2026-04 | Cluster/Coordination/* (теперь фреймворк) | Координатор ждёт свою же запись | Локальный `await` = подтверждение | Fixed |
 | 6 | 2026-08 | Meta/Audio/* | Load/redownload перетирает импортированный mp3 | `IsLoadingOverridden` + `SongLoadingOverriddenException` | Fixed |
+| 7 | 2026-12 | Meta/Chat/ChatLinks.cs | Чат блокирует текст с точкой внутри слова | Сверять доменную зону адреса без протокола со списком IANA | Fixed |
 
 ---
 

@@ -6,6 +6,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Chat/tlds-alpha-by-domain.txt" LogicalName="Meta.Chat.tlds-alpha-by-domain.txt"/>
+        <InternalsVisibleTo Include="Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="SoundCloudExplode"/>
         <PackageReference Include="Npgsql"/>
     </ItemGroup>
