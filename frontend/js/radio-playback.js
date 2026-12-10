@@ -53,6 +53,7 @@ window.mountRadioPlayback = function (player, api, onChange, notify) {
             "playlist-changed": "Смена плейлиста",
             "missing-stream": "Трек недоступен",
             "stream-url-failed": "Не удалось получить URL трека",
+            "play-blocked": "Браузер заблокировал автозапуск",
             "startup-timeout": "Трек не стартовал",
             "progress-timeout": "Воспроизведение остановилось",
             "buffering-timeout": "Буферизация заняла слишком много времени"
@@ -195,15 +196,18 @@ window.mountRadioPlayback = function (player, api, onChange, notify) {
             current = null;
             report(reason, track, diagnostics);
             if (playing && reconnecting)
-                notify("Связь с аудиопотоком прервалась. Повторим через 5 секунд.");
+                notify("Несколько треков подряд не удалось воспроизвести. Повторим через 5 секунд.");
+            else if (playing && /^(startup|progress|buffering)-timeout$/.test(reason))
+                notify("Звук прервался. Переключаем трек.");
             else if (playing && /^(media-error|play-failed):/.test(reason))
                 notify("Не удалось воспроизвести трек.");
 
             render();
             fillQueue();
         },
-        onPlayBlocked: function () {
+        onPlayBlocked: function (track, diagnostics) {
             playing = false;
+            report("play-blocked", track, diagnostics);
             notify("Нажмите Play на нижней панели, чтобы запустить звук.");
             render();
         }

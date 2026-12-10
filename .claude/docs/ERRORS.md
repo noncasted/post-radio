@@ -67,6 +67,7 @@
 
 | Симптом | Причина | Как чинить |
 |---------|---------|------------|
+| Веб-плеер остаётся на треке, а звук остановился | События готовности буфера и видимость вкладки сбрасывали отсчёт без движения позиции. Буферизация имела отдельный таймаут в 90 секунд | Следить за продвижением `audio.currentTime`. Отправлять `startup-timeout`, `buffering-timeout` или `progress-timeout` в `skip-report` и переходить к следующему треку |
 | Load audio / redownload / duration repair перетирает импортированный mp3 | Путь не смотрит на `SongState.IsLoadingOverridden` | Не качать: `IsLoadCandidate(..., isLoadingOverridden)`, `DownloadSong` бросает `SongLoadingOverriddenException` до `SaveAudio`. Логи `SKIP-WARN … loading overridden` — ожидаемая политика, не ошибка |
 | `AudioTrackValidation.IsLoadCandidate(...)` снова ставит импорт в очередь | Не передан `isLoadingOverridden` (default `false`) | Всегда передавай `state.IsLoadingOverridden` |
 | Merge/SaveEdit сбрасывает защиту | `SongData` собран без `IsLoadingOverridden` | Копируй флаг как `SongMetadataMerge` / `SongsList.SaveEdit` |

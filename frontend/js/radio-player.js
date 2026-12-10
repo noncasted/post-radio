@@ -1,24 +1,22 @@
-// ES5 only. Owns playback state end to end: queue, watchdog, resume probe and
-// per-track diagnostics.
+// ES5 only. Owns the playback queue, watchdog and per-track diagnostics.
 window.radioPlayer = window.radioPlayer || {};
 
 (function (player, core, presence, screenWakeLock) {
     var DEFAULTS = {
         volume: 0.5,
         startupTimeoutMs: 20000,
-        progressTimeoutMs: 30000,
-        bufferingTimeoutMs: 90000,
+        progressTimeoutMs: 15000,
         watchdogIntervalMs: 500,
-        resumeMaxAttempts: 2,
-        resumeProbeMs: 1200,
+        failuresBeforeBackoff: 3,
+        reconnectDelayMs: 5000,
         preloadLeadMs: 20000,
         starvedRetryMs: 3000,
         maxEvents: 40
     };
 
-    var PROGRESS_EVENTS = ["timeupdate", "playing", "canplay", "canplaythrough"];
-    var BUFFERING_EVENTS = ["waiting", "stalled", "suspend"];
-    var TRACKED_EVENTS = ["loadedmetadata", "loadeddata", "durationchange", "play", "pause", "seeking", "seeked", "abort", "emptied"];
+    var BUFFERING_EVENTS = ["waiting", "stalled"];
+    var TRACKED_EVENTS = ["loadedmetadata", "loadeddata", "durationchange", "play", "pause", "seeking", "seeked", "abort", "emptied",
+        "playing", "canplay", "canplaythrough", "suspend"];
 
     var state = {
         callbacks: null,
@@ -35,7 +33,7 @@ window.radioPlayer = window.radioPlayer || {};
         watchdogTimer: null,
         reconnectTimer: null,
         lastStarvedAt: 0,
-        hiddenSince: null,
+        consecutiveFailures: 0,
         preloadedUrl: null
     };
 
@@ -47,14 +45,15 @@ window.radioPlayer = window.radioPlayer || {};
         return {
             createdAt: core.now(),
             startedAt: null,
-            firstProgressAt: null,
+            lastMediaTime: 0,
             lastProgressAt: null,
+            watchdogSince: null,
             bufferingStartedAt: null,
             bufferingCount: 0,
             bufferingTotalMs: 0,
+            hiddenSince: core.isHidden() ? core.now() : null,
             hiddenMs: 0,
-            resumeAttempts: [],
-            resumeInFlight: false,
+            playAttempt: 0,
             events: [],
             playErrorName: null,
             playErrorMessage: null,
@@ -81,26 +80,11 @@ window.radioPlayer = window.radioPlayer || {};
             diag.events.shift();
     }
 
-    function markProgress(resetResumeAttempts) {
-        var diag = state.diag;
-
-        if (!diag)
-            return;
-
-        var now = core.now();
-
-        if (resetResumeAttempts === true)
-            diag.resumeAttempts = [];
-
+    function endBuffering(diag, now) {
         if (diag.bufferingStartedAt !== null) {
             diag.bufferingTotalMs += now - diag.bufferingStartedAt;
             diag.bufferingStartedAt = null;
         }
-
-        if (diag.firstProgressAt === null)
-            diag.firstProgressAt = now;
-
-        diag.lastProgressAt = now;
     }
 
     function markBuffering() {
@@ -139,8 +123,7 @@ window.radioPlayer = window.radioPlayer || {};
             sinceProgressSeconds: diag.lastProgressAt !== null ? (now - diag.lastProgressAt) / 1000 : 0,
             hidden: core.isHidden(),
             visibilityState: core.visibilityState(),
-            hiddenSeconds: diag.hiddenMs / 1000,
-            resumeAttempts: diag.resumeAttempts,
+            hiddenSeconds: (diag.hiddenMs + (diag.hiddenSince !== null ? now - diag.hiddenSince : 0)) / 1000,
             events: diag.events,
             userAgent: navigator.userAgent
         };
@@ -161,25 +144,12 @@ window.radioPlayer = window.radioPlayer || {};
 
         var i;
 
-        for (i = 0; i < PROGRESS_EVENTS.length; i++) {
-            add(PROGRESS_EVENTS[i], (function (name) {
-                return function () {
-                    var isTimeUpdate = name === "timeupdate";
-
-                    if (!isTimeUpdate)
-                        recordEvent(name);
-
-                    // timeupdate only proves the stream moves; a real (re)start clears resume budget.
-                    markProgress(!isTimeUpdate);
-                };
-            })(PROGRESS_EVENTS[i]));
-        }
-
         for (i = 0; i < BUFFERING_EVENTS.length; i++) {
             add(BUFFERING_EVENTS[i], (function (name) {
                 return function () {
                     recordEvent(name);
-                    markBuffering();
+                    if (!state.paused && audio.readyState < audio.HAVE_FUTURE_DATA)
+                        markBuffering();
                 };
             })(BUFFERING_EVENTS[i]));
         }
@@ -200,11 +170,16 @@ window.radioPlayer = window.radioPlayer || {};
         add("seeking", presence.pause);
 
         add("ended", function () {
-            recordEvent("ended");
-            finish("ended");
+            if (audio.ended) {
+                recordEvent("ended");
+                finish("ended");
+            }
         });
 
         add("error", function () {
+            if (!audio.error)
+                return;
+
             recordEvent("error");
 
             if (state.diag) {
@@ -217,20 +192,17 @@ window.radioPlayer = window.radioPlayer || {};
         });
 
         var visibilityHandler = function () {
-            if (core.isHidden()) {
-                state.hiddenSince = core.now();
+            var diag = state.diag;
+            if (!diag)
                 return;
+
+            if (core.isHidden()) {
+                if (diag.hiddenSince === null)
+                    diag.hiddenSince = core.now();
+            } else if (diag.hiddenSince !== null) {
+                diag.hiddenMs += core.now() - diag.hiddenSince;
+                diag.hiddenSince = null;
             }
-
-            if (state.hiddenSince !== null) {
-                if (state.diag)
-                    state.diag.hiddenMs += core.now() - state.hiddenSince;
-
-                state.hiddenSince = null;
-            }
-
-            // The tab was frozen, not stalled: do not let the watchdog trip on catch-up.
-            markProgress(true);
         };
 
         document.addEventListener("visibilitychange", visibilityHandler);
@@ -365,10 +337,7 @@ window.radioPlayer = window.radioPlayer || {};
 
         try {
             audio.pause();
-            audio.removeAttribute("src");
-            audio.load();
             audio.src = track.url;
-            audio.currentTime = 0;
             audio.load();
         } catch (e) {
             core.warn("load failed", e);
@@ -376,46 +345,52 @@ window.radioPlayer = window.radioPlayer || {};
 
         applyVolume();
         state.diag.startedAt = core.now();
-
-        var promise;
-
-        try {
-            promise = audio.play();
-        } catch (e) {
-            onPlayRejected(track, e);
-            return;
-        }
-
-        observePlay(track, promise);
+        state.diag.watchdogSince = state.diag.startedAt;
+        playCurrent();
     }
 
-    function observePlay(track, promise) {
+    function playCurrent() {
+        var track = state.current;
+        var diag = state.diag;
+        var attempt = ++diag.playAttempt;
+        var promise;
+
+        function isActive() {
+            return state.diag === diag && diag.playAttempt === attempt && !state.paused;
+        }
+
         function onStarted() {
-            if (state.current === track)
+            if (isActive())
                 state.callbacks.onTrackStarted(track);
         }
 
+        function onRejected(error) {
+            if (isActive())
+                onPlayRejected(error);
+        }
+
+        try {
+            promise = state.audio.play();
+        } catch (e) {
+            onRejected(e);
+            return;
+        }
+
         if (promise && promise.then)
-            promise.then(onStarted, function (error) { onPlayRejected(track, error); });
+            promise.then(onStarted, onRejected);
         else
             onStarted();
     }
 
-    function onPlayRejected(track, error) {
+    function onPlayRejected(error) {
         var name = (error && error.name) ? error.name : "unknown";
-
-        if (state.current !== track || name === "AbortError")
-            return;
+        state.diag.playErrorName = name;
+        state.diag.playErrorMessage = (error && error.message) ? error.message : "";
 
         if (name === "NotAllowedError") {
             state.paused = true;
-            state.callbacks.onPlayBlocked();
+            state.callbacks.onPlayBlocked(state.current, buildDiagnostics());
             return;
-        }
-
-        if (state.diag) {
-            state.diag.playErrorName = name;
-            state.diag.playErrorMessage = (error && error.message) ? error.message : "";
         }
 
         core.warn("play failed", error);
@@ -438,13 +413,18 @@ window.radioPlayer = window.radioPlayer || {};
         state.current = null;
         state.diag = null;
 
-        var reconnecting = ["media-error:2", "startup-timeout", "buffering-timeout", "progress-timeout"].indexOf(reason) >= 0;
+        var normal = ["ended", "skip-requested", "previous-requested", "playlist-changed"];
+        var failed = normal.indexOf(reason) === -1;
+        state.consecutiveFailures = failed ? state.consecutiveFailures + 1 : 0;
+        diagnostics.consecutiveFailures = state.consecutiveFailures;
+
+        var reconnecting = state.consecutiveFailures >= config().failuresBeforeBackoff;
         if (reconnecting) {
             stopAudio();
             state.reconnectTimer = window.setTimeout(function () {
                 state.reconnectTimer = null;
                 playNext();
-            }, 5000);
+            }, config().reconnectDelayMs);
         }
 
         state.callbacks.onTrackFinished(track, reason, diagnostics, reconnecting);
@@ -452,36 +432,35 @@ window.radioPlayer = window.radioPlayer || {};
         playNext();
     }
 
-    function watchdogReason() {
-        var diag = state.diag;
-
-        if (!diag)
-            return null;
-
+    function watchdogReason(diag, audio) {
         var now = core.now();
-        var cfg = config();
+        var currentTime = core.safeNumber(audio.currentTime);
+        var advanced = currentTime !== null && currentTime > diag.lastMediaTime;
+        if (currentTime !== null)
+            diag.lastMediaTime = currentTime;
 
-        if (diag.bufferingStartedAt !== null)
-            return (now - diag.bufferingStartedAt >= cfg.bufferingTimeoutMs) ? "buffering-timeout" : null;
-
-        if (diag.firstProgressAt === null) {
-            return (diag.startedAt !== null && now - diag.startedAt >= cfg.startupTimeoutMs)
-                ? "startup-timeout"
-                : null;
+        // Media readiness and timeupdate events can fire without advancing the playhead.
+        if (advanced && !audio.paused && !audio.seeking) {
+            diag.lastProgressAt = now;
+            diag.watchdogSince = now;
+            endBuffering(diag, now);
+            state.consecutiveFailures = 0;
+            return null;
         }
 
-        return (now - diag.lastProgressAt >= cfg.progressTimeoutMs) ? "progress-timeout" : null;
+        var elapsed = now - diag.watchdogSince;
+        if (diag.lastProgressAt === null)
+            return elapsed >= config().startupTimeoutMs ? "startup-timeout" : null;
+
+        if (elapsed < config().progressTimeoutMs)
+            return null;
+
+        return audio.readyState < audio.HAVE_FUTURE_DATA ? "buffering-timeout" : "progress-timeout";
     }
 
     function tick() {
-        if (!state.started)
+        if (!state.started || state.paused)
             return;
-
-        // A paused stream makes no progress by definition: hold the watchdog off.
-        if (state.paused) {
-            markProgress(false);
-            return;
-        }
 
         if (!state.current) {
             if (state.queue.length > 0)
@@ -494,145 +473,13 @@ window.radioPlayer = window.radioPlayer || {};
 
         maybePreloadNext();
 
-        var reason = watchdogReason();
+        var reason = watchdogReason(state.diag, state.audio);
 
         if (reason === null)
             return;
 
-        // A sleeping TV is not a stalled stream: suppress and re-arm.
-        if (core.isHidden()) {
-            markProgress(false);
-            return;
-        }
-
-        if (reason === "progress-timeout") {
-            tryResume();
-            return;
-        }
-
         core.warn("watchdog trip: " + reason);
         finish(reason);
-    }
-
-    function tryResume() {
-        var diag = state.diag;
-        var track = state.current;
-        var audio = state.audio;
-
-        if (!diag || !track || !audio)
-            return;
-
-        if (diag.resumeAttempts.length >= config().resumeMaxAttempts) {
-            core.warn("resume exhausted");
-            finish("progress-timeout");
-            return;
-        }
-
-        if (diag.resumeInFlight)
-            return;
-
-        diag.resumeInFlight = true;
-
-        var attempt = diag.resumeAttempts.length + 1;
-        var startedAt = core.now();
-        var beforeTime = core.safeNumber(audio.currentTime);
-
-        var complete = function (resumed, detail, errorMessage, nudged) {
-            diag.resumeInFlight = false;
-
-            diag.resumeAttempts.push({
-                attempt: attempt,
-                resumed: resumed,
-                detail: detail,
-                errorMessage: errorMessage || null,
-                beforeTime: beforeTime,
-                afterTime: core.safeNumber(audio.currentTime),
-                nudged: nudged === true,
-                elapsedMs: Math.round(core.now() - startedAt)
-            });
-
-            if (resumed && state.current === track) {
-                markProgress(false);
-                return;
-            }
-
-            if (state.current === track && diag.resumeAttempts.length >= config().resumeMaxAttempts)
-                finish("progress-timeout");
-        };
-
-        var waitForAdvance = function (reference, onDone) {
-            var deadline = core.now() + config().resumeProbeMs;
-
-            var poll = function () {
-                if (state.current !== track) {
-                    diag.resumeInFlight = false;
-                    return;
-                }
-
-                var current = core.safeNumber(audio.currentTime);
-
-                if (current !== null && reference !== null && current > reference + 0.02) {
-                    onDone(true);
-                    return;
-                }
-
-                if (core.now() >= deadline) {
-                    onDone(false);
-                    return;
-                }
-
-                window.setTimeout(poll, 100);
-            };
-
-            window.setTimeout(poll, 100);
-        };
-
-        var nudge = function () {
-            var current = core.safeNumber(audio.currentTime);
-            var duration = core.safeNumber(audio.duration);
-
-            if (current === null || duration === null || current >= duration - 0.25) {
-                complete(false, "play-resolved-no-progress", null, false);
-                return;
-            }
-
-            var target = Math.min(duration - 0.05, current + 0.05);
-
-            try {
-                audio.currentTime = target;
-                play(audio);
-            } catch (e) {
-                complete(false, "nudge-failed", e && e.message, true);
-                return;
-            }
-
-            waitForAdvance(target, function (advanced) {
-                complete(advanced, advanced ? "time-advanced-after-nudge" : "nudge-no-progress", null, true);
-            });
-        };
-
-        var play = function (media) {
-            var promise = media.play();
-
-            if (promise && promise.catch)
-                promise.catch(function (e) { core.log("resume play rejected", e); });
-        };
-
-        try {
-            play(audio);
-        } catch (e) {
-            complete(false, (e && e.name) ? e.name : "unknown", e && e.message, false);
-            return;
-        }
-
-        waitForAdvance(beforeTime, function (advanced) {
-            if (advanced) {
-                complete(true, "time-advanced-after-play", null, false);
-                return;
-            }
-
-            nudge();
-        });
     }
 
     player.init = function (callbacks, options) {
@@ -724,6 +571,7 @@ window.radioPlayer = window.radioPlayer || {};
 
     player.reset = function (reason) {
         cancelReconnect();
+        state.consecutiveFailures = 0;
         state.queue = [];
         clearPreload();
 
@@ -739,6 +587,9 @@ window.radioPlayer = window.radioPlayer || {};
         state.paused = paused === true;
 
         if (state.paused) {
+            if (state.diag)
+                endBuffering(state.diag, core.now());
+
             if (state.audio) {
                 try {
                     state.audio.pause();
@@ -759,12 +610,9 @@ window.radioPlayer = window.radioPlayer || {};
             return;
         }
 
-        // The stall clock ran while paused; the stream only owes progress from now on.
-        markProgress(false);
-
-        if (state.audio) {
-            observePlay(state.current, state.audio.play());
-        }
+        state.diag.watchdogSince = core.now();
+        state.diag.lastMediaTime = core.safeNumber(state.audio.currentTime) || 0;
+        playCurrent();
     };
 
     player.setVolume = function (value) {
@@ -790,5 +638,6 @@ window.radioPlayer = window.radioPlayer || {};
         state.diag = null;
         state.started = false;
         state.paused = false;
+        state.consecutiveFailures = 0;
     };
 })(window.radioPlayer, window.radioCore, window.radioPresence, window.radioScreenWakeLock);
