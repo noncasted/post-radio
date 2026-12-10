@@ -32,14 +32,6 @@
     padding: .15rem .35rem 0;
 }
 
-.radio-chat-header a {
-    padding-block: .35rem;
-    color: var(--muted);
-    font-size: .8rem;
-    text-decoration: none;
-}
-.radio-chat-header a:hover { text-decoration: underline; }
-
 .radio-chat h2 { margin: 0; font-size: .9rem; font-weight: 650; }
 .radio-chat-toolbar { display: flex; flex-direction: column; gap: .3rem; }
 

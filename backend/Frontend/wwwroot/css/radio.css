@@ -84,6 +84,42 @@ button:disabled { cursor: default; opacity: .46; }
 .station-start:hover { background: #87efa9; }
 .station-start svg { width: 1.55rem; fill: currentColor; }
 
+.station-about {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + var(--gutter));
+    right: var(--gutter);
+    z-index: 2;
+    color: var(--ink);
+}
+
+.station-about summary {
+    padding: .65rem .85rem;
+    color: var(--ink);
+    text-shadow: 0 1px 5px #000;
+    font-size: .85rem;
+    cursor: pointer;
+}
+
+.station-about-content {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + var(--gutter) + 3.65rem);
+    right: var(--gutter);
+    width: min(calc(100% - 2 * var(--gutter)), 24rem);
+    max-height: 65vh;
+    overflow: auto;
+    padding: .9rem 1rem;
+    border: 1px solid var(--edge);
+    border-radius: .9rem;
+    background: rgb(20 21 20 / .94);
+    font-size: .9rem;
+    line-height: 1.5;
+}
+
+.station-about-content h2 { margin: 0; font-size: 1rem; }
+.station-about-content p { margin: .65rem 0 0; }
+.station-about-content a { color: var(--ink); }
+.station.is-idle .station-about:not([open]) { visibility: hidden; }
+
 .station-notice {
     position: absolute;
     top: calc(env(safe-area-inset-top, 0px) + var(--gutter));
@@ -242,6 +278,10 @@ button:disabled { cursor: default; opacity: .46; }
 .station-noscript { position: absolute; inset: auto var(--gutter) 0; color: var(--ink); }
 
 @media (max-width: 760px) {
+    .station-about {
+        top: calc(env(safe-area-inset-top, 0px) + var(--gutter) + .55rem);
+        right: calc(var(--gutter) + 6.5rem);
+    }
     .station-player {
         grid-template-columns: minmax(0, 1fr);
         justify-items: center;

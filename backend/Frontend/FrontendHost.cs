@@ -30,6 +30,7 @@ public static class FrontendHost
             throw new InvalidOperationException($"{MetaUrlKey} (the base url of meta) is not set");
 
         builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
+        builder.Services.AddScoped<RadioPlaylistCatalog>();
 
         builder.Services.AddRazorComponents();
 

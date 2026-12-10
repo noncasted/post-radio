@@ -2,7 +2,10 @@
     var playlists = document.getElementById("playlists");
     var playlistPicker = document.getElementById("playlist-picker");
     var playlistButtons = Object.create(null);
-    playlistButtons[""] = playlists.firstElementChild;
+    for (var index = 0; index < playlists.children.length; index++) {
+        var renderedButton = playlists.children[index];
+        playlistButtons[renderedButton.value] = renderedButton;
+    }
     var trackInfo = document.getElementById("track-info");
     var name = document.getElementById("track-name");
     var artist = document.getElementById("track-artist");
@@ -74,7 +77,9 @@
         if (selectedPlaylist === id)
             return;
 
-        playlistButtons[selectedPlaylist || ""].setAttribute("aria-pressed", "false");
+        var pressed = playlists.querySelector('[aria-pressed="true"]');
+        if (pressed)
+            pressed.setAttribute("aria-pressed", "false");
         selectedPlaylist = id;
         playlistButtons[id].setAttribute("aria-pressed", "true");
         playlistPicker.value = id;
@@ -102,29 +107,33 @@
 
     play.onclick = playback.toggle;
 
-    api.getJson("playlists", function (items) {
-        var defaultId = "";
-        (items || []).forEach(function (item) {
-            var button = document.createElement("button");
-            button.type = "button";
-            button.value = item.id;
-            button.textContent = item.name;
-            button.setAttribute("aria-pressed", "false");
-            playlists.appendChild(button);
-            playlistButtons[item.id] = button;
+    if (playlists.getAttribute("data-catalog-ready") === "true") {
+        selectPlaylist(playlistPicker.value);
+    } else {
+        api.getJson("playlists", function (items) {
+            var defaultId = "";
+            (items || []).forEach(function (item) {
+                var button = document.createElement("button");
+                button.type = "button";
+                button.value = item.id;
+                button.textContent = item.name;
+                button.setAttribute("aria-pressed", "false");
+                playlists.appendChild(button);
+                playlistButtons[item.id] = button;
 
-            var option = document.createElement("option");
-            option.value = item.id;
-            option.textContent = item.name;
-            playlistPicker.appendChild(option);
+                var option = document.createElement("option");
+                option.value = item.id;
+                option.textContent = item.name;
+                playlistPicker.appendChild(option);
 
-            if (!defaultId && item.isDefault)
-                defaultId = item.id;
+                if (!defaultId && item.isDefault)
+                    defaultId = item.id;
+            });
+
+            if (selectedPlaylist === null)
+                selectPlaylist(defaultId);
         });
-
-        if (selectedPlaylist === null)
-            selectPlaylist(defaultId);
-    });
+    }
 
     api.getJson("options", function (options) {
         if (options) {
