@@ -73,16 +73,16 @@ backend    (target `monolith`, Monolith.dll: silo, coordinator, meta, console, s
 ## File layout
 
 ```
+frontend/                   # public site: HTML, CSS, JavaScript and images
 backend/
   Orchestration/
     Aspire/                   # dev only: Program.cs, Startup/{DbUpstreamFactory,PgBouncerFactory,ProcessCleanup,LogCleanup}.cs
-    Silo, Coordinator, MetaGateway, ConsoleGateway/   # role libraries (Orchestration.<Role>), Roles.props
+    Silo, Coordinator, MetaGateway, ConsoleGateway, Frontend/   # host libraries (Orchestration.<Role>), Roles.props
     Services/<Role>/<Role>.Service.csproj             # exes: Silo, Coordinator, MetaGateway, ConsoleGateway, Frontend (Program.cs, appsettings)
     Monolith/Monolith.csproj  # Monolith.dll: MonolithRunner, hosts of all roles
     Dockerfile                # targets: services runtime (ASSEMBLY_NAME) and `monolith`
     Dockerfile.prebuilt       # runtime-only image for local compose smoke tests
     Extensions/               # AddServiceDefaults, ProjectsSetupExtensions.AddStates(), Orleans setup, ready health checks
-  Frontend/                   # public site library (assembly Frontend.Site), host factory Frontend.FrontendHost.Build
   Tools/
     DeploySetup/              # migrator: PostResourcesSetup, states, audit, benchmarks, Orleans clustering SQL
     deploy/                   # docker-compose.monolith.yaml, docker-compose.yaml, docker-compose.local.yaml, COOLIFY.md, .env.example
@@ -97,7 +97,7 @@ One Dockerfile, build context = repo root, `# syntax=docker/dockerfile:1.7-labs`
 
 - `restore` stage: slnx, csproj and `Directory.*.props` only, so a code edit does not invalidate the NuGet layer. SDK image pinned by `DOTNET_SDK_TAG`.
 - `publish-all` (services): publishes `Services/<Role>/<Role>.Service.csproj` of every role sequentially, output `/app/out/<name>`; final stage `runtime` copies one by `ASSEMBLY_NAME` and runs `dotnet <name>.dll`.
-- `publish-monolith` + `monolith`: publishes `Monolith/Monolith.csproj`, copies `tools/metadata/` next to the binaries, `ENTRYPOINT ["dotnet", "Monolith.dll"]` (exec form, SIGTERM reaches the runner). The publish output has `hosts/<Role>/` and one `wwwroot` with the assets of console and site.
+- `publish-monolith` + `monolith`: publishes `Monolith/Monolith.csproj`, copies `tools/metadata/` next to the binaries, `ENTRYPOINT ["dotnet", "Monolith.dll"]` (exec form, SIGTERM reaches the runner). The publish output has `hosts/<Role>/` and `wwwroot/` for the console assets and `frontend/` for the public site.
 - The migrator has its own `backend/Tools/DeploySetup/Dockerfile`.
 - `.dockerignore` excludes tests, docs, `bin/`, `obj/`, `publish/`.
 
@@ -105,7 +105,7 @@ One Dockerfile, build context = repo root, `# syntax=docker/dockerfile:1.7-labs`
 
 ## Deploy mirror (`deploy` branch)
 
-Coolify does not fetch submodules, so it builds the branch `deploy`: `.github/workflows/sync-deploy-branch.yml` copies the backend subset of `main` plus the needed paths of the framework pin (`FRAMEWORK_PATHS`) as plain files and force-pushes it. No secrets: the framework repo is public and fetched anonymously, the push uses the built-in `GITHUB_TOKEN`. Details: `backend/Tools/deploy/COOLIFY.md` § Deploy mirror.
+Coolify does not fetch submodules, so it builds the branch `deploy`: `.github/workflows/sync-deploy-branch.yml` copies the deployable subset of `main` (including `frontend/`) plus the needed paths of the framework pin (`FRAMEWORK_PATHS`) as plain files and force-pushes it. No secrets: the framework repo is public and fetched anonymously, the push uses the built-in `GITHUB_TOKEN`. Details: `backend/Tools/deploy/COOLIFY.md` § Deploy mirror.
 
 ## Env vars from Coolify
 

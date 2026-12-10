@@ -7,7 +7,7 @@
     "Meta/Audio/",
     "Meta/Images/",
     "Meta/Online/",
-    "Frontend/"
+    "Orchestration/Frontend/"
   ],
   "game_namespaces": [
     "Meta",

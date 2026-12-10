@@ -1,13 +1,12 @@
-using Frontend.Components;
-using Frontend.Services;
 using Infrastructure.Telemetry;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
 
 namespace Frontend;
 
-// The host of the public radio site: a plain web host (no Orleans, no database, not a cluster participant) that renders
-// the player and proxies /api to meta. The separate service (Orchestration/Services/Frontend) runs it alone, a monolith
+// The host of the public radio site: a plain web host (no Orleans, no database, not a cluster participant) that serves
+// the static site and proxies /api to meta. The separate service (Orchestration/Services/Frontend) runs it alone, a monolith
 // next to the cluster roles.
 public static class FrontendHost
 {
@@ -30,12 +29,6 @@ public static class FrontendHost
             throw new InvalidOperationException($"{MetaUrlKey} (the base url of meta) is not set");
 
         builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
-        builder.Services.AddScoped<RadioPlaylistCatalog>();
-
-        builder.Services.AddRazorComponents();
-
-        var site = builder.Configuration.GetSection("Site").Get<SiteOptions>() ?? new SiteOptions();
-        builder.Services.AddSingleton(site);
 
         var app = builder.Build();
 
@@ -53,18 +46,13 @@ public static class FrontendHost
             app.UseHttpsRedirection();
         }
 
-        app.UseAntiforgery();
-
-        // MapStaticAssets over UseStaticFiles: it fingerprints wwwroot at build time
-        // and serves them immutable, so a repeat visit stops spending a round trip revalidating
-        // every script. Plain UseStaticFiles sent no Cache-Control at all.
-        app.MapStaticAssets();
+        var files = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "frontend"));
+        app.Lifetime.ApplicationStopped.Register(files.Dispose);
+        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+        app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
 
         MapHealthEndpoints(app);
         MapMetaProxy(app);
-        MapSeoFiles(app);
-
-        app.MapRazorComponents<App>();
 
         return app;
     }
@@ -122,35 +110,6 @@ public static class FrontendHost
             ctx.Response.Headers.Remove("connection");
             await resp.Content.CopyToAsync(ctx.Response.Body, ctx.RequestAborted);
         });
-    }
-
-    // Generated rather than served from wwwroot: both files have to name the canonical domain,
-    // and a static copy would silently drift from Site:BaseUrl.
-    private static void MapSeoFiles(WebApplication app)
-    {
-        app.MapGet("/robots.txt", (SiteOptions options) => Results.Text(
-            $"""
-             User-agent: *
-             Allow: /
-
-             Sitemap: {options.Url("sitemap.xml")}
-
-             """,
-            "text/plain"));
-
-        app.MapGet("/sitemap.xml", (SiteOptions options) => Results.Text(
-            $"""
-             <?xml version="1.0" encoding="UTF-8"?>
-             <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-               <url>
-                 <loc>{options.Url("/")}</loc>
-                 <changefreq>daily</changefreq>
-                 <priority>1.0</priority>
-               </url>
-             </urlset>
-
-             """,
-            "application/xml"));
     }
 
     private static bool ShouldSkipProxyRequestHeader(string name)

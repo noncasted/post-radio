@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Orchestration.Frontend</AssemblyName>
+        <RootNamespace>Frontend</RootNamespace>
+    </PropertyGroup>
+
+    <Import Project="..\Roles.props"/>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <Content Include="..\..\..\frontend\**\*" Link="frontend\%(RecursiveDir)%(Filename)%(Extension)"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

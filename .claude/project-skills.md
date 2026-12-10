@@ -1,7 +1,7 @@
 # Values of this project for the shared skills
 
 The skills live in `tools/framework/.claude/skills`; what differs per game is here. post-radio is backend only: .NET 10 +
-Orleans, the Blazor site `backend/Frontend` and the console; no Unity client, no `client/`, no `shared/`. A step of a shared
+Orleans, the static site `frontend/` and the console; no Unity client, no `client/`, no `shared/`. A step of a shared
 skill about Unity, the editor, the WebGL client or the protocol does not apply here.
 
 ## commit
@@ -29,14 +29,14 @@ Only `cluster` is set: the project has no Unity editor, so the `editor` and `cop
 
 ## code-audit
 
-`.claude/code-audit.json`: the features are the folders of `backend/Meta` (`Audio`, `Images`, `Online`) and `backend/Frontend`;
+`.claude/code-audit.json`: the features are the folders of `backend/Meta` (`Audio`, `Images`, `Online`) and the site host in `backend/Orchestration/Frontend`;
 the base code is the framework (`tools/framework/backend`, `tools/framework/common`), audited in the framework, not here.
 
 ## architecture
 
 The reference of this game for a new backend feature: a grain with its state and collection - `backend/Meta/Audio/Songs/Song.cs`
 (`[State] State<SongState>`, `IStateCollection<long, SongState>`), `backend/Meta/Audio/Playlists/Playlist.cs`; a service on the
-state collection - `backend/Meta/Online`; a page of the console or the site - `backend/Frontend/Components`. Patterns that are
+state collection - `backend/Meta/Online`; a console page - `backend/Console`; the public page - `frontend/index.html`. Patterns that are
 not in this game (gameplay, client scopes, sessions): pixel-swarm.
 
 ## workflow
@@ -56,7 +56,7 @@ when it is a rule of post-radio (a rule of every game goes to the framework docs
 
 ## improve-prompt
 
-- Paths of this game: `backend/Meta/` (Audio, Images, Online), `backend/Frontend/`, `backend/Orchestration/` (Aspire, roles,
+- Paths of this game: `backend/Meta/` (Audio, Images, Online), `frontend/`, `backend/Orchestration/` (Aspire, roles,
   Extensions), `backend/Tools/` (Tests, Benchmarks, deploy); the base code is `tools/framework/backend/*` and
   `tools/framework/common` (namespace `Internal`).
 - Analogue to point at: `backend/Meta/Audio/Songs/Song.cs` (grain + `[State] State<T>` + collection).

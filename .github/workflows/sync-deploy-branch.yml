@@ -1,18 +1,19 @@
 name: Sync deploy branch
 
-# Mirrors the backend subset of `main` (with the backend part of the framework submodule as plain files) into the
+# Mirrors the deployable subset of `main` (with the backend part of the framework submodule as plain files) into the
 # orphan `deploy` branch that Coolify builds from: Coolify does not fetch submodules. The framework repository is public
 # and is fetched anonymously, so the workflow needs no secrets besides the built-in GITHUB_TOKEN of the push. The tree
 # builds both composes of backend/Tools/deploy (docker-compose.monolith.yaml, docker-compose.yaml).
 #
 # Pushing here is what triggers the Coolify deploy webhook (while the application is on the `deploy` branch), so a
-# commit that touches nothing the backend builds from does not redeploy.
+# commit that touches nothing the images build from does not redeploy.
 
 on:
   push:
     branches: [main]
     paths:
       - 'backend/**'
+      - 'frontend/**'
       - 'tools/metadata/**'
       - 'tools/framework'
       - '.dockerignore'
@@ -29,7 +30,7 @@ concurrency:
 env:
   DEPLOY_BRANCH: deploy
   # The paths of this repository the images build from (tools/metadata/songs.json is copied into the images).
-  MIRROR_PATHS: backend tools/metadata .dockerignore .editorconfig
+  MIRROR_PATHS: backend frontend tools/metadata .dockerignore .editorconfig
   # The paths of the framework the build references, under tools/framework/: the projects (backend, common, shared),
   # the props and global.json at its root (Directory.Build.props applies to every framework project,
   # backend/Directory.Packages.props imports its Directory.Packages.props) and the analyzer dll
@@ -43,16 +44,17 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout backend subset of main
+      - name: Checkout deployable subset of main
         uses: actions/checkout@v4
         with:
           path: src
           fetch-depth: 1
-          # Blobless + sparse: the runner downloads the backend sources instead of the whole tree. Cone mode always
+          # Blobless + sparse: the runner downloads the deployable sources instead of the whole tree. Cone mode always
           # materialises root files, so .dockerignore and .editorconfig come along without being listed.
           filter: blob:none
           sparse-checkout: |
             backend
+            frontend
             tools/metadata
 
       # The framework part at the commit main pins, as plain files: the deploy branch has no submodules, so Coolify

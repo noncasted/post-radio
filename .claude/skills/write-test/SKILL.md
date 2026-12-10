@@ -10,7 +10,7 @@ description: Write xUnit v3 tests for post-radio backend code (backend/Tools/Tes
 
 ## Что здесь тестируется, а что нет
 
-- Здесь: код игры - `backend/Meta` (Audio, Images, Online), `backend/Frontend`, `backend/Orchestration` (композиция ролей,
+- Здесь: код игры - `backend/Meta` (Audio, Images, Online), `backend/Orchestration` (композиция ролей,
   регистрация states), то есть то, чего нет во фреймворке.
 - Не здесь: messaging, state, transactions, side effects, execution, cluster, console, reactive-примитивы - это код фреймворка
   (`tools/framework/backend/*`, `tools/framework/common`), его тесты лежат в `tools/framework/backend/Tests` и

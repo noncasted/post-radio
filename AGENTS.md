@@ -3,7 +3,7 @@
 ## Overview
 
 Backend-only проект на **.NET 10 + Orleans + Aspire (dev) / Docker Compose + Coolify (prod) + PostgreSQL + Blazor**
-(сайт радио и консольная админка). Unity-клиента нет: `client/` и `shared/` в этом репозитории отсутствуют.
+(Blazor для консольной админки, публичный сайт на HTML, CSS и JavaScript). Unity-клиента нет: `client/` и `shared/` в этом репозитории отсутствуют.
 
 ## Framework (`tools/framework`)
 
@@ -29,10 +29,10 @@ Backend-only проект на **.NET 10 + Orleans + Aspire (dev) / Docker Compo
 - `backend/Meta/` — доменные grains игры: `Audio/` (songs, playlists, загрузка и импорт), `Images/`, `Media/`
   (`MediaStorage`), `Frontend/` (`FrontendOptions`, namespace `Cluster.Configs`), `Operations/` (`OperationProgress`);
   онлайн считает трекер фреймворка (`AddOnlineTracker`), своего `Online/` нет
-- `backend/Frontend/` — Blazor-сайт радио (библиотека `Frontend.Site`, `FrontendHost`): `Components/`, `Services/`, `Shared/`
+- `frontend/` — публичный сайт радио: `index.html`, `css/`, `js/` и статические ресурсы
 - `backend/Console/` — страницы радио в консоли фреймворка (assembly `Console.Game`): `Radio/`, `Home/`, `Actions/`
 - `backend/Orchestration/` — `Aspire/` (dev-only AppHost); библиотеки ролей с `<Role>Host.Build` (`Silo`, `Coordinator`,
-  `MetaGateway` с `Presence/ListenerPresence`, `ConsoleGateway`); exe ролей `Services/<Role>` (+ `Services/Frontend`,
+  `MetaGateway` с `Presence/ListenerPresence`, `ConsoleGateway`, `Frontend` для раздачи сайта и проксирования API); exe ролей `Services/<Role>` (+ `Services/Frontend`,
   `Services/Coordinator/config.*.json`) и `Roles.props`; `Monolith/` (`MonolithRunner`, все роли в одном процессе,
   prod); `GameComposition/` (`GameRoles`, `GameModule`); `Extensions/` (`AddServiceDefaults`, `ProjectsSetupExtensions`);
   `Dockerfile` (target `monolith`)

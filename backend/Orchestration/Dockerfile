@@ -72,8 +72,8 @@ RUN set -e; \
         /p:UseAppHost=false; \
     done
 
-# Monolith: one publish (the static web assets of the console and the site go into the manifest of Monolith itself,
-# so the wipe of the services loop is not needed), then a runtime that starts Monolith.dll with every host. Ports,
+# Monolith: one publish and a runtime that starts Monolith.dll with every host. The console uses the static web assets
+# manifest. The site is copied as a separate frontend/ directory. Ports,
 # content roots (hosts/<Tag>) and the address of meta come from the compose (Monolith:Hosts:<Tag>:Port).
 FROM restore AS publish-monolith
 ARG CONFIGURATION=Release

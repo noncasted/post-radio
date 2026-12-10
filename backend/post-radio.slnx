@@ -10,6 +10,7 @@
         <Project Path="Orchestration/ConsoleGateway/ConsoleGateway.csproj" />
         <Project Path="Orchestration/Coordinator/Coordinator.csproj" />
         <Project Path="Orchestration/Extensions/Extensions.csproj" />
+        <Project Path="Orchestration/Frontend/Frontend.csproj" />
         <Project Path="Orchestration/GameComposition/GameComposition.csproj" />
         <Project Path="Orchestration/MetaGateway/MetaGateway.csproj" />
         <Project Path="Orchestration/Monolith/Monolith.csproj" />
@@ -32,6 +33,5 @@
         <Project Path="../tools/framework/backend/ClientTelemetry/ClientTelemetry.csproj" />
     </Folder>
     <Project Path="Console/Console.csproj" />
-    <Project Path="Frontend/Frontend.csproj" />
     <Project Path="Meta/Meta.csproj" />
 </Solution>

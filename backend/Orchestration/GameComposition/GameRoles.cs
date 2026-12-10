@@ -14,7 +14,7 @@ public static class GameRoles
     // Admin console.
     public static readonly ServiceTag Console = new("Console");
 
-    // The public radio site (backend/Frontend): a plain web host, not a cluster participant (not in Required); the tag
+    // The public radio site (frontend/): a plain web host, not a cluster participant (not in Required); the tag
     // names its host in a monolith.
     public static readonly ServiceTag Frontend = new("Frontend");
 
