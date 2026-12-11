@@ -69,6 +69,12 @@ button:disabled { cursor: default; opacity: .46; }
 .station-slide-left { left: 0; }
 .station-slide-right { right: 0; }
 .station-slide-main { object-fit: contain; }
+
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+    .station-slide-side { display: none; }
+    .station-slide-main { object-fit: cover; }
+}
+
 .station-visual::after {
     content: "";
     pointer-events: none;
@@ -180,20 +186,33 @@ button:disabled { cursor: default; opacity: .46; }
 
 .track-info {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: inherit;
     gap: .12rem;
     width: 100%;
     min-width: 0;
 }
 
-.track-artist, .track-name {
+.track-artist {
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-height: 1.2em;
+    line-height: 1.2;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
 }
-.track-artist { min-height: 1.2em; line-height: 1.2; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.25rem); }
-.track-name { font-size: clamp(1.35rem, 2.2vw, 2rem); min-height: 1.15em; line-height: 1.15; font-weight: 650; letter-spacing: -.025em; }
+
+.track-name {
+    max-width: 100%;
+    min-height: 1.15em;
+    font-size: clamp(1.35rem, 2.2vw, 2rem);
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -.025em;
+    word-wrap: break-word;
+}
 
 .transport {
     display: flex;
@@ -357,6 +376,7 @@ button:disabled { cursor: default; opacity: .46; }
         min-height: 3.75rem;
         padding: 0;
         justify-items: center;
+        text-align: center;
     }
 
     .transport { width: min(100%, 21rem); padding-inline: .5rem; border-radius: 999px; }

@@ -34,7 +34,7 @@ public sealed class ChatService(
         return Send(AdminName, null, AdminName, text, true, cancellation);
     }
 
-    public async Task DeleteUserMessage(long id, CancellationToken cancellation)
+    public async Task DeleteMessage(long id, CancellationToken cancellation)
     {
         if (await storage.Remove(id, moderationLease: null, cancellation))
             feed.Announce(id);

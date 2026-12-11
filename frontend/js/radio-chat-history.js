@@ -85,12 +85,22 @@ window.radioChatHistory = function (log) {
 
     function renderMessage(item) {
         var line = document.createElement("p");
+        var time = document.createElement("time");
         var author = document.createElement("strong");
         line.className = "radio-chat-line";
         line.setAttribute("data-chat-id", item.id);
+        time.className = "radio-chat-time";
+        time.dateTime = item.sentAt;
+        time.textContent = new Date(item.sentAt).toLocaleTimeString("ru-RU", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        });
         author.textContent = item.name;
         if (item.isAdmin)
             author.className = "radio-chat-admin";
+        line.appendChild(time);
+        line.appendChild(document.createTextNode(" "));
         line.appendChild(author);
         line.appendChild(document.createTextNode(item.text));
         return line;

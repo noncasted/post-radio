@@ -62,6 +62,13 @@
     overflow-wrap: anywhere;
 }
 
+.radio-chat-time {
+    color: var(--muted);
+    font-size: .85em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .radio-chat-line strong { margin-right: .4em; color: #efdfc3; }
 .radio-chat-line .radio-chat-admin { color: #cdf6cc; }
 .radio-chat-form {

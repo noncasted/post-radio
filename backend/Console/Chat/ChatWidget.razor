@@ -228,7 +228,7 @@
         _notice = null;
         try
         {
-            await Chat.DeleteUserMessage(id, Lifetime.Token);
+            await Chat.DeleteMessage(id, Lifetime.Token);
         }
         catch (Exception exception) when (!Lifetime.IsTerminated)
         {

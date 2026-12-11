@@ -120,7 +120,7 @@ public sealed class ChatStorage(IDbSource database)
         await using var command = new NpgsqlCommand("""
             WITH removed AS (
                 DELETE FROM radio_chat
-                WHERE id = $1 AND CASE WHEN $2::timestamptz IS NULL THEN NOT is_admin ELSE moderation_due = $2 END
+                WHERE id = $1 AND ($2::timestamptz IS NULL OR moderation_due = $2)
                 RETURNING id
             )
             INSERT INTO radio_chat_removal (message_id) SELECT id FROM removed
