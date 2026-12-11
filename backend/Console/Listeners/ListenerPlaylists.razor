@@ -1,0 +1,17 @@
+@using Console.Statistics
+@using Meta.Statistics
+
+<h3 class="font-semibold">Плейлисты по времени прослушивания</h3>
+<ul class="rounded-lg border">
+    @foreach (var playlist in Playlists)
+    {
+        <li @key="playlist.Id" class="flex justify-between gap-3 border-b p-3">
+            <PlaylistLabel Id="playlist.Id" />
+            <span class="text-right">@DurationFormat.Display(playlist.Total)</span>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public required IReadOnlyList<ListenerPlaylistPlayback> Playlists { get; set; }
+}

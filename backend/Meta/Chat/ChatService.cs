@@ -1,0 +1,74 @@
+using System.Text.RegularExpressions;
+
+namespace Meta.Chat;
+
+public sealed class ChatService(
+    ChatStorage storage,
+    ChatFeed feed,
+    ChatCooldown cooldown)
+{
+    public const int NameLimit = 32;
+    public const int MessageLimit = 500;
+    public const string GuestName = "Слушатель";
+    public const string AdminName = "Админ";
+
+    private static readonly Regex InvisibleCharacters = new(
+        @"[\p{Cf}\u034f\ufe00-\ufe0f]");
+
+    public async Task<ChatSendStatus> SendGuest(string sender, string? clientId, string? name, string? text,
+        CancellationToken cancellation)
+    {
+        name = name?.Trim();
+
+        if (string.IsNullOrEmpty(name))
+            name = GuestName;
+
+        if (name.Length > NameLimit || name.Any(char.IsControl) || IsReservedName(name))
+            return ChatSendStatus.Invalid;
+
+        return await Send(sender, clientId, name, text, false, cancellation);
+    }
+
+    public Task<ChatSendStatus> SendAdmin(string? text, CancellationToken cancellation)
+    {
+        return Send(AdminName, null, AdminName, text, true, cancellation);
+    }
+
+    public async Task DeleteMessage(long id, CancellationToken cancellation)
+    {
+        if (await storage.Remove(id, moderationLease: null, cancellation))
+            feed.Announce(id);
+    }
+
+    private static bool IsReservedName(string name)
+    {
+        var visibleName = string.Concat(InvisibleCharacters.Replace(name, "").Where(character => !char.IsWhiteSpace(character)));
+        return visibleName.Contains(AdminName, StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Aдмин", StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Admin", StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains("Аdmin", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task<ChatSendStatus> Send(string sender, string? clientId, string name, string? text, bool isAdmin,
+        CancellationToken cancellation)
+    {
+        text = text?.Trim();
+
+        if (string.IsNullOrEmpty(text) || text.Length > MessageLimit || text.Any(char.IsControl))
+            return ChatSendStatus.Invalid;
+
+        if (ChatSymbolArt.ContainsDrawing(text))
+            return ChatSendStatus.SymbolArtBlocked;
+
+        if (ChatLinks.ContainsLink(InvisibleCharacters.Replace(name, "")) ||
+            ChatLinks.ContainsLink(InvisibleCharacters.Replace(text, "")))
+            return ChatSendStatus.LinkBlocked;
+
+        if (!cooldown.TryAcquire(sender))
+            return ChatSendStatus.RateLimited;
+
+        var message = await storage.Append(name, text, isAdmin, clientId, cancellation);
+        feed.Announce(message.Id);
+        return ChatSendStatus.Sent;
+    }
+}

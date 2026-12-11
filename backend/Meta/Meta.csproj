@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <AssemblyName>Meta</AssemblyName>
+        <RootNamespace>Meta</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="../../docs/image-catalog.json" LogicalName="Meta.Images.image-catalog.json"/>
+        <EmbeddedResource Include="Chat/tlds-alpha-by-domain.txt" LogicalName="Meta.Chat.tlds-alpha-by-domain.txt"/>
+        <InternalsVisibleTo Include="Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="SoundCloudExplode"/>
+        <PackageReference Include="Npgsql"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+    </ItemGroup>
+
+</Project>

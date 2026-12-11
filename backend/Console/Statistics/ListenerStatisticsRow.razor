@@ -1,0 +1,19 @@
+@using Meta.Statistics
+
+<tr class="border-b">
+    <th scope="row" class="p-3 text-left font-mono font-medium" title="@Row.Id">@(Row.Id.ToString("N")[..12])</th>
+    <td class="p-3 text-right">@Row.Sessions.ToString("N0")</td>
+    <td class="p-3 text-right">@DurationFormat.Display(Row.Total)</td>
+    <td class="p-3">
+        <ul class="flex flex-wrap gap-2">
+            @foreach (var id in Row.Playlists)
+            {
+                <li @key="id" class="rounded-md border px-2 py-1"><PlaylistLabel Id="id" /></li>
+            }
+        </ul>
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public required PlaybackListener Row { get; set; }
+}

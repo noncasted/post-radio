@@ -1,0 +1,49 @@
+.console-chat {
+    display: grid;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--card);
+    color: var(--card-foreground);
+}
+.console-chat > header, .console-chat-form { display: flex; align-items: center; gap: .6rem; }
+.console-chat > header { justify-content: space-between; }
+.console-chat h2 { font-size: 1rem; font-weight: 650; }
+.console-chat-history {
+    height: clamp(13rem, 42vh, 29rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: .6rem;
+}
+.console-chat-history ol { list-style: none; margin: 0; padding: 0; }
+.console-chat-message { padding: .4rem .1rem; overflow-wrap: anywhere; }
+.console-chat-message + .console-chat-message { border-top: 1px solid var(--border); }
+.console-chat-message-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.console-chat-client-id { font-size: .75rem; color: var(--muted-foreground); }
+.console-chat-message a.console-chat-client-id { text-decoration: underline; text-underline-offset: .15em; }
+.console-chat-message a.console-chat-client-id:hover, .console-chat-message a.console-chat-client-id:focus-visible { color: var(--foreground); }
+.console-chat-tag {
+    padding: .05rem .35rem;
+    border: 1px solid var(--border);
+    border-radius: .35rem;
+    background: var(--muted);
+    font-size: .75rem;
+}
+.console-chat-message time { font-size: .75rem; color: var(--muted-foreground); margin-left: .25rem; }
+.console-chat-delete { margin-left: auto; font-size: .75rem; color: var(--muted-foreground); cursor: pointer; }
+.console-chat-delete:hover, .console-chat-delete:focus-visible { color: var(--foreground); text-decoration: underline; }
+.console-chat-admin { color: #86efac; }
+.console-chat-form input { flex: 1; min-width: 0; background: var(--background); }
+.console-chat-form input, .console-chat-form button {
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: .45rem .6rem;
+}
+.console-chat-form button { background: var(--primary); color: var(--primary-foreground); }
+.console-chat-form button:disabled { opacity: .65; }
+.console-chat-link { color: var(--primary); cursor: pointer; }
+.console-chat-link:hover { text-decoration: underline; }

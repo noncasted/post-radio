@@ -1,0 +1,50 @@
+# Build artefacts
+**/bin/
+**/obj/
+**/out/
+**/.vs/
+**/.vscode/
+**/.idea/
+
+# Keep root ./publish/ — it is populated by tools/publish-local.sh and used by Dockerfile.prebuilt.
+# Nested publish folders (under projects) are already excluded by **/bin/.
+
+# Aspire publish artefacts
+**/aspire-output/
+
+# Unity client is not needed for backend images
+client/
+# ...nor the Unity part of the framework submodule (forked packages are hundreds of MB)
+tools/framework/client/
+# ...except the code rules backend/Directory.Build.props compiles with
+!tools/framework/client/core/Analyzers/Framework.Analyzers.dll
+tools/framework/.build/
+
+# Git
+.git/
+.gitignore
+.gitattributes
+.gitmodules
+
+# Docs / tasks
+docs/*
+!docs/image-catalog.json
+**/*.md
+
+# Editor state
+**/.DS_Store
+**/*.user
+**/*.userprefs
+**/*.swp
+**/*.swo
+
+# Tests (not referenced by production services)
+backend/Tools/Tests/
+
+# Local config
+**/appsettings.local.json
+**/launchSettings.json
+
+# Telemetry / logs
+.telemetry/
+**/*.log

@@ -1,0 +1,24 @@
+# Test Coverage Tracker
+
+This project contains only the tests of the post-radio code. The framework code (messaging, state, transactions, side
+effects, execution, cluster, reactive primitives) is tested in the framework: `tools/framework/backend/Tests`,
+`tools/framework/common/Tests~`.
+
+- `Meta/Audio/` - audio domain: [audio.md](audio.md).
+- `Meta/Online/` - listener presence of the meta host: [online.md](online.md).
+- `Fixtures/`, `Grains/` - the in-process Orleans cluster over PostgreSQL (Testcontainers) and its test grains, the
+  pixel-swarm layout: [infrastructure.md](infrastructure.md).
+
+## How to run
+
+`dotnet test` does not work on this SDK; build and run the test exe (`.claude/docs/TESTING.md`):
+
+```bash
+dotnet build backend/Tools/Tests/Tests.csproj
+
+# Everything (integration tests need Docker)
+backend/Tools/Tests/bin/Debug/net10.0/Tests
+
+# Fast unit tests of the audio domain
+backend/Tools/Tests/bin/Debug/net10.0/Tests --filter-namespace "Tests.Meta.Audio"
+```

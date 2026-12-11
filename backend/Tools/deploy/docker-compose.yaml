@@ -1,0 +1,272 @@
+# Production deployment for Coolify, separate services (the fallback mode; the normal mode is the monolith,
+# docker-compose.monolith.yaml).
+#
+# Deploy via Coolify → Build Pack: Docker Compose → Base Directory: /backend/Tools/deploy, Compose Location: /docker-compose.yaml.
+# Configure environment variables in the Coolify UI (see .env.example / COOLIFY.md).
+#
+# Local smoke test (run from repo root):
+#   docker compose --env-file backend/Tools/deploy/.env.local \
+#     -f backend/Tools/deploy/docker-compose.yaml \
+#     -f backend/Tools/deploy/docker-compose.local.yaml up --build
+
+name: post-radio
+
+# Dedicated Coolify Destination network. Keep every service on this
+# external network so Coolify Traefik, managed Postgres and our containers all
+# resolve/reach each other deterministically. The .NET services also join
+# `observability`, the logs and traces stack of the host
+# (tools/framework/.agents/docs/OBSERVABILITY.md), the own network first by
+# priority (otherwise a short name like `silo` may resolve to another game of the host).
+networks:
+  post-radio-production:
+    external: true
+  observability:
+    external: true
+
+x-service-build: &service-build
+  # Compose file lives at backend/Tools/deploy/, build context is the repo root.
+  context: ../../..
+  dockerfile: ./backend/Orchestration/Dockerfile
+
+x-telemetry-env: &telemetry-env
+  # Logs and traces to the router of the observability stack (OTLP/HTTP protobuf only:
+  # VictoriaLogs rejects OTLP JSON), metrics off (the stack stores none).
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otlp:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_RESOURCE_ATTRIBUTES: service.namespace=post-radio,deployment.environment=production
+  OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: in_memory
+  Telemetry__ExportMetrics: "false"
+
+x-service-env: &service-env
+  <<: *telemetry-env
+  ASPNETCORE_ENVIRONMENT: Production
+  ASPNETCORE_URLS: http://0.0.0.0:8080
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  DOTNET_RUNNING_IN_CONTAINER: "true"
+  Orleans__ClusterId: post-radio
+  Orleans__ServiceId: post-radio
+  ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+  postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+  MediaStorage__RootPath: /app/media
+  # Optional SoundCloud session settings. Blank means anonymous + direct, which is
+  # what makes SoundCloud serve 30s previews (policy SNIP) for restricted tracks.
+  Audio__SoundCloudAuthorization: ${SOUNDCLOUD_AUTH}
+  Audio__Socks5Proxy: ${SOUNDCLOUD_PROXY}
+
+x-service-networks: &service-networks
+  post-radio-production:
+    gw_priority: 100
+  observability: {}
+
+x-traefik-network-labels: &traefik-network-labels
+  - "traefik.docker.network=post-radio-production"
+
+services:
+  pgbouncer:
+    # The image the dev cluster uses (Aspire PgBouncerFactory).
+    image: edoburu/pgbouncer:v1.26.1-p0
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      LISTEN_PORT: "6432"
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: "200"
+      DEFAULT_POOL_SIZE: "20"
+      SERVER_TLS_SSLMODE: prefer
+    extra_hosts:
+      # Allow DB_HOST=host.docker.internal to resolve to the Docker host on Linux.
+      # Safe on macOS/Windows where the name is built-in.
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "6432"
+    restart: unless-stopped
+    networks:
+      - post-radio-production
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${DB_USER} || exit 1" ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+
+  migrator:
+    build:
+      context: ../../..
+      dockerfile: ./backend/Tools/DeploySetup/Dockerfile
+    image: post-radio/migrator:latest
+    environment:
+      ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+      postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - post-radio-production
+
+  silo:
+    build:
+      <<: *service-build
+      args:
+        ASSEMBLY_NAME: Silo
+    image: post-radio/silo:latest
+    environment:
+      <<: *service-env
+      SERVICE_NAME: silo
+    expose:
+      - "8080"
+    volumes:
+      - media-data:/app/media
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks: *service-networks
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+  coordinator:
+    build:
+      <<: *service-build
+      args:
+        ASSEMBLY_NAME: Coordinator
+    image: post-radio/coordinator:latest
+    environment:
+      <<: *service-env
+      SERVICE_NAME: coordinator
+    expose:
+      - "8080"
+    volumes:
+      - media-data:/app/media
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: *service-networks
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+  meta:
+    build:
+      <<: *service-build
+      args:
+        ASSEMBLY_NAME: MetaGateway
+    image: post-radio/meta:latest
+    environment:
+      <<: *service-env
+      SERVICE_NAME: meta
+      Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
+      # The browser reaches meta only through the /api proxy of the site (same
+      # origin, server to server): no browser origin (AllowedOrigins.NoBrowserOrigins).
+      Cors__AllowedOrigins: none
+      SERVICE_FQDN_META_8080: /
+    expose:
+      - "8080"
+    volumes:
+      - media-data:/app/media
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: *service-networks
+    labels: *traefik-network-labels
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+  console:
+    build:
+      <<: *service-build
+      args:
+        ASSEMBLY_NAME: ConsoleGateway
+    image: post-radio/console:latest
+    environment:
+      <<: *service-env
+      SERVICE_NAME: console
+      Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
+      CONSOLE_TOKEN: ${CONSOLE_TOKEN}
+      # The HttpClient "meta" of the console (service discovery of http://meta).
+      services__meta__http__0: http://meta:8080
+      SERVICE_FQDN_CONSOLE_8080: /
+    expose:
+      - "8080"
+    user: root
+    volumes:
+      # Persist DataProtection keyring across redeploys so Blazor auth and
+      # antiforgery cookies survive container replacement.
+      - console-keys:/root/.aspnet/DataProtection-Keys
+      - media-data:/app/media
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      silo:
+        condition: service_healthy
+      coordinator:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: *service-networks
+    labels: *traefik-network-labels
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+  frontend:
+    build:
+      <<: *service-build
+      args:
+        ASSEMBLY_NAME: Frontend
+    image: post-radio/frontend:latest
+    environment:
+      <<: *telemetry-env
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      DOTNET_RUNNING_IN_CONTAINER: "true"
+      SERVICE_NAME: frontend
+      services__meta__http__0: http://meta:8080
+      SERVICE_FQDN_FRONTEND_8080: /
+    expose:
+      - "8080"
+    depends_on:
+      meta:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: *service-networks
+    labels: *traefik-network-labels
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://localhost:8080/ready || exit 1" ]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  console-keys:
+  media-data:

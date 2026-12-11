@@ -1,0 +1,149 @@
+@using global::Meta.Images
+@using global::Meta.Media
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+
+<div class="image-preview-metadata" aria-live="polite">
+    @if (_error != null)
+    {
+        <p role="alert">@_error</p>
+    }
+    else if (_metadata is { } data)
+    {
+        <dl>
+            <dt>ID</dt>
+            <dd><code>@data.Id</code></dd>
+            <dt>Size</dt>
+            <dd>@data.SizeBytes.ToString("N0") bytes</dd>
+            <dt>Resolution</dt>
+            <dd>@(data.Width is int width ? $"{width} × {data.Height}" : _readingResolution ? "Reading…" : "Unknown")</dd>
+            <dt>Uploaded</dt>
+            <dd>@(data.UploadedAtUtc is DateTime uploaded ? FormatDate(uploaded) : "Unknown")</dd>
+            @if (data.UploadedAtUtc == null)
+            {
+                <dt>File modified</dt>
+                <dd>@FormatDate(data.LastModifiedUtc)</dd>
+            }
+            <dt>Category</dt>
+            <dd>@CategoryLabel(data.Category)</dd>
+            <dt>Mood</dt>
+            <dd>@MoodLabel(data.Mood)</dd>
+            <dt>Description</dt>
+            <dd>@(data.Description ?? "Unreviewed")</dd>
+            <dt>Source</dt>
+            <dd>
+                @if (WebUrl(data.SourcePage ?? data.SourceImageUrl) is { } url)
+                {
+                    <a href="@url" target="_blank" rel="noopener noreferrer">@(new Uri(url).Host)</a>
+                }
+                else
+                {
+                    <span>Unknown</span>
+                }
+            </dd>
+        </dl>
+    }
+    else
+    {
+        <p>Loading image details…</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string ImageKey { get; set; }
+    [Parameter, EditorRequired] public required string ImageUrl { get; set; }
+    [Parameter, EditorRequired] public ImageLocation Location { get; set; }
+
+    [Inject] private ImageMetadataService Metadata { get; init; } = null!;
+    [Inject] private IJSRuntime JS { get; init; } = null!;
+    [Inject] private ILogger<ImagePreviewMetadata> Logger { get; init; } = null!;
+
+    private readonly CancellationTokenSource _closed = new();
+    private ImageMetadataState? _metadata;
+    private string? _error;
+    private bool _readingResolution;
+
+    private sealed record ImageResolution(int Width, int Height);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+
+        var cancellationToken = _closed.Token;
+        try
+        {
+            _metadata = await Metadata.Load(ImageKey, Location, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (_metadata.Width == null)
+            {
+                _readingResolution = true;
+                StateHasChanged();
+                var resolutions = await JS.InvokeAsync<ImageResolution?[]>(
+                    "readImageResolutions", cancellationToken, (object)new[] { ImageUrl });
+                if (resolutions[0] is { Width: > 0, Height: > 0 } resolution)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    _metadata = await Metadata.RecordResolution(_metadata.Id, resolution.Width, resolution.Height);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+
+            Logger.LogWarning(ex,
+                "Could not load preview metadata for image {ImageKey} in {Location}", ImageKey, Location);
+            if (_metadata == null)
+                _error = "Image details could not be loaded.";
+        }
+        finally
+        {
+            _readingResolution = false;
+        }
+
+        if (!cancellationToken.IsCancellationRequested)
+            StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _closed.Cancel();
+        _closed.Dispose();
+    }
+
+    private static string FormatDate(DateTime date) => $"{date:u}";
+
+    private static string? WebUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme is "http" or "https")
+            ? uri.AbsoluteUri
+            : null;
+
+    private static string CategoryLabel(ImageCategory? category) => category switch
+    {
+        ImageCategory.Building => "Building",
+        ImageCategory.Cityscape => "Cityscape",
+        ImageCategory.AnimeGirl => "Anime girl",
+        ImageCategory.AltGirl => "Alt girl",
+        ImageCategory.Wojak => "Wojak",
+        ImageCategory.Meme => "Meme",
+        ImageCategory.Other => "Other",
+        _ => "Unreviewed"
+    };
+
+    private static string MoodLabel(ImageMood? mood) => mood switch
+    {
+        ImageMood.VerySad => "−2 · Very sad",
+        ImageMood.Sad => "−1 · Sad",
+        ImageMood.Neutral => "0 · Neutral",
+        ImageMood.Upbeat => "+1 · Upbeat",
+        ImageMood.Cheerful => "+2 · Cheerful",
+        _ => "Unreviewed"
+    };
+}

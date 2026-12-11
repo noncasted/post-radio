@@ -1,0 +1,177 @@
+@page "/statistics"
+@using Meta.Statistics
+@using Microsoft.Extensions.Logging
+@implements IDisposable
+
+<PageTitle>Radio Statistics</PageTitle>
+<PageHeader Title="Radio Statistics" />
+
+<div class="container mx-auto max-w-5xl px-4 py-4 flex flex-col gap-6">
+    <form class="rounded-lg border bg-card p-4 flex flex-wrap items-end gap-3"
+          @onsubmit="Load" @onsubmit:preventDefault>
+        <label class="flex flex-col gap-2 text-sm">
+            From (UTC)
+            <input type="date" class="rounded-md border bg-background p-2" max="@DateValue(Today)"
+                   @bind="_from" disabled="@_isLoading" required />
+        </label>
+        <label class="flex flex-col gap-2 text-sm">
+            Through (UTC)
+            <input type="date" class="rounded-md border bg-background p-2" max="@DateValue(Today)"
+                   @bind="_through" disabled="@_isLoading" required />
+        </label>
+        <BbButton Type="ButtonType.Submit" Disabled="@_isLoading">Apply</BbButton>
+        <BbButton Variant="ButtonVariant.Outline" Disabled="@_isLoading"
+                  @onclick="() => SetPreset(1)">Today</BbButton>
+        <BbButton Variant="ButtonVariant.Outline" Disabled="@_isLoading"
+                  @onclick="() => SetPreset(7)">7 days</BbButton>
+        <BbButton Variant="ButtonVariant.Outline" Disabled="@_isLoading"
+                  @onclick="() => SetPreset(30)">30 days</BbButton>
+    </form>
+
+    @if (_validationError is not null)
+    {
+        <p role="alert" class="text-sm text-destructive">@_validationError</p>
+    }
+
+    @if (_validationError is not null && (_online is not null || _playback is not null))
+    {
+        <p class="text-sm text-muted-foreground">Showing the last applied dates, @_appliedFrom through @_appliedThrough (UTC).</p>
+    }
+
+    <nav aria-label="Statistics dashboards" class="flex flex-wrap gap-2 border-b pb-3">
+        @foreach (var dashboard in Enum.GetValues<Dashboard>())
+        {
+            <button type="button" class="@DashboardClass(dashboard)"
+                    aria-pressed="@(_dashboard == dashboard ? "true" : "false")"
+                    @onclick="() => _dashboard = dashboard">@dashboard</button>
+        }
+    </nav>
+
+    @if (_isLoading)
+    {
+        <p role="status" class="py-8 text-center text-muted-foreground">Loading statistics…</p>
+    }
+    else if (_dashboard == Dashboard.Online && _online is not null)
+    {
+        <OnlineDashboard Report="_online" Days="_days" />
+    }
+    else if (_dashboard != Dashboard.Online && _playback is { Sessions: > 0 })
+    {
+        @switch (_dashboard)
+        {
+            case Dashboard.Sessions:
+                <SessionsDashboard Report="_playback" />
+                break;
+            case Dashboard.Playlists:
+                <PlaylistsDashboard Report="_playback" @bind-SelectedPlaylist="_selectedPlaylist" />
+                break;
+            case Dashboard.Listeners:
+                <ListenersDashboard Report="_playback" />
+                break;
+        }
+    }
+    else if (_dashboard != Dashboard.Online && _playback is not null)
+    {
+        <p class="rounded-lg border p-6 text-muted-foreground">
+            No playback samples in this period. Session and playlist history starts when playback reporting is enabled.
+        </p>
+    }
+    else
+    {
+        <p role="alert" class="rounded-lg border p-6 text-destructive">Could not load this dashboard. Apply the dates to retry.</p>
+    }
+</div>
+
+@code {
+    [Inject] private OnlineHistory Online { get; set; } = null!;
+    [Inject] private PlaybackStatistics Playback { get; set; } = null!;
+    [Inject] private ILogger<Statistics> Logger { get; set; } = null!;
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private DateOnly? _from = Today.AddDays(-6);
+    private DateOnly? _through = Today;
+    private string? _appliedFrom;
+    private string? _appliedThrough;
+    private Dashboard _dashboard;
+    private Guid? _selectedPlaylist;
+    private OnlineReport? _online;
+    private PlaybackReport? _playback;
+    private string? _validationError;
+    private bool _isLoading;
+    private int _days;
+
+    private enum Dashboard { Online, Sessions, Playlists, Listeners }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    protected override Task OnInitializedAsync() => Load();
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+
+    private Task SetPreset(int days)
+    {
+        _through = Today;
+        _from = _through.Value.AddDays(1 - days);
+        return Load();
+    }
+
+    private async Task Load()
+    {
+        if (_isLoading)
+            return;
+
+        if (_from is not { } from || _through is not { } through || from > through || through > Today ||
+            through.DayNumber - from.DayNumber >= OnlineHistory.MaxDays)
+        {
+            _validationError = $"Choose dates in order, through today, spanning up to {OnlineHistory.MaxDays} days.";
+            return;
+        }
+
+        _validationError = null;
+        _appliedFrom = DateValue(from);
+        _appliedThrough = DateValue(through);
+        _isLoading = true;
+        _days = through.DayNumber - from.DayNumber + 1;
+        var cancellationToken = _lifetime.Token;
+
+        try
+        {
+            var online = TryLoad(() => Online.Read(from, through, _days == 1), "online", cancellationToken);
+            var playback = TryLoad(() => Playback.Read(from, through, cancellationToken), "playback", cancellationToken);
+            await Task.WhenAll(online, playback);
+            _online = await online;
+            _playback = await playback;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<T?> TryLoad<T>(Func<Task<T>> read, string section, CancellationToken cancellationToken) where T : class
+    {
+        try
+        {
+            return await read();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load radio {Section} statistics", section);
+            return null;
+        }
+    }
+
+    private string DashboardClass(Dashboard dashboard) => dashboard == _dashboard
+        ? "rounded-md border bg-muted px-4 py-2 text-sm font-semibold"
+        : "rounded-md px-4 py-2 text-sm text-muted-foreground hover:bg-muted";
+
+    private static string DateValue(DateOnly date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+}

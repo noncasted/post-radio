@@ -1,0 +1,142 @@
+@using Console.Statistics
+@using Internal
+@using Meta.Chat
+@using Meta.Listeners
+@using Meta.Statistics
+@using Microsoft.Extensions.Logging
+@inherits UiComponent
+
+@if (_isLoading)
+{
+    <p role="status">Загрузка профиля…</p>
+    return;
+}
+
+@if (_playback is not { } playback)
+{
+    <div role="alert" class="rounded-lg border p-4">
+        <p>Не удалось загрузить профиль.</p>
+        <button type="button" class="underline" @onclick="Load">Повторить</button>
+    </div>
+    return;
+}
+
+<section class="rounded-lg border bg-card p-4 flex flex-col gap-4">
+    <div>
+        <h2 class="text-xl font-semibold">@(_activity?.LatestName ?? "Слушатель")</h2>
+        <p class="font-mono text-sm break-all">ID @ClientId</p>
+    </div>
+    <form class="flex flex-wrap items-end gap-3" @onsubmit="Save" @onsubmit:preventDefault>
+        <label class="flex flex-col gap-2 text-sm">
+            Тег в админском чате
+            <input class="rounded-md border bg-background p-2" placeholder="Например, Глеб" disabled="@_saving"
+                   maxlength="@ListenerTags.MaxTagLength" @bind="_tag" @bind:event="oninput" />
+        </label>
+        <BbButton Type="ButtonType.Submit" Disabled="@_saving">Сохранить</BbButton>
+    </form>
+    @if (_notice is not null)
+    {
+        <p role="status" class="text-sm">@_notice</p>
+    }
+</section>
+
+<section class="rounded-lg border bg-card p-4 flex flex-col gap-4" aria-label="Статистика слушателя">
+    <dl class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <StatisticTile Label="Первое действие" Value="@FormatDate(FirstRecordedAt(playback.FirstPlayedAt, _activity?.FirstMessageAt))" />
+        <StatisticTile Label="Последнее сообщение" Value="@FormatDate(_activity?.LastMessageAt)" />
+        <StatisticTile Label="Последнее прослушивание" Value="@FormatDate(playback.LastPlayedAt)" />
+        <StatisticTile Label="Время прослушивания" Value="@DurationFormat.Display(playback.Total)" />
+        <StatisticTile Label="Сеансы прослушивания" Value="@playback.Sessions.ToString("N0")" />
+    </dl>
+    <p class="text-sm text-muted-foreground">Первое действие определяется по истории чата и прослушиваний.</p>
+    @if (playback.LastPlaylistId is { } lastPlaylistId)
+    {
+        <p>Последний плейлист <PlaylistLabel Id="lastPlaylistId" /></p>
+        <ListenerPlaylists Playlists="playback.Playlists" />
+    }
+    else
+    {
+        <p class="text-muted-foreground">Прослушивания пока не зафиксированы.</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required string ClientId { get; set; }
+    [Parameter, EditorRequired] public required Guid ListenerId { get; set; }
+    [Inject] private ChatStorage Chat { get; set; } = null!;
+    [Inject] private PlaybackStatistics Playback { get; set; } = null!;
+    [Inject] private ListenerTags Tags { get; set; } = null!;
+    [Inject] private ILogger<ListenerDetails> Logger { get; set; } = null!;
+
+    private ChatListenerActivity? _activity;
+    private ListenerPlayback? _playback;
+    private string _tag = "";
+    private string? _notice;
+    private bool _isLoading = true;
+    private bool _saving;
+
+    protected override Task OnSetup(IReadOnlyLifetime lifetime) => Load();
+
+    private async Task Load()
+    {
+        _isLoading = true;
+        var cancellation = Lifetime.Token;
+        try
+        {
+            var activity = Chat.ReadListenerActivity(ClientId, cancellation);
+            var playback = Playback.ReadListener(ListenerId, cancellation);
+            var tag = Tags.Read(ClientId, cancellation);
+            await Task.WhenAll(activity, playback, tag);
+            _activity = await activity;
+            _tag = await tag ?? "";
+            _playback = await playback;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Could not load listener profile");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task Save()
+    {
+        if (_saving)
+            return;
+
+        _saving = true;
+        _notice = null;
+        var cancellation = Lifetime.Token;
+        var tag = _tag.Trim();
+        try
+        {
+            await Tags.Save(ClientId, tag, cancellation);
+            _tag = tag;
+            _notice = tag.Length == 0 ? "Тег удалён." : "Тег сохранён.";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            Logger.LogWarning(exception, "Could not save listener tag");
+            _notice = "Не удалось сохранить тег.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static DateTime? FirstRecordedAt(DateTime? playbackAt, DateTime? messageAt)
+    {
+        return messageAt is null || playbackAt < messageAt ? playbackAt : messageAt;
+    }
+
+    private static string FormatDate(DateTime? date) => date?.ToString("dd.MM.yyyy HH:mm 'UTC'") ?? "Нет данных";
+}

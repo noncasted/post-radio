@@ -1,0 +1,184 @@
+# Production deploy of the backend as a monolith: pgbouncer, migrator and ONE container `backend` that runs every
+# host (Orchestration/Monolith, MonolithRunner of the framework: tools/framework/.agents/docs/BACKEND_CLUSTER.md § Monolith):
+# silo, coordinator, meta, console and the public site (Frontend). The separate services stay in docker-compose.yaml
+# (the fallback mode); this file is the other compose location of the same Coolify application.
+#
+# Coolify: literals instead of ${NAME:-default} (Coolify keeps the first value it saw of a default); ${NAME:?} only for
+# the variables set in the Coolify UI. Networks: the external Destination network `post-radio-production`, and
+# `observability` of the logs and traces stack of the host (tools/framework/.agents/docs/OBSERVABILITY.md) for `backend`.
+
+name: post-radio
+
+networks:
+  post-radio-production:
+    external: true
+  observability:
+    external: true
+
+services:
+  pgbouncer:
+    # The image the dev cluster uses (Aspire PgBouncerFactory).
+    image: edoburu/pgbouncer:v1.26.1-p0
+    environment:
+      DB_HOST: ${DB_HOST:?}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:?}
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      DB_NAME: ${DB_NAME:?}
+      LISTEN_PORT: "6432"
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: "200"
+      DEFAULT_POOL_SIZE: "20"
+      SERVER_TLS_SSLMODE: prefer
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    expose:
+      - "6432"
+    restart: unless-stopped
+    networks:
+      - post-radio-production
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 6432 -U ${DB_USER:?} || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  migrator:
+    build:
+      context: ../../..
+      dockerfile: ./backend/Tools/DeploySetup/Dockerfile
+    image: post-radio/migrator:latest
+    environment:
+      ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME:?};Username=${DB_USER:?};Password=${DB_PASSWORD:?}"
+      postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME:?};Username=${DB_USER:?};Password=${DB_PASSWORD:?}"
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - post-radio-production
+
+  # Every host in one process, one port per host (Monolith:Hosts:<Tag>:Port): meta 8081, console 8082, frontend (the
+  # site) 8083, silo 8084, coordinator 8085. Public: meta, console and the site, routed by the Traefik labels below.
+  backend:
+    build:
+      context: ../../..
+      dockerfile: ./backend/Orchestration/Dockerfile
+      target: monolith
+    image: post-radio/monolith:latest
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      DOTNET_RUNNING_IN_CONTAINER: "true"
+      # Workstation GC: less idle memory than the server GC (tools/framework/backend/measurements/RESULTS.md).
+      DOTNET_gcServer: "0"
+      # service.name of the spans and metrics of the process; the runner names the logs of each host by its role.
+      SERVICE_NAME: post-radio
+      Monolith__Hosts__Meta__Port: "8081"
+      Monolith__Hosts__Console__Port: "8082"
+      Monolith__Hosts__Frontend__Port: "8083"
+      Monolith__Hosts__Silo__Port: "8084"
+      Monolith__Hosts__Coordinator__Port: "8085"
+      # The site proxies /api to meta and the console reaches meta by the HttpClient "meta" (service discovery of
+      # http://meta): in one process both are the meta port above.
+      services__meta__http__0: http://localhost:8081
+      # Logs and traces to the router of the observability stack (OTLP/HTTP protobuf only: VictoriaLogs rejects OTLP
+      # JSON), metrics off (the stack stores none).
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otlp:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_RESOURCE_ATTRIBUTES: service.namespace=post-radio,deployment.environment=production
+      OTEL_DOTNET_EXPERIMENTAL_OTLP_RETRY: in_memory
+      Telemetry__ExportMetrics: "false"
+      ConnectionStrings__postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME:?};Username=${DB_USER:?};Password=${DB_PASSWORD:?}"
+      postgres: "Host=pgbouncer;Port=6432;Database=${DB_NAME:?};Username=${DB_USER:?};Password=${DB_PASSWORD:?}"
+      Orleans__ClusterId: post-radio
+      Orleans__ServiceId: post-radio
+      # The browser reaches meta only through the /api proxy of the site (same origin, server to server), so no
+      # browser origin is allowed on meta (AllowedOrigins.NoBrowserOrigins).
+      Cors__AllowedOrigins: none
+      CONSOLE_TOKEN: ${CONSOLE_TOKEN:?}
+      Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
+      # One media folder for every cluster host (the volume media-data, as /app/media of the services).
+      MediaStorage__RootPath: /app/media
+      # Optional SoundCloud session settings (empty -> anonymous and direct, see COOLIFY.md).
+      Audio__SoundCloudAuthorization: ${SOUNDCLOUD_AUTH}
+      Audio__Socks5Proxy: ${SOUNDCLOUD_PROXY}
+    expose:
+      - "8081"
+      - "8082"
+      - "8083"
+      - "8084"
+      - "8085"
+    user: root
+    volumes:
+      # DataProtection keyring of the console (auth + antiforgery cookies), the volume of `console` in
+      # docker-compose.yaml: with the fixed application name of ConsoleHost (post-radio-console) the cookies survive
+      # the switch between the two modes. The site keeps its keys in the same folder (its own purpose).
+      - console-keys:/root/.aspnet/DataProtection-Keys
+      - media-data:/app/media
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    # SIGTERM: the runner stops every host and exits 0.
+    stop_grace_period: 30s
+    networks:
+      post-radio-production:
+        gw_priority: 100
+      observability: {}
+    # Routing by hand: Coolify keeps one port per service (the API drops ":port" of the Domains), so the three public
+    # hosts get their routers here and the Domains of `backend` stay empty in Coolify. The names mirror the labels
+    # Coolify generates (entry points http / https, resolver letsencrypt).
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=post-radio-production"
+      - "traefik.http.middlewares.post-radio-to-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.post-radio-gzip.compress.excludedcontenttypes=text/event-stream"
+      - "traefik.http.routers.post-radio-meta-http.entryPoints=http"
+      - "traefik.http.routers.post-radio-meta-http.rule=Host(`meta.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-meta-http.middlewares=post-radio-to-https"
+      - "traefik.http.routers.post-radio-meta-http.service=post-radio-meta"
+      - "traefik.http.routers.post-radio-meta.entryPoints=https"
+      - "traefik.http.routers.post-radio-meta.rule=Host(`meta.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-meta.middlewares=post-radio-gzip"
+      - "traefik.http.routers.post-radio-meta.service=post-radio-meta"
+      - "traefik.http.routers.post-radio-meta.tls=true"
+      - "traefik.http.routers.post-radio-meta.tls.certresolver=letsencrypt"
+      - "traefik.http.services.post-radio-meta.loadbalancer.server.port=8081"
+      - "traefik.http.routers.post-radio-console-http.entryPoints=http"
+      - "traefik.http.routers.post-radio-console-http.rule=Host(`console.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-console-http.middlewares=post-radio-to-https"
+      - "traefik.http.routers.post-radio-console-http.service=post-radio-console"
+      - "traefik.http.routers.post-radio-console.entryPoints=https"
+      - "traefik.http.routers.post-radio-console.rule=Host(`console.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-console.middlewares=post-radio-gzip"
+      - "traefik.http.routers.post-radio-console.service=post-radio-console"
+      - "traefik.http.routers.post-radio-console.tls=true"
+      - "traefik.http.routers.post-radio-console.tls.certresolver=letsencrypt"
+      - "traefik.http.services.post-radio-console.loadbalancer.server.port=8082"
+      - "traefik.http.routers.post-radio-site-http.entryPoints=http"
+      - "traefik.http.routers.post-radio-site-http.rule=Host(`post-radio.ru`) || Host(`www.post-radio.ru`) || Host(`post-radio.com`) || Host(`www.post-radio.com`)"
+      - "traefik.http.routers.post-radio-site-http.middlewares=post-radio-to-https"
+      - "traefik.http.routers.post-radio-site-http.service=post-radio-site"
+      - "traefik.http.routers.post-radio-site.entryPoints=https"
+      - "traefik.http.routers.post-radio-site.rule=Host(`post-radio.ru`) || Host(`www.post-radio.ru`) || Host(`post-radio.com`) || Host(`www.post-radio.com`)"
+      - "traefik.http.routers.post-radio-site.middlewares=post-radio-gzip"
+      - "traefik.http.routers.post-radio-site.service=post-radio-site"
+      - "traefik.http.routers.post-radio-site.tls=true"
+      - "traefik.http.routers.post-radio-site.tls.certresolver=letsencrypt"
+      - "traefik.http.services.post-radio-site.loadbalancer.server.port=8083"
+    healthcheck:
+      # No shared /ready: every host answers on its own port (the coordinator is ready once the others registered).
+      test: ["CMD-SHELL", "for p in 8081 8082 8083 8084 8085; do curl -fsS http://localhost:$$p/ready > /dev/null || exit 1; done"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 15s
+
+volumes:
+  console-keys:
+  media-data:
