@@ -67,7 +67,7 @@ public class GameModule : IGameModule
                 {
                     AllowAutoRedirect = false,
                     PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-                }) { Timeout = TimeSpan.FromSeconds(5) },
+                }) { Timeout = TimeSpan.FromSeconds(60) },
                 builder.Configuration,
                 services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<TelegramAnnouncements>>()));
 

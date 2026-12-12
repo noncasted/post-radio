@@ -36,6 +36,22 @@
         image.onerror = () => finish(null);
         image.src = url;
     })));
+    window.telegramPhoto = async (url) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight));
+        const width = Math.max(1, Math.round(image.naturalWidth * scale));
+        const height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(width, Math.ceil(height / 20));
+        canvas.height = Math.max(height, Math.ceil(width / 20));
+        const context = canvas.getContext('2d', { alpha: false });
+        context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+        return new Uint8Array(await blob.arrayBuffer());
+    };
+
     window.registerImageUploadInput = (inputId, endpoint, dotNetHelper, maxFileSize, maxFileCount) => {
         const input = document.getElementById(inputId);
         if (!input) {
@@ -69,7 +85,7 @@
             const totalBytes = candidates.reduce((sum, file) => sum + file.size, 0);
             await dotNetHelper.invokeMethodAsync('OnHttpUploadStarted', candidates.length, totalBytes);
 
-            let uploaded = 0;
+            const uploaded = [];
             let failed = 0;
             let completedBytes = 0;
             let firstError = '';
@@ -86,10 +102,10 @@
                 }
 
                 try {
-                    await uploadOneImage(file, endpoint, (loaded) => {
+                    const key = await uploadOneImage(file, endpoint, (loaded) => {
                         reportUploadProgress(dotNetHelper, completedBytes + loaded, totalBytes, index + 1, candidates.length, file.name);
                     });
-                    uploaded++;
+                    uploaded.push(key);
                 } catch (error) {
                     failed++;
                     firstError ||= `${file.name}: ${error.message || error}`;
@@ -132,6 +148,7 @@
 
         const request = new XMLHttpRequest();
         request.open('POST', endpoint);
+        request.responseType = 'json';
         request.withCredentials = true;
         request.upload.onprogress = (event) => {
             if (event.lengthComputable) {
@@ -140,7 +157,9 @@
         };
         request.onload = () => {
             if (request.status >= 200 && request.status < 300) {
-                resolve();
+                const key = request.response?.key ?? request.response?.Key;
+                if (key) resolve(key);
+                else reject(new Error('Missing image key.'));
                 return;
             }
 
@@ -153,8 +172,8 @@
 
     const readUploadError = (request) => {
         try {
-            const body = JSON.parse(request.responseText || '{}');
-            return body.error || `HTTP ${request.status}`;
+            const body = request.responseType === 'json' ? request.response : JSON.parse(request.responseText || '{}');
+            return body?.error || `HTTP ${request.status}`;
         } catch {
             return request.responseText || `HTTP ${request.status}`;
         }

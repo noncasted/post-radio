@@ -12,20 +12,20 @@ namespace Tests.Meta.Telegram;
 public class TelegramAnnouncementsTests
 {
     [Theory]
-    [InlineData(1, "1 трек", "1 новый фон")]
-    [InlineData(12, "12 треков", "12 новых фонов")]
-    [InlineData(23, "23 трека", "23 новых фона")]
-    public async Task Publish_Batch_SendsOneChannelPostPerOperation(int count, string songs, string images)
+    [InlineData(1, 1, "1 трек", "1 новый фон")]
+    [InlineData(12, 5, "12 треков", "5 новых фонов")]
+    [InlineData(23, 3, "23 трека", "3 новых фона")]
+    public async Task Publish_Batch_SendsOneChannelPostPerOperation(int count, int imageCount, string songs, string images)
     {
         var handler = new TelegramHandler();
         using var announcements = Create(handler);
 
         await announcements.SongsAdded(Batch(count));
-        await announcements.ImagesAdded(count);
+        await announcements.ImagesAdded(Keys(imageCount), Photo);
 
-        handler.Posts.Should().HaveCount(2);
+        handler.Posts.Should().ContainSingle();
         handler.Posts[0].GetProperty("text").GetString().Should().Contain(songs);
-        handler.Posts[1].GetProperty("text").GetString().Should().Contain(images);
+        handler.Albums.Single().Caption.Should().Contain(images).And.Contain("https://post-radio.ru/");
         foreach (var post in handler.Posts)
         {
             post.GetProperty("chat_id").GetString().Should().Be("@posttradio");
@@ -41,8 +41,9 @@ public class TelegramAnnouncementsTests
         var handler = new TelegramHandler();
         using var announcements = Create(handler, token);
         await announcements.SongsAdded(Batch(count));
-        await announcements.ImagesAdded(count);
+        await announcements.ImagesAdded(Keys(count), Photo);
         handler.Posts.Should().BeEmpty();
+        handler.Albums.Should().BeEmpty();
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public class TelegramAnnouncementsTests
     {
         var handler = new TelegramHandler(fail: true);
         using var announcements = Create(handler);
-        await announcements.ImagesAdded(2);
+        await announcements.SongsAdded(Batch(2));
         handler.Posts.Should().ContainSingle();
     }
 
@@ -93,6 +94,25 @@ public class TelegramAnnouncementsTests
             string.Join("\n", posts).Should().Contain($"&lt;track-{id}&gt;", Exactly.Once());
     }
 
+    private static IEnumerable<string> Keys(int count) => Enumerable.Range(1, count).Select(i => i.ToString());
+
+    private static Task<byte[]> Photo(string key) => Task.FromResult<byte[]>([byte.Parse(key)]);
+
+    [Fact]
+    public async Task ImagesAdded_SeventeenPhotos_SendsTwoAlbumsAndOneSinglePhoto()
+    {
+        var handler = new TelegramHandler();
+        using var announcements = Create(handler);
+
+        var failed = await announcements.ImagesAdded(Keys(17).Prepend("broken"), Photo);
+
+        failed.Should().Be(1);
+        handler.Albums.Select(a => a.Method).Should().Equal("sendMediaGroup", "sendMediaGroup", "sendPhoto");
+        handler.Albums.Select(a => a.Files.Length).Should().Equal(8, 8, 1);
+        handler.Albums.SelectMany(a => a.Files).Should().Equal(Enumerable.Range(1, 17).Select(i => (byte)i));
+        handler.Albums.Last().Caption.Should().Contain("1 новый фон");
+    }
+
     private static PlaylistLoadResult Batch(int count)
     {
         var result = new PlaylistLoadResult();
@@ -108,13 +128,44 @@ public class TelegramAnnouncementsTests
 
     private sealed class TelegramHandler(bool fail = false) : HttpMessageHandler
     {
+        public List<(string Method, string Caption, byte[] Files)> Albums { get; } = [];
         public List<JsonElement> Posts { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             request.Method.Should().Be(HttpMethod.Post);
-            request.RequestUri!.AbsoluteUri.Should().Be("https://api.telegram.org/bottest/sendMessage");
-            Posts.Add(JsonSerializer.Deserialize<JsonElement>(await request.Content!.ReadAsStringAsync(cancellationToken)));
+            if (request.Content is MultipartFormDataContent form)
+            {
+                var parts = form.ToDictionary(p => p.Headers.ContentDisposition!.Name!.Trim('"'));
+                (await parts["chat_id"].ReadAsStringAsync(cancellationToken)).Should().Be("@posttradio");
+                var names = new List<string>();
+                string caption;
+                if (parts.TryGetValue("media", out var media))
+                {
+                    var items = JsonSerializer.Deserialize<JsonElement[]>(await media.ReadAsStringAsync(cancellationToken))!;
+                    caption = items[0].GetProperty("caption").GetString()!;
+                    foreach (var item in items)
+                    {
+                        item.GetProperty("type").GetString().Should().Be("photo");
+                        names.Add(item.GetProperty("media").GetString()!["attach://".Length..]);
+                    }
+                }
+                else
+                {
+                    caption = await parts["caption"].ReadAsStringAsync(cancellationToken);
+                    names.Add("photo");
+                }
+
+                var files = new List<byte>();
+                foreach (var name in names)
+                    files.AddRange(await parts[name].ReadAsByteArrayAsync(cancellationToken));
+                Albums.Add((request.RequestUri!.Segments.Last(), caption, files.ToArray()));
+            }
+            else
+            {
+                request.RequestUri!.AbsoluteUri.Should().Be("https://api.telegram.org/bottest/sendMessage");
+                Posts.Add(JsonSerializer.Deserialize<JsonElement>(await request.Content!.ReadAsStringAsync(cancellationToken)));
+            }
             if (fail)
                 throw new HttpRequestException();
 

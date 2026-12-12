@@ -742,7 +742,7 @@
             await Collection.Refresh();
             await ReloadCurrentImages();
             await ImageMetadata.RegisterUpload(image, uri.AbsoluteUri);
-            await Announcements.ImagesAdded(1);
+            await AnnounceImages([image.Key]);
 
             ToastService.Success($"Saved image from clipboard: {fileName}", "Done");
         }
@@ -788,10 +788,23 @@
         return InvokeAsync(StateHasChanged);
     }
 
-    [JSInvokable]
-    public async Task OnHttpUploadCompleted(int uploaded, int failed, string errorMessage)
+    private async Task AnnounceImages(string[] keys)
     {
-        await Announcements.ImagesAdded(uploaded);
+        if (keys.Length == 0)
+            return;
+
+        _uploadStatus = "Publishing images to Telegram...";
+        var failed = await Announcements.ImagesAdded(keys, key =>
+            JS.InvokeAsync<byte[]>("telegramPhoto", $"/console/media/images/{Uri.EscapeDataString(key)}").AsTask());
+        if (failed > 0)
+            ToastService.Warning($"Could not publish {failed} image(s) to Telegram.", "Telegram");
+    }
+
+    [JSInvokable]
+    public async Task OnHttpUploadCompleted(string[] keys, int failed, string errorMessage)
+    {
+        var uploaded = keys.Length;
+        await AnnounceImages(keys);
         _isUploading = false;
         _uploadBytesDone = _uploadBytesTotal;
         _uploadStatus = $"Uploaded {uploaded} image(s)" + (failed > 0 ? $", failed {failed}" : "");
