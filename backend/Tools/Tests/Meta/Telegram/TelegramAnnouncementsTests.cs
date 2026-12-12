@@ -3,6 +3,7 @@ using System.Text.Json;
 using FluentAssertions;
 using Meta.Audio;
 using Meta.Telegram;
+using NSubstitute;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -111,6 +112,29 @@ public class TelegramAnnouncementsTests
         handler.Albums.Select(a => a.Files.Length).Should().Equal(8, 8, 1);
         handler.Albums.SelectMany(a => a.Files).Should().Equal(Enumerable.Range(1, 17).Select(i => (byte)i));
         handler.Albums.Last().Caption.Should().Contain("1 новый фон");
+    }
+
+    [Fact]
+    public async Task Import_YouTubeAndSoundCloud_PublishesOneGroupedMessage()
+    {
+        var handler = new TelegramHandler();
+        using var announcements = Create(handler);
+        var id = Guid.NewGuid();
+        var playlists = Substitute.For<IPlaylistsCollection>();
+        playlists.TryGetValue(id, out Arg.Any<PlaylistState>()).Returns(call => {
+            call[1] = new PlaylistState { Name = "Alternative" };
+            return true;
+        });
+        using var imports = new ImportAnnouncements(playlists, announcements);
+        imports.Enqueue(new SongImportResult(1, "A", "One", 70000, true, SongAudioSource.YouTube, "url", true, [id]));
+        imports.Enqueue(new SongImportResult(2, "B", "Two", 80000, true, SongAudioSource.SoundCloud, "", true, [id]));
+        imports.Enqueue(new SongImportResult(3, "C", "Old", 90000, true, SongAudioSource.YouTube, "url", true, []));
+
+        await imports.Flush();
+        await imports.Flush();
+
+        handler.Posts.Single().GetProperty("text").GetString().Should()
+            .Contain("<b>Alternative</b>\nA — One\nB — Two").And.NotContain("Old");
     }
 
     private static PlaylistLoadResult Batch(int count)

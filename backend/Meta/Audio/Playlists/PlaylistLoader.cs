@@ -37,7 +37,8 @@ public sealed record SongImportResult(
     bool IsValid,
     SongAudioSource AudioSource,
     string YouTubeUrl,
-    bool IsLoadingOverridden);
+    bool IsLoadingOverridden,
+    Guid[] AnnouncementPlaylists);
 
 public partial class PlaylistLoader : IPlaylistLoader
 {
@@ -230,12 +231,7 @@ public partial class PlaylistLoader : IPlaylistLoader
         var isValid = AudioTrackValidation.IsValidLocalDuration(localDuration);
         var grain = _orleans.GetGrain<ISong>(id);
 
-        await grain.SetAudioData(true, durationMs, isValid);
-        await grain.SetAudioSource(source, youTubeUrl);
-        await grain.SetLoadingOverridden(true);
-
-        if (isValid && state.IsSnipped)
-            await grain.SetSnipped(false);
+        var memberships = await grain.CompleteImport(localDuration, source, youTubeUrl);
 
         _logger.LogInformation(
             "[Audio] Imported {SongId} {Author} - {Name}: duration={Duration}, valid={IsValid}, source={Source}, loadingOverridden=true",
@@ -256,7 +252,8 @@ public partial class PlaylistLoader : IPlaylistLoader
             source == SongAudioSource.YouTube
                 ? SongAudioSourceParser.NormalizeYouTubeUrl(youTubeUrl)
                 : string.Empty,
-            true);
+            true,
+            memberships);
     }
 
     public static long? ToDurationMs(TimeSpan? duration)

@@ -87,6 +87,30 @@ public class SongStateStorageTests(OrleansTestClusterFixture fixture)
         (await song.CompleteDownload(TimeSpan.FromMinutes(2))).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task CompleteImport_YouTubeAfterFailedDownload_AnnouncesOnceAndLocksAudio()
+    {
+        const long id = 46;
+        var song = GrainFactory.GetGrain<ISong>(id);
+        var playlist = Guid.NewGuid();
+        var data = SongMetadataMerge.MergeFetchedNew(id, null, playlist, "url", "author", "title", null, DateTime.UtcNow);
+        await song.UpdateData(data, playlist, newlyFetched: true);
+        await song.SetValid(false);
+        await song.SetSnipped(true);
+
+        (await song.CompleteImport(TimeSpan.FromSeconds(31), SongAudioSource.YouTube, "abcdefghijk")).Should().BeEmpty();
+        (await song.CompleteImport(TimeSpan.FromSeconds(105), SongAudioSource.YouTube, "abcdefghijk")).Should().Equal(playlist);
+        (await song.CompleteImport(TimeSpan.FromSeconds(105), SongAudioSource.YouTube, "abcdefghijk")).Should().BeEmpty();
+
+        var state = await Storage.Read<SongState>(SongIdentity(id));
+        state.IsLoadingOverridden.Should().BeTrue();
+        state.PendingAnnouncement.Should().BeFalse();
+        state.IsValid.Should().BeTrue();
+        state.IsSnipped.Should().BeFalse();
+        state.AudioSource.Should().Be(SongAudioSource.YouTube);
+        state.YouTubeUrl.Should().Be("https://www.youtube.com/watch?v=abcdefghijk");
+    }
+
     private DirectStorage Storage => GetSiloService<DirectStorage>();
 
     private StateIdentity SongIdentity(long songId)

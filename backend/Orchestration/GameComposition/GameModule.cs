@@ -71,6 +71,9 @@ public class GameModule : IGameModule
                 builder.Configuration,
                 services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<TelegramAnnouncements>>()));
 
+            builder.Services.AddSingleton<ImportAnnouncements>();
+            builder.Services.AddHostedService(services => services.GetRequiredService<ImportAnnouncements>());
+
             // HTTP client for cross-gateway monitoring.
             builder.Services.AddHttpClient("meta", c => c.BaseAddress = new Uri("http://meta"));
 

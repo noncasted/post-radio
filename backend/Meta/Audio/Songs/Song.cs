@@ -18,7 +18,7 @@ public interface ISong : IGrainWithIntegerKey
     Task SetValid(bool isValid);
     Task SetSnipped(bool isSnipped);
     Task SetAudioSource(SongAudioSource source, string? youTubeUrl);
-    Task SetLoadingOverridden(bool isLoadingOverridden);
+    Task<Guid[]> CompleteImport(TimeSpan? localDuration, SongAudioSource source, string? youTubeUrl);
 }
 
 [GenerateSerializer]
@@ -70,14 +70,25 @@ public class SongState : IDirectStateValue
 
     public void MarkNewTrack() => PendingAnnouncement = true;
 
-    public Guid[] CompleteDownload(TimeSpan? localDuration)
+    public Guid[] CompleteDownload(TimeSpan? localDuration) =>
+        CompleteAudio(localDuration, SongAudioSource.SoundCloud, null, imported: false);
+
+    public Guid[] CompleteImport(TimeSpan? localDuration, SongAudioSource source, string? youTubeUrl) =>
+        CompleteAudio(localDuration, source, youTubeUrl, imported: true);
+
+    private Guid[] CompleteAudio(TimeSpan? localDuration, SongAudioSource source, string? youTubeUrl, bool imported)
     {
         IsLoaded = true;
         DurationMs = PlaylistLoader.ToDurationMs(localDuration);
         IsValid = AudioTrackValidation.IsValidLocalDuration(localDuration);
-        IsSnipped = false;
-        AudioSource = SongAudioSource.SoundCloud;
-        YouTubeUrl = string.Empty;
+        if (!imported || IsValid)
+            IsSnipped = false;
+        AudioSource = source;
+        YouTubeUrl = source == SongAudioSource.YouTube
+            ? SongAudioSourceParser.NormalizeYouTubeUrl(youTubeUrl)
+            : string.Empty;
+        if (imported)
+            IsLoadingOverridden = true;
 
         if (!PendingAnnouncement || !IsValid || localDuration <= AudioTrackValidation.MinimumPlayableDuration)
             return [];
@@ -201,10 +212,12 @@ public class Song : Grain, ISong
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
     }
 
-    public async Task SetLoadingOverridden(bool isLoadingOverridden)
+    public async Task<Guid[]> CompleteImport(TimeSpan? localDuration, SongAudioSource source, string? youTubeUrl)
     {
-        var updated = await _state.Update(s => s.IsLoadingOverridden = isLoadingOverridden);
+        Guid[] memberships = [];
+        var updated = await _state.Update(s => { memberships = s.CompleteImport(localDuration, source, youTubeUrl); });
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
+        return memberships;
     }
 
     public async Task AddToPlaylist(Guid playlistId)

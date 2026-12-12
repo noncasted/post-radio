@@ -130,7 +130,7 @@ else
 Новый путь Load / `DownloadSong` / InvalidTracksRedownload / TrackDurationRepair качает SoundCloud и пишет `media/audio/{id}.mp3` без проверки `SongState.IsLoadingOverridden`. Импорт с консоли/YouTube затирается. `IsLoadCandidate(isLoaded, isValid, durationMs)` без четвёртого аргумента тоже тихо возвращает импорт в очередь (default `false`).
 
 ### Правильно
-- `ImportAudio` ставит `SetLoadingOverridden(true)`.
+- `ImportAudio` вызывает `CompleteImport`, который сохраняет источник, длительность и `IsLoadingOverridden = true` одним обновлением.
 - Кандидаты на качку: `AudioTrackValidation.IsLoadCandidate(..., state.IsLoadingOverridden)`.
 - `DownloadSong` бросает `SongLoadingOverriddenException` **до** `SaveAudio`.
 - Catch этого исключения не вызывает `SetValid(false)` и не трогает файл.

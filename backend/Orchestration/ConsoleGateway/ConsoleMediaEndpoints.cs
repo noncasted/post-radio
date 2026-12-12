@@ -2,6 +2,7 @@ using System.IO.Compression;
 using Meta.Media;
 using Meta.Audio;
 using Meta.Images;
+using Meta.Telegram;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -109,6 +110,7 @@ public static class ConsoleMediaEndpoints
 
     private static async Task<IResult> UploadAudio(
         [FromServices] IPlaylistLoader loader,
+        [FromServices] ImportAnnouncements announcements,
         HttpRequest request)
     {
         if (!request.HasFormContentType)
@@ -141,6 +143,7 @@ public static class ConsoleMediaEndpoints
         {
             await using var stream = file.OpenReadStream();
             var imported = await loader.ImportAudio(songId, stream, source, youTubeUrl);
+            announcements.Enqueue(imported);
             return Results.Ok(new
             {
                 imported.Id,
