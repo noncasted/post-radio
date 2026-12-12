@@ -208,6 +208,7 @@ services:
       <<: *service-env
       SERVICE_NAME: console
       Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       CONSOLE_TOKEN: ${CONSOLE_TOKEN}
       # The HttpClient "meta" of the console (service discovery of http://meta).
       services__meta__http__0: http://meta:8080

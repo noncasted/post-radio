@@ -98,6 +98,7 @@ services:
       # The browser reaches meta only through the /api proxy of the site (same origin, server to server), so no
       # browser origin is allowed on meta (AllowedOrigins.NoBrowserOrigins).
       Cors__AllowedOrigins: none
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       CONSOLE_TOKEN: ${CONSOLE_TOKEN:?}
       Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
       # One media folder for every cluster host (the volume media-data, as /app/media of the services).

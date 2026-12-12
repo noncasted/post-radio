@@ -9,6 +9,7 @@ using Meta.Images;
 using Meta.Listeners;
 using Meta.Media;
 using Meta.Statistics;
+using Meta.Telegram;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -59,6 +60,16 @@ public class GameModule : IGameModule
             builder.Services.AddSingleton<OnlineHistory>();
             builder.Services.AddSingleton<PlaybackStatistics>();
             builder.Services.AddSingleton<ListenerTags>();
+
+            // Токен входит в URL. Повтор POST после таймаута может создать второй пост.
+            builder.Services.AddSingleton(services => new TelegramAnnouncements(
+                new HttpClient(new SocketsHttpHandler
+                {
+                    AllowAutoRedirect = false,
+                    PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+                }) { Timeout = TimeSpan.FromSeconds(5) },
+                builder.Configuration,
+                services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<TelegramAnnouncements>>()));
 
             // HTTP client for cross-gateway monitoring.
             builder.Services.AddHttpClient("meta", c => c.BaseAddress = new Uri("http://meta"));

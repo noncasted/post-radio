@@ -13,8 +13,8 @@ namespace Meta.Audio;
 
 public interface IPlaylistLoader
 {
-    Task Fetch(PlaylistData playlist, IOperationProgress progress);
-    Task FetchAll(IOperationProgress progress);
+    Task<int> Fetch(PlaylistData playlist, IOperationProgress progress);
+    Task<int> FetchAll(IOperationProgress progress);
     Task Load(PlaylistData playlist, IOperationProgress progress);
     Task LoadAll(IOperationProgress progress);
     Task<SongDownloadResult> DownloadSong(long id, SongState state, Track? track = null, CancellationToken cancellationToken = default);
@@ -75,7 +75,7 @@ public class PlaylistLoader : IPlaylistLoader
     private readonly ISoundCloudSessionProbe _sessionProbe;
     private readonly SoundCloudClient _soundCloud;
 
-    public async Task Fetch(PlaylistData playlist, IOperationProgress progress)
+    public async Task<int> Fetch(PlaylistData playlist, IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
 
@@ -83,12 +83,14 @@ public class PlaylistLoader : IPlaylistLoader
             progress,
             state => state.Playlists.Contains(playlist.Id));
 
-        await FetchPlaylist(playlist, progress);
+        var created = new HashSet<long>();
+        await FetchPlaylist(playlist, progress, created);
 
         progress.SetStatus(OperationStatus.Success);
+        return created.Count;
     }
 
-    public async Task FetchAll(IOperationProgress progress)
+    public async Task<int> FetchAll(IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
         await MarkInvalidShortTracks(progress, _ => true);
@@ -107,6 +109,7 @@ public class PlaylistLoader : IPlaylistLoader
         progress.Log($"Found {playlists.Count} playlist(s).");
         progress.SetProgress(0f);
 
+        var created = new HashSet<long>();
         var fetched = 0;
         var failed = 0;
 
@@ -118,7 +121,7 @@ public class PlaylistLoader : IPlaylistLoader
             try
             {
                 progress.Log($"Fetching {i + 1} / {playlists.Count}: {playlistName}");
-                await FetchPlaylist(playlist, progress);
+                await FetchPlaylist(playlist, progress, created);
                 fetched++;
             }
             catch (Exception e)
@@ -137,6 +140,7 @@ public class PlaylistLoader : IPlaylistLoader
 
         progress.Log($"Fetch complete: {fetched} playlist(s), {failed} failed.");
         progress.SetStatus(OperationStatus.Success);
+        return created.Count;
     }
 
     public async Task Load(PlaylistData playlist, IOperationProgress progress)
@@ -284,13 +288,13 @@ public class PlaylistLoader : IPlaylistLoader
                 : null;
     }
 
-    private async Task FetchPlaylist(PlaylistData playlist, IOperationProgress progress)
+    private async Task FetchPlaylist(PlaylistData playlist, IOperationProgress progress, HashSet<long> created)
     {
         await _fetchLock.WaitAsync();
 
         try
         {
-            await SyncPlaylist(playlist, progress);
+            await SyncPlaylist(playlist, progress, created);
         }
         finally
         {
@@ -298,7 +302,7 @@ public class PlaylistLoader : IPlaylistLoader
         }
     }
 
-    private async Task SyncPlaylist(PlaylistData playlist, IOperationProgress progress)
+    private async Task SyncPlaylist(PlaylistData playlist, IOperationProgress progress, HashSet<long> created)
     {
         progress.Log("Fetching playlist tracks...");
 
@@ -361,6 +365,7 @@ public class PlaylistLoader : IPlaylistLoader
             var data = toCreate[i];
             var grain = _orleans.GetGrain<ISong>(data.Id);
             await grain.UpdateData(data, playlist.Id);
+            created.Add(data.Id);
 
             progress.SetProgress(i / (float)Math.Max(1, toCreate.Count));
             progress.Log($"Created {i + 1} / {toCreate.Count}: {data.Author} - {data.Name}");

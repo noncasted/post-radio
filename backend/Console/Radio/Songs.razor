@@ -1,4 +1,5 @@
 @page "/songs"
+@using global::Meta.Telegram
 @using System.Text
 @using global::Common.Extensions
 @using global::Meta.Operations
@@ -178,6 +179,7 @@
 }
 
 @code {
+    [Inject] private TelegramAnnouncements Announcements { get; init; } = null!;
     [Inject] public required ISongsCollection Collection { get; init; }
     [Inject] public required IPlaylistLoader Loader { get; init; }
     [Inject] public required ISongDataLookup Lookup { get; init; }
@@ -225,7 +227,7 @@
         _ => "default"
     };
 
-    private Task RunFetch() => RunOp("Fetching playlists", p => Loader.FetchAll(p));
+    private Task RunFetch() => RunOp("Fetching playlists", async p => await Announcements.SongsAdded(await Loader.FetchAll(p)));
     private Task RunSaveLookup() => RunOp("Saving", p => Lookup.Save(p));
     private Task RunLoadLookup() => RunOp("Loading", p => Lookup.Load(p));
     private Task RunLoadAudio() => RunOp("Loading audio", p => Loader.LoadAll(p));

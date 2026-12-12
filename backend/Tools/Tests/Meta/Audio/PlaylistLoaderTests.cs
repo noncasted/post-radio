@@ -20,7 +20,8 @@ public class PlaylistLoaderTests
         var (loader, playlist, song, http) = CreateLoader(tracks, trackCount);
         using (http)
         {
-            await loader.Fetch(playlist, Substitute.For<IOperationProgress>());
+            var created = await loader.Fetch(playlist, Substitute.For<IOperationProgress>());
+            Assert.Equal(0, created);
 
             await song.Received(removed ? 1 : 0).RemoveFromPlaylist(playlist.Id);
             await song.DidNotReceive().RemoveFromPlaylist(Arg.Is<Guid>(id => id != playlist.Id));
@@ -40,8 +41,22 @@ public class PlaylistLoaderTests
         }
     }
 
+    [Fact]
+    public async Task FetchAll_NewTrackInTwoPlaylists_CountsItOnce()
+    {
+        const string tracks = """[{"id":42,"kind":"track","title":"Test","duration":60000,"permalink_url":"https://soundcloud.com/artist/test"}]""";
+        var (loader, _, song, http) = CreateLoader(tracks, 1, tracks);
+        using (http)
+        {
+            var created = await loader.FetchAll(Substitute.For<IOperationProgress>());
+
+            Assert.Equal(1, created);
+            await song.Received(2).UpdateData(Arg.Is<SongData>(data => data.Id == 42), Arg.Any<Guid?>());
+        }
+    }
+
     private static (PlaylistLoader Loader, PlaylistData Playlist, ISong Song, HttpClient Http) CreateLoader(
-        string tracks, int trackCount)
+        string tracks, int trackCount, string resolvedTracks = "[]")
     {
         var playlist = new PlaylistData
         {
@@ -49,9 +64,18 @@ public class PlaylistLoaderTests
             Name = "Playlist",
             Url = "https://soundcloud.com/artist/sets/playlist"
         };
+        var playlists = Substitute.For<IPlaylistsCollection>();
+        var sources = new Dictionary<Guid, PlaylistState>
+        {
+            [playlist.Id] = new() { Url = playlist.Url },
+            [Guid.NewGuid()] = new() { Url = playlist.Url + "-2" }
+        };
+        playlists.GetEnumerator().Returns(_ => sources.AsEnumerable().GetEnumerator());
         var state = new SongState { Playlists = [playlist.Id, Guid.NewGuid()] };
         var songs = Substitute.For<ISongsCollection>();
-        var entries = new Dictionary<long, SongState> { [42L] = state };
+        var entries = new Dictionary<long, SongState>();
+        if (resolvedTracks == "[]")
+            entries.Add(42L, state);
         songs.GetEnumerator().Returns(_ => entries.AsEnumerable().GetEnumerator());
 
         var song = Substitute.For<ISong>();
@@ -59,23 +83,23 @@ public class PlaylistLoaderTests
         orleans.Grains.GetGrain<ISong>(42L).Returns(song);
 
         var playlistJson = $$"""{"id":1,"kind":"playlist","track_count":{{trackCount}},"tracks":{{tracks}}}""";
-        var http = new HttpClient(new SoundCloudHandler(playlistJson));
+        var http = new HttpClient(new SoundCloudHandler(playlistJson, resolvedTracks));
         var loader = new PlaylistLoader(
-            orleans, new SoundCloudClient("test", http), Substitute.For<IPlaylistsCollection>(), songs,
+            orleans, new SoundCloudClient("test", http), playlists, songs,
             Substitute.For<IMetaDataCache>(), Substitute.For<IMediaStorage>(), Substitute.For<ISoundCloudSessionProbe>(),
             http, NullLogger<PlaylistLoader>.Instance);
 
         return (loader, playlist, song, http);
     }
 
-    private sealed class SoundCloudHandler(string playlistJson) : HttpMessageHandler
+    private sealed class SoundCloudHandler(string playlistJson, string resolvedTracks) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var json = request.RequestUri?.AbsolutePath switch
             {
                 "/resolve" => playlistJson,
-                "/tracks" => "[]",
+                "/tracks" => resolvedTracks,
                 _ => throw new InvalidOperationException($"Unexpected request: {request.RequestUri}")
             };
 

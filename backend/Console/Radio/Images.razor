@@ -1,4 +1,5 @@
 @page "/images"
+@using global::Meta.Telegram
 @using global::Common
 @using global::Meta.Media
 @using global::Meta.Images
@@ -528,6 +529,7 @@
 </style>
 
 @code {
+    [Inject] private TelegramAnnouncements Announcements { get; init; } = null!;
     [Inject] public required IImagesCollection Collection { get; init; }
     [Inject] private ImageMetadataService ImageMetadata { get; init; } = null!;
     [Inject] public required IConsoleNavigation Navigation { get; init; }
@@ -740,6 +742,7 @@
             await Collection.Refresh();
             await ReloadCurrentImages();
             await ImageMetadata.RegisterUpload(image, uri.AbsoluteUri);
+            await Announcements.ImagesAdded(1);
 
             ToastService.Success($"Saved image from clipboard: {fileName}", "Done");
         }
@@ -788,6 +791,7 @@
     [JSInvokable]
     public async Task OnHttpUploadCompleted(int uploaded, int failed, string errorMessage)
     {
+        await Announcements.ImagesAdded(uploaded);
         _isUploading = false;
         _uploadBytesDone = _uploadBytesTotal;
         _uploadStatus = $"Uploaded {uploaded} image(s)" + (failed > 0 ? $", failed {failed}" : "");
