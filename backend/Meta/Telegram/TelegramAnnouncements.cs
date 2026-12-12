@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Text;
+using Meta.Audio;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
@@ -12,8 +14,30 @@ public sealed class TelegramAnnouncements(
 {
     public void Dispose() => client.Dispose();
 
-    public Task SongsAdded(int count) =>
-        Publish(count, $"Добавили в коллекцию Post Radio {count} {Plural(count, "трек", "трека", "треков")}.");
+    public Task SongsAdded(PlaylistFetchResult result)
+    {
+        var message = new StringBuilder($"Добавили в коллекцию Post Radio {Tracks(result.Count)}.\n");
+        var groups = result.Playlists.OrderByDescending(p => p.Count).ThenBy(p => p.Name).ToArray();
+        foreach (var (name, count) in groups)
+        {
+            var title = string.IsNullOrWhiteSpace(name) ? "Без названия" : name.Trim().ReplaceLineEndings(" ");
+            var line = $"\n{title} — {Tracks(count)}";
+            if (message.Length + line.Length > 3900)
+            {
+                message.Append("\n…");
+                break;
+            }
+
+            message.Append(line);
+        }
+
+        if (groups.Sum(p => p.Count) > result.Count)
+            message.Append("\n\nВ общем итоге каждый трек учтён один раз.");
+
+        return Publish(result.Count, message.ToString());
+    }
+
+    private static string Tracks(int count) => $"{count} {Plural(count, "трек", "трека", "треков")}";
 
     public Task ImagesAdded(int count) =>
         Publish(count, $"Добавили на Post Radio {count} {Plural(count, "новый фон", "новых фона", "новых фонов")}.");

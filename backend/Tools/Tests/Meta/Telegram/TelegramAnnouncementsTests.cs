@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using FluentAssertions;
+using Meta.Audio;
 using Meta.Telegram;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,7 +20,7 @@ public class TelegramAnnouncementsTests
         var handler = new TelegramHandler();
         using var announcements = Create(handler);
 
-        await announcements.SongsAdded(count);
+        await announcements.SongsAdded(Batch(count));
         await announcements.ImagesAdded(count);
 
         handler.Posts.Should().HaveCount(2);
@@ -39,7 +40,7 @@ public class TelegramAnnouncementsTests
     {
         var handler = new TelegramHandler();
         using var announcements = Create(handler, token);
-        await announcements.SongsAdded(count);
+        await announcements.SongsAdded(Batch(count));
         await announcements.ImagesAdded(count);
         handler.Posts.Should().BeEmpty();
     }
@@ -51,6 +52,35 @@ public class TelegramAnnouncementsTests
         using var announcements = Create(handler);
         await announcements.ImagesAdded(2);
         handler.Posts.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task SongsAdded_SharedTracks_CountsUniqueSongsAndListsEachPlaylist()
+    {
+        var handler = new TelegramHandler();
+        using var announcements = Create(handler);
+        var result = Batch(8);
+        var second = new PlaylistData { Id = Guid.NewGuid(), Name = "Холодная волна", Url = "" };
+        result.RecordMembership(second, 7);
+        result.RecordMembership(second, 7);
+        result.RecordMembership(second, 99);
+        for (var id = 8; id < 12; id++)
+            result.Created(second, id);
+
+        await announcements.SongsAdded(result);
+
+        handler.Posts.Single().GetProperty("text").GetString().Should()
+            .Contain("12 треков").And.Contain("Русский пост-панк — 8 треков")
+            .And.Contain("Холодная волна — 5 треков").And.Contain("один раз");
+    }
+
+    private static PlaylistFetchResult Batch(int count)
+    {
+        var result = new PlaylistFetchResult();
+        var playlist = new PlaylistData { Id = Guid.NewGuid(), Name = "Русский пост-панк", Url = "" };
+        for (var id = 0; id < count; id++)
+            result.Created(playlist, id);
+        return result;
     }
 
     private static TelegramAnnouncements Create(TelegramHandler handler, string token = "test") =>

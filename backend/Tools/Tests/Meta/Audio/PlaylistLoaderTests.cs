@@ -21,7 +21,7 @@ public class PlaylistLoaderTests
         using (http)
         {
             var created = await loader.Fetch(playlist, Substitute.For<IOperationProgress>());
-            Assert.Equal(0, created);
+            Assert.Equal(0, created.Count);
 
             await song.Received(removed ? 1 : 0).RemoveFromPlaylist(playlist.Id);
             await song.DidNotReceive().RemoveFromPlaylist(Arg.Is<Guid>(id => id != playlist.Id));
@@ -50,7 +50,8 @@ public class PlaylistLoaderTests
         {
             var created = await loader.FetchAll(Substitute.For<IOperationProgress>());
 
-            Assert.Equal(1, created);
+            Assert.Equal(1, created.Count);
+            Assert.Equal([("First", 1), ("Second", 1)], created.Playlists.ToArray());
             await song.Received(2).UpdateData(Arg.Is<SongData>(data => data.Id == 42), Arg.Any<Guid?>());
         }
     }
@@ -67,8 +68,8 @@ public class PlaylistLoaderTests
         var playlists = Substitute.For<IPlaylistsCollection>();
         var sources = new Dictionary<Guid, PlaylistState>
         {
-            [playlist.Id] = new() { Url = playlist.Url },
-            [Guid.NewGuid()] = new() { Url = playlist.Url + "-2" }
+            [playlist.Id] = new() { Name = "First", Url = playlist.Url },
+            [Guid.NewGuid()] = new() { Name = "Second", Url = playlist.Url + "-2" }
         };
         playlists.GetEnumerator().Returns(_ => sources.AsEnumerable().GetEnumerator());
         var state = new SongState { Playlists = [playlist.Id, Guid.NewGuid()] };
