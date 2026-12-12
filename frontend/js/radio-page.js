@@ -17,7 +17,7 @@
     var volume = document.getElementById("volume");
     var maxVolume = 1;
     var volumeAdjusted = false;
-    var previousCycleLastUrl;
+    var previousCycleLastId;
 
     function notify(message) {
         window.clearTimeout(noticeTimer);
@@ -44,28 +44,26 @@
     }
 
     function fetchImages(callback) {
-        api.getJson("images/catalog", function (catalog) {
-            if (!catalog || !catalog.urls.length) {
+        api.getJson("pictures", function (pictures) {
+            if (!pictures || !pictures.length) {
                 window.setTimeout(function () { fetchImages(callback); }, 20000);
                 return;
             }
 
-            var urls = catalog.urls;
-            for (var i = urls.length - 1; i > 0; i--) {
-                var other = Math.floor(Math.random() * (i + 1));
-                var url = urls[i];
-                urls[i] = urls[other];
-                urls[other] = url;
+            function swap(a, b) {
+                var picture = pictures[a];
+                pictures[a] = pictures[b];
+                pictures[b] = picture;
             }
 
-            if (urls.length > 1 && urls[0] === previousCycleLastUrl) {
-                var next = 1 + Math.floor(Math.random() * (urls.length - 1));
-                urls[0] = urls[next];
-                urls[next] = previousCycleLastUrl;
-            }
+            for (var i = pictures.length - 1; i > 0; i--)
+                swap(i, Math.floor(Math.random() * (i + 1)));
 
-            previousCycleLastUrl = urls[urls.length - 1];
-            callback(urls);
+            if (pictures.length > 1 && pictures[0].id === previousCycleLastId)
+                swap(0, 1 + Math.floor(Math.random() * (pictures.length - 1)));
+
+            previousCycleLastId = pictures[pictures.length - 1].id;
+            callback(pictures);
         });
     }
 
@@ -139,8 +137,8 @@
             selectPlaylist(defaultId);
     });
 
-    fetchImages(function (urls) {
-        images.start(refillImages, urls);
+    fetchImages(function (pictures) {
+        images.start(refillImages, pictures);
     });
 
     api.getJson("options", function (options) {

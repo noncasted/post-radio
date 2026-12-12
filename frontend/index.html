@@ -160,15 +160,24 @@
                     <input id="volume" type="range" min="0" max="100" value="50" />
                 </label>
             </div>
-            <div class="station-playlists" id="playlists" role="group" aria-label="Плейлисты">
-                <button type="button" value="" aria-pressed="true">Все</button>
+            <div class="station-library">
+                <a id="picture-link" hidden target="_blank" rel="noopener" title="Открыть текущий фон в галерее">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
+                        <path d="m3 18 5-5 3 3 5-6 5 6"/>
+                    </svg>
+                    Галерея
+                </a>
+                <div class="station-playlists" id="playlists" role="group" aria-label="Плейлисты">
+                    <button type="button" value="" aria-pressed="true">Все</button>
+                </div>
+                <label class="station-playlist-picker">
+                    <span>Плейлист</span>
+                    <select id="playlist-picker">
+                        <option value="">Все</option>
+                    </select>
+                </label>
             </div>
-            <label class="station-playlist-picker">
-                <span>Плейлист</span>
-                <select id="playlist-picker">
-                    <option value="">Все</option>
-                </select>
-            </label>
             <audio id="audio" preload="auto"></audio>
             <audio id="audio-preload" preload="none" muted></audio>
         </footer>

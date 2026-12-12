@@ -26,6 +26,7 @@ volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Key
 | meta | 8081 | `meta.post-radio.ru` |
 | console | 8082 | `console.post-radio.ru` |
 | frontend (site) | 8083 | `post-radio.ru`, `www.post-radio.ru`, `post-radio.com`, `www.post-radio.com` |
+| Галерея | 8083 | `pictures.post-radio.ru`, `pictures.post-radio.com` |
 | silo | 8084 | - |
 | coordinator | 8085 | - |
 
@@ -34,6 +35,10 @@ volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Key
 - `DOTNET_gcServer=0` (workstation GC, less idle memory); `SERVICE_NAME=post-radio` is the `service.name` of spans and metrics, the logs carry the role.
 - The site proxies `/api` to meta and the console reaches meta by `services__meta__http__0=http://localhost:8081`.
 - `console-keys` and `media-data` are the same volume names as in the services compose, so data and cookies carry over between the modes (the console sets the application name `post-radio-console`).
+
+Галерея открывается в корне обоих поддоменов, локально на `/pictures/`. Ссылка `/#<guid>` использует идентификатор грейна `ImageMetadata`. В каталог входят только активные файлы. На старте Meta синхронизирует их с грейнами.
+
+Радио и галерея делят лимит на IP в одном процессе frontend. С 50-го запроса за 5 секунд сервер отвечает HTTP 429 без очереди. Проверки здоровья исключены. Порт 8083 доступен только через Traefik, который передаёт адрес клиента через `X-Forwarded-For`. Для прямого доступа к Meta отдельный лимит задают метки Traefik.
 
 ## Coolify application settings
 

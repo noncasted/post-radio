@@ -38,6 +38,7 @@ public class GameModule : IGameModule
 
         if (role == GameRoles.Meta)
         {
+            builder.Services.AddSingleton<PictureGallery>();
             builder.Services.AddSingleton<ModerationCapacity>();
             builder.Services.AddSingleton<ChatModerationQueue>();
             builder.Services.AddHttpClient<ChatModeration>(client => client.Timeout = TimeSpan.FromSeconds(10));

@@ -35,12 +35,14 @@ public class ImagesRefreshPayload
 
 public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
 {
-    public ImagesCollection(IMediaStorage mediaStorage, IMessaging messaging)
+    public ImagesCollection(IMediaStorage mediaStorage, IMessaging messaging, PictureGallery? gallery = null)
     {
         _mediaStorage = mediaStorage;
         _messaging = messaging;
+        _gallery = gallery;
     }
 
+    private readonly PictureGallery? _gallery;
     private readonly IMessaging _messaging;
     private readonly IMediaStorage _mediaStorage;
     private readonly ImagesRefreshQueueId _refreshQueue = new();
@@ -125,6 +127,8 @@ public class ImagesCollection : IImagesCollection, ICoordinatorSetupCompleted
         try
         {
             _entries = await _mediaStorage.GetImages();
+            if (_gallery != null)
+                await _gallery.Refresh(_entries);
         }
         finally
         {

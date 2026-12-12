@@ -31,6 +31,7 @@ public static class RadioEndpoints
         group.MapGet("/playlists", ListPlaylists);
         group.MapGet("/songs", ListSongs);
         group.MapGet("/songs/{id:long}/stream", GetSongStream);
+        group.MapGet("/pictures", ([FromServices] PictureGallery gallery) => gallery.Pictures);
         group.MapGet("/images", ListImages);
         group.MapGet("/images/batch", GetImageUrls);
         group.MapGet("/images/catalog", GetImageCatalog);

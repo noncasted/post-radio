@@ -11,6 +11,7 @@ using Infrastructure.State;
 using JasperFx;
 using Marten;
 using Meta.Audio;
+using Meta.Images;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Orleans.TestingHost;
@@ -89,6 +90,7 @@ public class OrleansTestClusterFixture : IAsyncLifetime
                 services.AddSingleton(provider => new Lazy<ITransactionConfig>(provider.GetRequiredService<ITransactionConfig>));
                 services.AddSingleton<ITransactions, Transactions>();
                 services.AddSingleton<IOrleans, OrleansUtils>();
+                services.AddSingleton<ImageCatalog>();
                 services.AddSingleton<ISideEffectsStorage, SideEffectsStorage>();
 
                 // State factory for grain [State] attribute injection

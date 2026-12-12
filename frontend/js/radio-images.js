@@ -2,11 +2,15 @@
 window.radioImages = window.radioImages || {};
 
 (function (images) {
+    var gallery = document.getElementById("picture-link");
+    var domain = window.location.hostname.replace(/^www\./, "");
+    var galleryRoot = domain === "post-radio.ru" || domain === "post-radio.com"
+        ? "https://pictures." + domain + "/" : "/pictures/";
     var REFILL_THRESHOLD = 3;
 
     var state = {
         requestMore: null,
-        urls: [],
+        pictures: [],
         index: 0,
         intervalMs: 8000,
         fadeMs: 1000,
@@ -79,19 +83,19 @@ window.radioImages = window.radioImages || {};
         window.setTimeout(function () { settle(false); }, 15000);
     }
 
-    function nextUrl() {
-        if (state.index === state.urls.length)
+    function nextPicture() {
+        if (state.index === state.pictures.length)
             return null;
 
-        var url = state.urls[state.index];
+        var picture = state.pictures[state.index];
         state.index++;
 
-        if (state.urls.length - state.index <= REFILL_THRESHOLD && !state.pendingRefill) {
+        if (state.pictures.length - state.index <= REFILL_THRESHOLD && !state.pendingRefill) {
             state.pendingRefill = true;
             state.requestMore();
         }
 
-        return url;
+        return picture;
     }
 
     function step() {
@@ -99,13 +103,13 @@ window.radioImages = window.radioImages || {};
         if (!slots || state.loading)
             return;
 
-        var url = nextUrl();
+        var picture = nextPicture();
 
-        if (url === null)
+        if (picture === null)
             return;
 
         state.loading = true;
-        preload(url, function (ok) {
+        preload(picture.url, function (ok) {
             if (state.slots !== slots)
                 return;
 
@@ -116,7 +120,9 @@ window.radioImages = window.radioImages || {};
             var incoming = state.active === "a" ? slots.b : slots.a;
             var outgoing = state.active === "a" ? slots.a : slots.b;
 
-            setSlot(incoming, url, true);
+            setSlot(incoming, picture.url, true);
+            gallery.href = galleryRoot + "#" + picture.id;
+            gallery.hidden = false;
             setSlot(outgoing, null, false);
             state.active = state.active === "a" ? "b" : "a";
         });
@@ -141,10 +147,10 @@ window.radioImages = window.radioImages || {};
         }
     };
 
-    images.start = function (requestMore, urls) {
+    images.start = function (requestMore, pictures) {
         state.requestMore = requestMore;
         state.slots = findSlots();
-        state.urls = urls || [];
+        state.pictures = pictures || [];
         state.index = 0;
         state.pendingRefill = false;
         state.loading = false;
@@ -156,13 +162,13 @@ window.radioImages = window.radioImages || {};
         restartTimer();
     };
 
-    images.append = function (urls) {
+    images.append = function (pictures) {
         state.pendingRefill = false;
 
-        if (!state.slots || !urls || !urls.length)
+        if (!state.slots || !pictures || !pictures.length)
             return;
 
-        state.urls = state.urls.slice(state.index).concat(urls);
+        state.pictures = state.pictures.slice(state.index).concat(pictures);
         state.index = 0;
     };
 
@@ -184,7 +190,7 @@ window.radioImages = window.radioImages || {};
         }
 
         state.requestMore = null;
-        state.urls = [];
+        state.pictures = [];
         state.index = 0;
         state.slots = null;
     };

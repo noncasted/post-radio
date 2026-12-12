@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Галерея фонов — Post Radio</title>
+    <link rel="icon" href="/favicon.png">
+    <link rel="stylesheet" href="/pictures/gallery.css">
+    <script defer src="/pictures/gallery.js"></script>
+</head>
+<body>
+    <header>
+        <a class="brand" href="#">Post Radio <span>/ Галерея</span></a>
+        <a id="radio" href="/">Слушать радио ↗</a>
+    </header>
+    <main>
+        <p id="status" role="status">Загружаем галерею…</p>
+        <section id="collection" hidden>
+            <h1>Фоны эфира <small id="count"></small></h1>
+            <div id="grid"></div>
+            <nav aria-label="Страницы">
+                <button id="back">Назад</button>
+                <span id="page"></span>
+                <button id="forward">Дальше</button>
+            </nav>
+        </section>
+        <section id="viewer" hidden aria-label="Просмотр фона">
+            <div class="bar">
+                <a href="#">← Все фоны</a>
+                <nav aria-label="Переключение фонов">
+                    <a id="previous" aria-label="Предыдущий фон">←</a>
+                    <span id="position"></span>
+                    <a id="next" aria-label="Следующий фон">→</a>
+                </nav>
+            </div>
+            <img id="original" alt="">
+            <div class="bar">
+                <div>
+                    <p id="description"></p>
+                    <span id="details"></span>
+                </div>
+                <a id="download" download>Скачать оригинал ↓</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

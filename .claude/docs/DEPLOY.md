@@ -56,6 +56,7 @@ backend    (target `monolith`, Monolith.dll: silo, coordinator, meta, console, s
 | meta | 8081 | `meta.post-radio.ru` |
 | console | 8082 | `console.post-radio.ru` |
 | frontend (site) | 8083 | `post-radio.ru`, `www.post-radio.ru`, `post-radio.com`, `www.post-radio.com` |
+| Галерея | 8083 | `pictures.post-radio.ru`, `pictures.post-radio.com` |
 | silo | 8084 | internal |
 | coordinator | 8085 | internal |
 

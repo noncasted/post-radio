@@ -19,6 +19,7 @@ public static class FrontendHost
         var builder = WebApplication.CreateBuilder(options);
 
         builder.AddTelemetryDefaults();
+        builder.Services.AddPublicRateLimit();
 
         builder.Services.AddHealthChecks()
                .AddCheck("self", () => HealthCheckResult.Healthy(), ["live", "ready"]);
@@ -31,6 +32,7 @@ public static class FrontendHost
         builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
 
         var app = builder.Build();
+        app.UseRateLimiter();
 
         app.Use(async (ctx, next) =>
         {
@@ -48,6 +50,15 @@ public static class FrontendHost
 
         var files = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "frontend"));
         app.Lifetime.ApplicationStopped.Register(files.Dispose);
+        app.Use(async (context, next) =>
+        {
+            var request = context.Request;
+            if (request.Path == "/" && (request.Host.Host.Equals("pictures.post-radio.ru", StringComparison.OrdinalIgnoreCase)
+                || request.Host.Host.Equals("pictures.post-radio.com", StringComparison.OrdinalIgnoreCase)))
+                request.Path = "/pictures/index.html";
+
+            await next();
+        });
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
 
