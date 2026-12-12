@@ -276,6 +276,7 @@ button:disabled { cursor: default; opacity: .46; }
 }
 
 .station-library {
+    grid-column: 3;
     position: relative;
     min-width: 0;
     display: flex;
@@ -407,7 +408,7 @@ button:disabled { cursor: default; opacity: .46; }
 
     .transport { width: min(100%, 21rem); padding-inline: .5rem; border-radius: 999px; }
     .transport-volume { width: 6rem; }
-    .station-library { width: min(100%, 21rem); gap: .4rem; }
+    .station-library { grid-column: 1; width: min(100%, 21rem); gap: .4rem; }
     #picture-link { position: static; padding: .55rem; font-size: .8rem; }
     .station-playlists { display: none; }
     .station-playlist-picker {
