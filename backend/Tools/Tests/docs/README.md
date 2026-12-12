@@ -5,6 +5,7 @@ effects, execution, cluster, reactive primitives) is tested in the framework: `t
 `tools/framework/common/Tests~`.
 
 - `Meta/Audio/` - audio domain: [audio.md](audio.md).
+- `Meta/Chat/` - ник администратора, история сообщений и ограничение частоты для слушателей.
 - `Meta/Telegram/` - публикация в канал, совместный анонс импорта с YouTube и SoundCloud, списки исполнителей и треков по плейлистам, разбиение длинных постов, отправка фотографий альбомами до восьми файлов, склонения, пустые операции, отсутствие токена и сбой сети.
 - `Meta/Online/` - listener presence of the meta host: [online.md](online.md).
 - `Fixtures/`, `Grains/` - the in-process Orleans cluster over PostgreSQL (Testcontainers) and its test grains, the

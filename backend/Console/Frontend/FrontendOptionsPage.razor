@@ -11,7 +11,7 @@
 <div class="container mx-auto max-w-3xl px-4 py-4 flex flex-col gap-6">
     <div class="rounded-lg border bg-card p-4 flex items-center justify-between gap-4">
         <div class="text-sm text-muted-foreground">
-            Edit player and visual frontend settings. Saved values are persisted in state storage and used by the radio client.
+            Edit player settings, image timing and the admin nickname for new chat messages.
         </div>
         <div class="flex items-center gap-2">
             <BbButton Variant="ButtonVariant.Outline" Disabled="@_saving" @onclick="ResetDraft">
@@ -67,6 +67,12 @@
 
     private async Task Save()
     {
+        if (!Meta.Chat.ChatService.IsValidAdminName(_frontend.AdminName))
+        {
+            ToastService.Error("Use a visible nickname up to 32 characters without links. Слушатель is reserved.", "Invalid admin nickname");
+            return;
+        }
+
         _saving = true;
 
         try
@@ -93,6 +99,7 @@
             ImageSwitchIntervalMs = value.ImageSwitchIntervalMs,
             ImageFadeMs = value.ImageFadeMs
         };
+        copy.SetAdminName(value.AdminName);
         copy.SetDefaultPlaylist(value.DefaultPlaylistId);
         return copy;
     }

@@ -38,7 +38,7 @@
     </div>
 
     <form class="console-chat-form" @onsubmit="Send" @onsubmit:preventDefault>
-        <input aria-label="Сообщение от администратора" placeholder="Написать от имени «Админ»"
+        <input aria-label="Сообщение от администратора" placeholder="@($"Написать от имени «{Chat.AdminName}»")"
                maxlength="@ChatService.MessageLimit" required autocomplete="off" @bind="_draft" @bind:event="oninput" />
         <button type="submit" disabled="@_sending">Отправить</button>
     </form>
@@ -49,6 +49,7 @@
 </section>
 
 @code {
+    [Inject] private global::Cluster.Configs.IFrontendConfig FrontendConfig { get; init; } = null!;
     [Inject] private ChatFeed Feed { get; set; } = null!;
     [Inject] private ChatStorage Storage { get; set; } = null!;
     [Inject] private ChatService Chat { get; set; } = null!;
@@ -76,6 +77,7 @@
         if (!RendererInfo.IsInteractive)
             return;
 
+        FrontendConfig.View(lifetime, value => { _ = InvokeAsync(StateHasChanged); });
         Feed.View(lifetime, page => { _ = InvokeAsync(() => UpdateLatest(page)); });
 
         try
@@ -255,7 +257,6 @@
                 ChatSendStatus.Invalid => "Проверьте текст сообщения.",
                 ChatSendStatus.LinkBlocked => "В чате нельзя публиковать ссылки.",
                 ChatSendStatus.SymbolArtBlocked => "Большие рисунки из символов запрещены.",
-                ChatSendStatus.RateLimited => "Отправлять сообщения можно раз в пять секунд.",
                 _ => throw new ArgumentOutOfRangeException(nameof(status))
             };
             if (status == ChatSendStatus.Sent)

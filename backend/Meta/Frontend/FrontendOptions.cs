@@ -11,6 +11,12 @@ public class FrontendOptions
 {
     public const string AutomaticPlaylistName = "post-radio";
 
+    public const string DefaultAdminName = "Админ";
+
+    [JsonProperty] public string AdminName { get; private set; } = DefaultAdminName;
+
+    public void SetAdminName(string? name) => AdminName = string.IsNullOrWhiteSpace(name) ? DefaultAdminName : name.Trim();
+
     public float BaseVolume { get; set; } = 0.25f;
     public float MaxVolume { get; set; } = 0.5f;
     public int ImageSwitchIntervalMs { get; set; } = 8000;

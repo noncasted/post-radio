@@ -1,3 +1,4 @@
+using Cluster.Configs;
 using System.Text.RegularExpressions;
 
 namespace Meta.Chat;
@@ -5,12 +6,13 @@ namespace Meta.Chat;
 public sealed class ChatService(
     ChatStorage storage,
     ChatFeed feed,
-    ChatCooldown cooldown)
+    ChatCooldown cooldown,
+    IFrontendConfig frontend)
 {
     public const int NameLimit = 32;
     public const int MessageLimit = 500;
     public const string GuestName = "Слушатель";
-    public const string AdminName = "Админ";
+    public string AdminName => frontend.Value.AdminName;
 
     private static readonly Regex InvisibleCharacters = new(
         @"[\p{Cf}\u034f\ufe00-\ufe0f]");
@@ -31,7 +33,8 @@ public sealed class ChatService(
 
     public Task<ChatSendStatus> SendAdmin(string? text, CancellationToken cancellation)
     {
-        return Send(AdminName, null, AdminName, text, true, cancellation);
+        var name = AdminName;
+        return Send(name, null, name, text, true, cancellation);
     }
 
     public async Task DeleteMessage(long id, CancellationToken cancellation)
@@ -40,10 +43,22 @@ public sealed class ChatService(
             feed.Announce(id);
     }
 
-    private static bool IsReservedName(string name)
+    public static bool IsValidAdminName(string name)
     {
-        var visibleName = string.Concat(InvisibleCharacters.Replace(name, "").Where(character => !char.IsWhiteSpace(character)));
-        return visibleName.Contains(AdminName, StringComparison.OrdinalIgnoreCase)
+        var visible = VisibleName(name);
+        return name.Length <= NameLimit && !name.Any(char.IsControl) &&
+            visible.Length > 0 && !visible.Equals(GuestName, StringComparison.OrdinalIgnoreCase) &&
+            !ChatLinks.ContainsLink(InvisibleCharacters.Replace(name, ""));
+    }
+
+    private static string VisibleName(string name) =>
+        string.Concat(InvisibleCharacters.Replace(name, "").Where(character => !char.IsWhiteSpace(character)));
+
+    private bool IsReservedName(string name)
+    {
+        var visibleName = VisibleName(name);
+        return visibleName.Equals(VisibleName(AdminName), StringComparison.OrdinalIgnoreCase)
+            || visibleName.Contains(FrontendOptions.DefaultAdminName, StringComparison.OrdinalIgnoreCase)
             || visibleName.Contains("Aдмин", StringComparison.OrdinalIgnoreCase)
             || visibleName.Contains("Admin", StringComparison.OrdinalIgnoreCase)
             || visibleName.Contains("Аdmin", StringComparison.OrdinalIgnoreCase);
@@ -64,7 +79,7 @@ public sealed class ChatService(
             ChatLinks.ContainsLink(InvisibleCharacters.Replace(text, "")))
             return ChatSendStatus.LinkBlocked;
 
-        if (!cooldown.TryAcquire(sender))
+        if (!isAdmin && !cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;
 
         var message = await storage.Append(name, text, isAdmin, clientId, cancellation);
