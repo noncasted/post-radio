@@ -2,16 +2,16 @@ namespace Meta.Audio;
 
 public sealed class PlaylistLoadResult
 {
-    private readonly HashSet<long> _loaded = [];
+    private readonly Dictionary<long, (string Author, string Title)> _songs = [];
     private readonly Dictionary<Guid, (string Name, HashSet<long> Songs)> _playlists = [];
 
-    public int Count => _loaded.Count;
-    public IEnumerable<(string Name, int Count)> Playlists =>
-        _playlists.Values.Select(p => (p.Name, p.Songs.Count));
+    public int Count => _songs.Count;
+    public IEnumerable<(string Name, IEnumerable<(string Author, string Title)> Tracks)> Playlists =>
+        _playlists.Values.Select(p => (p.Name, p.Songs.Select(id => _songs[id])));
 
-    internal void Add(long songId, Guid playlistId, string name)
+    internal void Add(long songId, Guid playlistId, string name, string author, string title)
     {
-        _loaded.Add(songId);
+        _songs.TryAdd(songId, (author, title));
         if (!_playlists.TryGetValue(playlistId, out var group))
         {
             group = (name, []);

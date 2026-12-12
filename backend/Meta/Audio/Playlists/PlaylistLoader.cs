@@ -439,7 +439,7 @@ public class PlaylistLoader : IPlaylistLoader
                 foreach (var playlistId in memberships)
                 {
                     if (_playlists.TryGetValue(playlistId, out var playlist))
-                        additions.Add(id, playlistId, playlist.Name);
+                        additions.Add(id, playlistId, playlist.Name, state.Author, state.Name);
                 }
 
                 if (!isValid)

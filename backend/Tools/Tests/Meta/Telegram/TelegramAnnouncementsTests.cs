@@ -61,16 +61,36 @@ public class TelegramAnnouncementsTests
         using var announcements = Create(handler);
         var result = Batch(8);
         var second = new PlaylistData { Id = Guid.NewGuid(), Name = "Холодная волна", Url = "" };
-        result.Add(7, second.Id, second.Name);
-        result.Add(7, second.Id, second.Name);
+        result.Add(7, second.Id, second.Name, "Автор", "Песня 7");
+        result.Add(7, second.Id, second.Name, "Автор", "Песня 7");
         for (var id = 8; id < 12; id++)
-            result.Add(id, second.Id, second.Name);
+            result.Add(id, second.Id, second.Name, "Группа", $"Трек {id}");
 
         await announcements.SongsAdded(result);
 
         handler.Posts.Single().GetProperty("text").GetString().Should()
-            .Contain("12 треков").And.Contain("Русский пост-панк — 8 треков")
-            .And.Contain("Холодная волна — 5 треков").And.Contain("один раз");
+            .Contain("12 треков").And.Contain("<b>Русский пост-панк</b>\nАвтор — Песня 0")
+            .And.Contain("<b>Холодная волна</b>\nАвтор — Песня 7")
+            .And.Contain("Автор — Песня 7", Exactly.Twice()).And.Contain("Группа — Трек 11");
+    }
+
+    [Fact]
+    public async Task SongsAdded_LongList_RepeatsHeadingAndEscapesMetadata()
+    {
+        var handler = new TelegramHandler();
+        using var announcements = Create(handler);
+        var result = new PlaylistLoadResult();
+        var playlistId = Guid.NewGuid();
+        for (var id = 0; id < 60; id++)
+            result.Add(id, playlistId, "A & B", "", $"<track-{id}> " + new string('x', 65));
+
+        await announcements.SongsAdded(result);
+
+        var posts = handler.Posts.Select(post => post.GetProperty("text").GetString()!).ToArray();
+        posts.Length.Should().BeGreaterThan(1);
+        posts.Should().OnlyContain(post => post.Length <= 4096 && post.Contains("<b>A &amp; B</b>"));
+        for (var id = 0; id < 60; id++)
+            string.Join("\n", posts).Should().Contain($"&lt;track-{id}&gt;", Exactly.Once());
     }
 
     private static PlaylistLoadResult Batch(int count)
@@ -78,7 +98,7 @@ public class TelegramAnnouncementsTests
         var result = new PlaylistLoadResult();
         var playlist = new PlaylistData { Id = Guid.NewGuid(), Name = "Русский пост-панк", Url = "" };
         for (var id = 0; id < count; id++)
-            result.Add(id, playlist.Id, playlist.Name);
+            result.Add(id, playlist.Id, playlist.Name, "Автор", $"Песня {id}");
         return result;
     }
 
