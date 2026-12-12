@@ -69,6 +69,24 @@ public class SongStateStorageTests(OrleansTestClusterFixture fixture)
         stored.Playlists.Should().Equal(keptPlaylist);
     }
 
+    [Fact]
+    public async Task CompleteDownload_NewSong_PersistsPendingFlagAndReturnsBothPlaylistsOnce()
+    {
+        const long id = 45;
+        var song = GrainFactory.GetGrain<ISong>(id);
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        var data = SongMetadataMerge.MergeFetchedNew(id, null, first, "url", "author", "title", null, DateTime.UtcNow);
+        await song.UpdateData(data, first, newlyFetched: true);
+        await song.UpdateData(data, second);
+        (await Storage.Read<SongState>(SongIdentity(id))).PendingAnnouncement.Should().BeTrue();
+
+        (await song.CompleteDownload(TimeSpan.FromSeconds(30))).Should().BeEmpty();
+        (await song.CompleteDownload(TimeSpan.FromMinutes(2))).Should().BeEquivalentTo([first, second]);
+        (await Storage.Read<SongState>(SongIdentity(id))).PendingAnnouncement.Should().BeFalse();
+        (await song.CompleteDownload(TimeSpan.FromMinutes(2))).Should().BeEmpty();
+    }
+
     private DirectStorage Storage => GetSiloService<DirectStorage>();
 
     private StateIdentity SongIdentity(long songId)

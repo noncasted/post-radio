@@ -185,8 +185,8 @@
         return sort == SortBy.Name;
     }
 
-    private Task RunFetch() => RunOp("fetch", async (data, progress) => await Announcements.SongsAdded(await Loader.Fetch(data, progress)));
-    private Task RunLoad() => RunOp("load", (data, progress) => Loader.Load(data, progress));
+    private Task RunFetch() => RunOp("fetch", (data, progress) => Loader.Fetch(data, progress));
+    private Task RunLoad() => RunOp("load", async (data, progress) => await Announcements.SongsAdded(await Loader.Load(data, progress)));
 
     private async Task SetFrontendVisibility(bool isVisible)
     {

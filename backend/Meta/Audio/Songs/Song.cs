@@ -2,16 +2,18 @@ using Common;
 using Infrastructure;
 using Infrastructure.State;
 using Shared;
+using Newtonsoft.Json;
 
 namespace Meta.Audio;
 
 public interface ISong : IGrainWithIntegerKey
 {
-    Task UpdateData(SongData data, Guid? playlistId = null);
+    Task UpdateData(SongData data, Guid? playlistId = null, bool newlyFetched = false);
     Task<SongData> GetData();
     Task AddToPlaylist(Guid playlistId);
     Task RemoveFromPlaylist(Guid playlistId);
     Task SetLoaded(bool loaded);
+    Task<Guid[]> CompleteDownload(TimeSpan? localDuration);
     Task SetAudioData(bool loaded, long? durationMs, bool isValid);
     Task SetValid(bool isValid);
     Task SetSnipped(bool isSnipped);
@@ -62,7 +64,27 @@ public class SongState : IDirectStateValue
     [Id(10)] public string YouTubeUrl { get; set; } = string.Empty;
     [Id(11)] public bool IsLoadingOverridden { get; set; }
 
+    [Id(12), JsonProperty] public bool PendingAnnouncement { get; private set; }
+
     public int Version => 0;
+
+    public void MarkNewTrack() => PendingAnnouncement = true;
+
+    public Guid[] CompleteDownload(TimeSpan? localDuration)
+    {
+        IsLoaded = true;
+        DurationMs = PlaylistLoader.ToDurationMs(localDuration);
+        IsValid = AudioTrackValidation.IsValidLocalDuration(localDuration);
+        IsSnipped = false;
+        AudioSource = SongAudioSource.SoundCloud;
+        YouTubeUrl = string.Empty;
+
+        if (!PendingAnnouncement || !IsValid || localDuration <= AudioTrackValidation.MinimumPlayableDuration)
+            return [];
+
+        PendingAnnouncement = false;
+        return Playlists.ToArray();
+    }
 }
 
 public class Song : Grain, ISong
@@ -78,9 +100,12 @@ public class Song : Grain, ISong
     private readonly State<SongState> _state;
     private readonly IStateCollection<long, SongState> _collection;
 
-    public async Task UpdateData(SongData data, Guid? playlistId = null)
+    public async Task UpdateData(SongData data, Guid? playlistId = null, bool newlyFetched = false)
     {
         var updated = await _state.Update(s => {
+            if (newlyFetched && s.AddDate == default)
+                s.MarkNewTrack();
+
             s.Url = data.Url;
             s.Author = data.Author;
             s.Name = data.Name;
@@ -127,6 +152,14 @@ public class Song : Grain, ISong
     {
         var updated = await _state.Update(s => s.IsLoaded = loaded);
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
+    }
+
+    public async Task<Guid[]> CompleteDownload(TimeSpan? localDuration)
+    {
+        Guid[] memberships = [];
+        var updated = await _state.Update(s => { memberships = s.CompleteDownload(localDuration); });
+        await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
+        return memberships;
     }
 
     public async Task SetAudioData(bool loaded, long? durationMs, bool isValid)

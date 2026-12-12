@@ -14,7 +14,7 @@ public sealed class TelegramAnnouncements(
 {
     public void Dispose() => client.Dispose();
 
-    public Task SongsAdded(PlaylistFetchResult result)
+    public Task SongsAdded(PlaylistLoadResult result)
     {
         var message = new StringBuilder($"Добавили в коллекцию Post Radio {Tracks(result.Count)}.\n");
         var groups = result.Playlists.OrderByDescending(p => p.Count).ThenBy(p => p.Name).ToArray();

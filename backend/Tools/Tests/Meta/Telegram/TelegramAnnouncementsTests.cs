@@ -61,11 +61,10 @@ public class TelegramAnnouncementsTests
         using var announcements = Create(handler);
         var result = Batch(8);
         var second = new PlaylistData { Id = Guid.NewGuid(), Name = "Холодная волна", Url = "" };
-        result.RecordMembership(second, 7);
-        result.RecordMembership(second, 7);
-        result.RecordMembership(second, 99);
+        result.Add(7, second.Id, second.Name);
+        result.Add(7, second.Id, second.Name);
         for (var id = 8; id < 12; id++)
-            result.Created(second, id);
+            result.Add(id, second.Id, second.Name);
 
         await announcements.SongsAdded(result);
 
@@ -74,12 +73,12 @@ public class TelegramAnnouncementsTests
             .And.Contain("Холодная волна — 5 треков").And.Contain("один раз");
     }
 
-    private static PlaylistFetchResult Batch(int count)
+    private static PlaylistLoadResult Batch(int count)
     {
-        var result = new PlaylistFetchResult();
+        var result = new PlaylistLoadResult();
         var playlist = new PlaylistData { Id = Guid.NewGuid(), Name = "Русский пост-панк", Url = "" };
         for (var id = 0; id < count; id++)
-            result.Created(playlist, id);
+            result.Add(id, playlist.Id, playlist.Name);
         return result;
     }
 

@@ -20,8 +20,7 @@ public class PlaylistLoaderTests
         var (loader, playlist, song, http) = CreateLoader(tracks, trackCount);
         using (http)
         {
-            var created = await loader.Fetch(playlist, Substitute.For<IOperationProgress>());
-            Assert.Equal(0, created.Count);
+            await loader.Fetch(playlist, Substitute.For<IOperationProgress>());
 
             await song.Received(removed ? 1 : 0).RemoveFromPlaylist(playlist.Id);
             await song.DidNotReceive().RemoveFromPlaylist(Arg.Is<Guid>(id => id != playlist.Id));
@@ -42,17 +41,15 @@ public class PlaylistLoaderTests
     }
 
     [Fact]
-    public async Task FetchAll_NewTrackInTwoPlaylists_CountsItOnce()
+    public async Task FetchAll_NewTrackInTwoPlaylists_MarksForLaterAnnouncement()
     {
         const string tracks = """[{"id":42,"kind":"track","title":"Test","duration":60000,"permalink_url":"https://soundcloud.com/artist/test"}]""";
         var (loader, _, song, http) = CreateLoader(tracks, 1, tracks);
         using (http)
         {
-            var created = await loader.FetchAll(Substitute.For<IOperationProgress>());
+            await loader.FetchAll(Substitute.For<IOperationProgress>());
 
-            Assert.Equal(1, created.Count);
-            Assert.Equal([("First", 1), ("Second", 1)], created.Playlists.ToArray());
-            await song.Received(2).UpdateData(Arg.Is<SongData>(data => data.Id == 42), Arg.Any<Guid?>());
+            await song.Received(2).UpdateData(Arg.Is<SongData>(data => data.Id == 42), Arg.Any<Guid?>(), true);
         }
     }
 

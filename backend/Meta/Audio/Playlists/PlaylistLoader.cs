@@ -13,10 +13,10 @@ namespace Meta.Audio;
 
 public interface IPlaylistLoader
 {
-    Task<PlaylistFetchResult> Fetch(PlaylistData playlist, IOperationProgress progress);
-    Task<PlaylistFetchResult> FetchAll(IOperationProgress progress);
-    Task Load(PlaylistData playlist, IOperationProgress progress);
-    Task LoadAll(IOperationProgress progress);
+    Task Fetch(PlaylistData playlist, IOperationProgress progress);
+    Task FetchAll(IOperationProgress progress);
+    Task<PlaylistLoadResult> Load(PlaylistData playlist, IOperationProgress progress);
+    Task<PlaylistLoadResult> LoadAll(IOperationProgress progress);
     Task<SongDownloadResult> DownloadSong(long id, SongState state, Track? track = null, CancellationToken cancellationToken = default);
     Task<SongImportResult> ImportAudio(
         long id,
@@ -75,7 +75,7 @@ public class PlaylistLoader : IPlaylistLoader
     private readonly ISoundCloudSessionProbe _sessionProbe;
     private readonly SoundCloudClient _soundCloud;
 
-    public async Task<PlaylistFetchResult> Fetch(PlaylistData playlist, IOperationProgress progress)
+    public async Task Fetch(PlaylistData playlist, IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
 
@@ -83,14 +83,12 @@ public class PlaylistLoader : IPlaylistLoader
             progress,
             state => state.Playlists.Contains(playlist.Id));
 
-        var result = new PlaylistFetchResult();
-        await FetchPlaylist(playlist, progress, result);
+        await FetchPlaylist(playlist, progress);
 
         progress.SetStatus(OperationStatus.Success);
-        return result;
     }
 
-    public async Task<PlaylistFetchResult> FetchAll(IOperationProgress progress)
+    public async Task FetchAll(IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
         await MarkInvalidShortTracks(progress, _ => true);
@@ -109,7 +107,6 @@ public class PlaylistLoader : IPlaylistLoader
         progress.Log($"Found {playlists.Count} playlist(s).");
         progress.SetProgress(0f);
 
-        var result = new PlaylistFetchResult();
         var fetched = 0;
         var failed = 0;
 
@@ -121,7 +118,7 @@ public class PlaylistLoader : IPlaylistLoader
             try
             {
                 progress.Log($"Fetching {i + 1} / {playlists.Count}: {playlistName}");
-                await FetchPlaylist(playlist, progress, result);
+                await FetchPlaylist(playlist, progress);
                 fetched++;
             }
             catch (Exception e)
@@ -140,10 +137,9 @@ public class PlaylistLoader : IPlaylistLoader
 
         progress.Log($"Fetch complete: {fetched} playlist(s), {failed} failed.");
         progress.SetStatus(OperationStatus.Success);
-        return result;
     }
 
-    public async Task Load(PlaylistData playlist, IOperationProgress progress)
+    public async Task<PlaylistLoadResult> Load(PlaylistData playlist, IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
         progress.Log("Scanning playlist for songs that are not playable...");
@@ -154,14 +150,14 @@ public class PlaylistLoader : IPlaylistLoader
                       .ToList();
 
         progress.Log($"Found {pending.Count} song(s) to download: {DescribeCandidates(pending)}.");
-        await LoadPending(pending,
+        return await LoadPending(pending,
             progress,
             (state, e) => _logger.LogError(e,
                 "[Audio] [Playlist] Failed to download {Author} - {Name} (playlist {PlaylistId})",
                 state.Author, state.Name, playlist.Id));
     }
 
-    public async Task LoadAll(IOperationProgress progress)
+    public async Task<PlaylistLoadResult> LoadAll(IOperationProgress progress)
     {
         progress.SetStatus(OperationStatus.InProgress);
         progress.Log("Scanning all songs for audio that is not playable...");
@@ -172,7 +168,7 @@ public class PlaylistLoader : IPlaylistLoader
                       .ToList();
 
         progress.Log($"Found {pending.Count} song(s) to download: {DescribeCandidates(pending)}.");
-        await LoadPending(pending,
+        return await LoadPending(pending,
             progress,
             (state, e) => _logger.LogError(e,
                 "[Audio] [Songs] Failed to download {Author} - {Name}", state.Author, state.Name));
@@ -288,13 +284,13 @@ public class PlaylistLoader : IPlaylistLoader
                 : null;
     }
 
-    private async Task FetchPlaylist(PlaylistData playlist, IOperationProgress progress, PlaylistFetchResult result)
+    private async Task FetchPlaylist(PlaylistData playlist, IOperationProgress progress)
     {
         await _fetchLock.WaitAsync();
 
         try
         {
-            await SyncPlaylist(playlist, progress, result);
+            await SyncPlaylist(playlist, progress);
         }
         finally
         {
@@ -302,7 +298,7 @@ public class PlaylistLoader : IPlaylistLoader
         }
     }
 
-    private async Task SyncPlaylist(PlaylistData playlist, IOperationProgress progress, PlaylistFetchResult result)
+    private async Task SyncPlaylist(PlaylistData playlist, IOperationProgress progress)
     {
         progress.Log("Fetching playlist tracks...");
 
@@ -342,8 +338,6 @@ public class PlaylistLoader : IPlaylistLoader
 
                 if (SongMetadataMerge.HasChanges(existing, merged))
                     toUpdate.Add(merged);
-                else
-                    result.RecordMembership(playlist, track.Id);
 
                 continue;
             }
@@ -366,8 +360,7 @@ public class PlaylistLoader : IPlaylistLoader
         {
             var data = toCreate[i];
             var grain = _orleans.GetGrain<ISong>(data.Id);
-            await grain.UpdateData(data, playlist.Id);
-            result.Created(playlist, data.Id);
+            await grain.UpdateData(data, playlist.Id, newlyFetched: true);
 
             progress.SetProgress(i / (float)Math.Max(1, toCreate.Count));
             progress.Log($"Created {i + 1} / {toCreate.Count}: {data.Author} - {data.Name}");
@@ -381,7 +374,6 @@ public class PlaylistLoader : IPlaylistLoader
             var data = toUpdate[i];
             var grain = _orleans.GetGrain<ISong>(data.Id);
             await grain.UpdateData(data, playlist.Id);
-            result.RecordMembership(playlist, data.Id);
 
             progress.SetProgress(i / (float)Math.Max(1, toUpdate.Count));
             progress.Log($"Updated {i + 1} / {toUpdate.Count}: {data.Author} - {data.Name} (valid={data.IsValid})");
@@ -416,7 +408,7 @@ public class PlaylistLoader : IPlaylistLoader
         return missingIds.Where(id => !sourceIds.Contains(id)).ToArray();
     }
 
-    private async Task LoadPending(
+    private async Task<PlaylistLoadResult> LoadPending(
         IReadOnlyList<(long Id, SongState State)> pending,
         IOperationProgress progress,
         Action<SongState, Exception> logError)
@@ -426,6 +418,7 @@ public class PlaylistLoader : IPlaylistLoader
         if (pending.Count > 0)
             await LogSessionInfo(pending[0].Id, progress);
 
+        var additions = new PlaylistLoadResult();
         var downloaded = 0;
         var invalid = 0;
         var failed = 0;
@@ -442,11 +435,12 @@ public class PlaylistLoader : IPlaylistLoader
 
                 var result = await DownloadSong(id, state);
                 var isValid = AudioTrackValidation.IsValidLocalDuration(result.LocalDuration);
-                await _orleans.GetGrain<ISong>(id).SetAudioData(true, ToDurationMs(result.LocalDuration), isValid);
-                await _orleans.GetGrain<ISong>(id).SetAudioSource(SongAudioSource.SoundCloud, null);
-
-                if (state.IsSnipped)
-                    await _orleans.GetGrain<ISong>(id).SetSnipped(false);
+                var memberships = await _orleans.GetGrain<ISong>(id).CompleteDownload(result.LocalDuration);
+                foreach (var playlistId in memberships)
+                {
+                    if (_playlists.TryGetValue(playlistId, out var playlist))
+                        additions.Add(id, playlistId, playlist.Name);
+                }
 
                 if (!isValid)
                 {
@@ -499,6 +493,7 @@ public class PlaylistLoader : IPlaylistLoader
             progress.Log($"{snipped} track(s) returned a preview only. SoundCloud restricts them for the current session, not permanently: set Audio:SoundCloudAuthorization (an \"OAuth <token>\" header from an account allowed to stream them) and/or Audio:Socks5Proxy, then retry.");
 
         progress.SetStatus(OperationStatus.Success);
+        return additions;
     }
 
     private async Task MarkInvalidShortTracks(

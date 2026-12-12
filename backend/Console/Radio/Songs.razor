@@ -227,10 +227,10 @@
         _ => "default"
     };
 
-    private Task RunFetch() => RunOp("Fetching playlists", async p => await Announcements.SongsAdded(await Loader.FetchAll(p)));
+    private Task RunFetch() => RunOp("Fetching playlists", p => Loader.FetchAll(p));
     private Task RunSaveLookup() => RunOp("Saving", p => Lookup.Save(p));
     private Task RunLoadLookup() => RunOp("Loading", p => Lookup.Load(p));
-    private Task RunLoadAudio() => RunOp("Loading audio", p => Loader.LoadAll(p));
+    private Task RunLoadAudio() => RunOp("Loading audio", async p => await Announcements.SongsAdded(await Loader.LoadAll(p)));
 
     private async Task RunDownloadLookup()
     {
