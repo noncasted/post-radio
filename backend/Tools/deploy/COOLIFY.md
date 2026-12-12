@@ -133,3 +133,28 @@ Host ports of the local overlay: `meta` <http://localhost:7100>, `console` <http
 - If Traefik routes to a dead or unreachable backend IP, keep `traefik.docker.network` pinned to the same external network used by all public services.
 - If Blazor console buttons fail after redeploy, check that `console-keys` is mounted at `/root/.aspnet/DataProtection-Keys` and the container runs as `root`.
 - Logs and traces: the `backend-logs` skill; more cases in `.claude/docs/DEPLOY_TROUBLESHOOTING.md`.
+
+## Проверка SoundCloud перед добавлением в плейлист
+
+Консоль принимает запросы `POST /console/api/audio/...` с заголовком `Authorization: Bearer <CONSOLE_TOKEN>`.
+Без настроенного токена эти методы не регистрируются. Cookie от сайта консоли для них недостаточно.
+
+```bash
+curl -fsS https://console.post-radio.ru/console/api/audio/check \
+  -H "Authorization: Bearer $CONSOLE_TOKEN" \
+  --json '{"urls":["https://soundcloud.com/artist/track","https://soundcloud.com/artist/other"]}'
+```
+
+- `check` принимает `{"url":"..."}` или `{"urls":[...]}` с 1–25 прямыми HTTPS-ссылками на треки.
+  Ответ содержит массив в порядке запроса. Для добавления выбирайте только `available: true`.
+  Длительность `durationMs` измеряется по скачанному аудио. Проверка не меняет каталог и не публикует анонс.
+  `preview` означает фрагмент, `no_progressive` — отсутствие подходящего прямого потока,
+  `too_short` — не более 31 секунды, `incomplete` — запись короче заявленной более чем на две секунды.
+  Результат зависит от региона и сессии сервера.
+- `fetch` синхронизирует плейлисты и возвращает по каждому `success` и списки ID `created`, `updated`, `removed`.
+- `load` скачивает недостающее аудио и запускает анонс в Telegram по правилам консоли.
+  В ответе `tracks` содержит результаты попыток, `newTracks` — число новых треков для анонса.
+
+Для `fetch` и `load` тело не требуется. Параметр запроса `?playlistId=<GUID>` ограничивает операцию одним
+плейлистом. Без него операция охватывает все плейлисты. Одновременный запуск второй операции синхронизации
+через API вернёт HTTP 409.

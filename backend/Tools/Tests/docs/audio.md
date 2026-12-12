@@ -1,4 +1,5 @@
 # Audio Tests
+- `TrackCheckTests` проверяет ссылки SoundCloud, доступность полного аудио, отсутствие записи в хранилище, фрагменты и неподдерживаемые форматы.
 
 Post-radio audio tests live in `Meta/Audio/`:
 

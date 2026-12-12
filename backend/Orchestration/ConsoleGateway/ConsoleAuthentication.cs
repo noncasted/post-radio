@@ -40,7 +40,22 @@ public static class ConsoleAuthentication
 
         app.UseAuthentication();
         app.UseAuthorization();
-        app.Use(RedirectToLogin);
+        app.Use(async (context, next) => {
+            if (context.GetEndpoint()?.Metadata.GetMetadata<ConsoleAudioEndpoints>() == null)
+            {
+                await RedirectToLogin(context, next);
+                return;
+            }
+
+            if (!access.IsAuthorized(context.Request))
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                return;
+            }
+
+            await next();
+        });
     }
 
     private static async Task RedirectToLogin(HttpContext context, Func<Task> next)

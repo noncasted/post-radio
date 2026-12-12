@@ -68,6 +68,8 @@ public static class ConsoleHost
 
         app.MapDefaultEndpoints();
         app.MapConsoleMediaEndpoints();
+        if (access.IsEnabled)
+            new ConsoleAudioEndpoints().Map(app);
 
         var console = app.MapRazorComponents<App>()
            .AddInteractiveServerRenderMode()
