@@ -64,7 +64,6 @@ public sealed class TelegramAnnouncements(
     private static string Tracks(int count) => $"{count} {Plural(count, "трек", "трека", "треков")}";
 
     private const string Channel = "@posttradio";
-    private const string Footer = "\n\nСлушать радио → https://post-radio.ru/";
 
     public async Task<int> ImagesAdded(IEnumerable<string> keys, Func<string, Task<byte[]>> preparePhoto)
     {
@@ -74,11 +73,14 @@ public sealed class TelegramAnnouncements(
         var failed = 0;
         var photos = new List<byte[]>(8);
         var sent = false;
+        var uploaded = 0;
         foreach (var key in keys)
         {
+            uploaded++;
+            byte[] photo;
             try
             {
-                photos.Add(await preparePhoto(key));
+                photo = await preparePhoto(key);
             }
             catch (Exception ex)
             {
@@ -87,30 +89,33 @@ public sealed class TelegramAnnouncements(
                 continue;
             }
 
-            if (photos.Count < 8)
-                continue;
-
-            if (!await PublishPhotos(photos, sent))
-                failed += photos.Count;
-            sent = true;
-            photos.Clear();
+            // Оставляем последний альбом до конца, даже если дальше остались только ошибки подготовки.
+            if (photos.Count == 8)
+            {
+                if (!await PublishPhotos(photos, sent, ""))
+                    failed += photos.Count;
+                sent = true;
+                photos.Clear();
+            }
+            photos.Add(photo);
         }
 
-        if (photos.Count > 0 && !await PublishPhotos(photos, sent))
+        var caption = $"Добавили на Post Radio {uploaded} {Plural(uploaded, "новый фон", "новых фона", "новых фонов")}.";
+        if (photos.Count > 0 && !await PublishPhotos(photos, sent, caption))
             failed += photos.Count;
 
         return failed;
     }
 
-    private async Task<bool> PublishPhotos(List<byte[]> photos, bool continuation)
+    private async Task<bool> PublishPhotos(List<byte[]> photos, bool continuation, string caption)
     {
         if (continuation)
             await Task.Delay(TimeSpan.FromSeconds(1));
 
         var count = photos.Count;
-        var caption = $"Добавили на Post Radio {count} {Plural(count, "новый фон", "новых фона", "новых фонов")}.{Footer}";
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(Channel), "chat_id");
+        form.Add(new StringContent("true"), "disable_notification");
         if (count == 1)
             form.Add(new StringContent(caption), "caption");
         else
@@ -139,8 +144,9 @@ public sealed class TelegramAnnouncements(
         using var content = JsonContent.Create(new
         {
             chat_id = Channel,
+            disable_notification = true,
             parse_mode = "HTML",
-            text = message + Footer,
+            text = message,
             link_preview_options = new { is_disabled = true }
         });
         return await Send("sendMessage", content);

@@ -2038,6 +2038,21 @@
       "collection": "melancholy",
       "category": "Cityscape",
       "mood": -1
+    },
+    {
+      "selectionLabel": "TG01",
+      "acceptedOn": "2026-12-13",
+      "collection": "telegram",
+      "sourcePage": "https://web.telegram.org/k/#-5708579468",
+      "sourceFileName": "photo_2026-12-13_00-40-51.jpg",
+      "width": 500,
+      "height": 375,
+      "sha256": "3da58d60e0efa9df7bc1c144e237825db9cc24f74eaa99d6f4a240dbf5496ab5",
+      "perceptualHash": "ac9ed28879aa61b5",
+      "differenceHash": "357d17071fb3ad88",
+      "category": "Cityscape",
+      "mood": 0,
+      "description": "Стела «Таганрог» со знаком радиации. Снимок прислал Марк в обсуждении Post Radio."
     }
   ],
   "storage": [
@@ -10258,6 +10273,20 @@
       "category": "AnimeGirl",
       "mood": -1,
       "description": "Фиолетововолосая аниме-девушка на балконе под серыми облаками."
+    },
+    {
+      "fileName": "photo_2026-12-13_00-40-51.jpg",
+      "status": "active",
+      "consoleImageUrl": "https://console.post-radio.ru/console/media/images/photo_2026-12-13_00-40-51.jpg",
+      "publicImageUrl": "https://post-radio.ru/api/radio/media/images/photo_2026-12-13_00-40-51.jpg?v=2",
+      "width": 500,
+      "height": 375,
+      "sha256": "3da58d60e0efa9df7bc1c144e237825db9cc24f74eaa99d6f4a240dbf5496ab5",
+      "perceptualHash": "ac9ed28879aa61b5",
+      "differenceHash": "357d17071fb3ad88",
+      "category": "Cityscape",
+      "mood": 0,
+      "description": "Стела «Таганрог» со знаком радиации. Снимок прислал Марк в обсуждении Post Radio."
     }
   ]
 }

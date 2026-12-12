@@ -26,11 +26,12 @@ public class TelegramAnnouncementsTests
 
         handler.Posts.Should().ContainSingle();
         handler.Posts[0].GetProperty("text").GetString().Should().Contain(songs);
-        handler.Albums.Single().Caption.Should().Contain(images).And.Contain("https://post-radio.ru/");
+        handler.Albums.Single().Caption.Should().Be($"Добавили на Post Radio {images}.");
         foreach (var post in handler.Posts)
         {
             post.GetProperty("chat_id").GetString().Should().Be("@posttradio");
-            post.GetProperty("text").GetString().Should().Contain("https://post-radio.ru/");
+            post.GetProperty("disable_notification").GetBoolean().Should().BeTrue();
+            post.GetProperty("text").GetString().Should().NotContain("Слушать радио").And.NotContain("post-radio.ru");
         }
     }
 
@@ -111,7 +112,19 @@ public class TelegramAnnouncementsTests
         handler.Albums.Select(a => a.Method).Should().Equal("sendMediaGroup", "sendMediaGroup", "sendPhoto");
         handler.Albums.Select(a => a.Files.Length).Should().Equal(8, 8, 1);
         handler.Albums.SelectMany(a => a.Files).Should().Equal(Enumerable.Range(1, 17).Select(i => (byte)i));
-        handler.Albums.Last().Caption.Should().Contain("1 новый фон");
+        handler.Albums.Select(a => a.Caption).Should().Equal("", "", "Добавили на Post Radio 18 новых фонов.");
+    }
+
+    [Fact]
+    public async Task ImagesAdded_FullAlbumsAndFailedPreview_CaptionsOnlyLastAlbumWithUploadTotal()
+    {
+        var handler = new TelegramHandler();
+        using var announcements = Create(handler);
+
+        var failed = await announcements.ImagesAdded(Keys(16).Append("broken"), Photo);
+
+        failed.Should().Be(1);
+        handler.Albums.Select(a => a.Caption).Should().Equal("", "Добавили на Post Radio 17 новых фонов.");
     }
 
     [Fact]
@@ -162,12 +175,14 @@ public class TelegramAnnouncementsTests
             {
                 var parts = form.ToDictionary(p => p.Headers.ContentDisposition!.Name!.Trim('"'));
                 (await parts["chat_id"].ReadAsStringAsync(cancellationToken)).Should().Be("@posttradio");
+                (await parts["disable_notification"].ReadAsStringAsync(cancellationToken)).Should().Be("true");
                 var names = new List<string>();
                 string caption;
                 if (parts.TryGetValue("media", out var media))
                 {
                     var items = JsonSerializer.Deserialize<JsonElement[]>(await media.ReadAsStringAsync(cancellationToken))!;
                     caption = items[0].GetProperty("caption").GetString()!;
+                    items.Skip(1).Should().OnlyContain(item => item.GetProperty("caption").GetString() == "");
                     foreach (var item in items)
                     {
                         item.GetProperty("type").GetString().Should().Be("photo");
