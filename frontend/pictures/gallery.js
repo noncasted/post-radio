@@ -58,7 +58,6 @@ function render() {
     byId("position").textContent = (index + 1) + " / " + total;
     byId("previous").href = "#" + pictures[(index + total - 1) % total].id;
     byId("next").href = "#" + pictures[(index + 1) % total].id;
-    byId("description").textContent = picture.description || "";
     const size = (picture.sizeBytes / 1048576).toLocaleString("ru", { maximumFractionDigits: 2 });
     byId("details").textContent = size + " МБ";
     original.onload = () => {
