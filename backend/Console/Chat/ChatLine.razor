@@ -20,7 +20,17 @@
         </time>
         <button type="button" class="console-chat-delete" @onclick="() => Delete.InvokeAsync(Message.Id)">Удалить</button>
     </div>
-    <div>@Message.Text</div>
+    @if (Message.Text.Length > 0)
+    {
+        <div>@Message.Text</div>
+    }
+    @if (Message.IsAdmin && Message.HasImage)
+    {
+        var url = $"/api/radio/chat/messages/{Message.Id}/image";
+        <a href="@url" target="_blank" rel="noopener">
+            <img class="console-chat-image" src="@url" loading="lazy" alt="Изображение от @Message.Name" />
+        </a>
+    }
 </li>
 
 @code {

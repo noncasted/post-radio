@@ -90,17 +90,11 @@ public static class SuggestionEndpoint
         }
     }
 
-    private static string DetectExtension(ReadOnlySpan<byte> header)
+    private static string DetectExtension(ReadOnlySpan<byte> header) => ImageSignature.ContentType(header) switch
     {
-        if (header.Length < 12)
-            return "";
-
-        if (header.StartsWith((ReadOnlySpan<byte>)[0xff, 0xd8, 0xff]))
-            return ".jpg";
-
-        if (header.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]))
-            return ".png";
-
-        return header.StartsWith("RIFF"u8) && header[8..].StartsWith("WEBP"u8) ? ".webp" : "";
-    }
+        "image/jpeg" => ".jpg",
+        "image/png" => ".png",
+        "image/webp" => ".webp",
+        _ => ""
+    };
 }

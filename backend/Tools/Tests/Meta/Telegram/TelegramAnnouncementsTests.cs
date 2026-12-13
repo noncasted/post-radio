@@ -25,7 +25,7 @@ public class TelegramAnnouncementsTests
         await announcements.ImagesAdded(Keys(imageCount), Photo);
 
         handler.Posts.Should().ContainSingle();
-        handler.Posts[0].GetProperty("text").GetString().Should().Contain(songs);
+        handler.Posts[0].GetProperty("text").GetString().Should().StartWith($"Добавили в коллекцию {songs}.\n\n");
         handler.Albums.Single().Caption.Should().Be($"Добавили на Post Radio {images}.");
         foreach (var post in handler.Posts)
         {
@@ -91,6 +91,7 @@ public class TelegramAnnouncementsTests
 
         var posts = handler.Posts.Select(post => post.GetProperty("text").GetString()!).ToArray();
         posts.Length.Should().BeGreaterThan(1);
+        posts.Skip(1).Should().OnlyContain(post => post.StartsWith("Продолжение подборки\n\n"));
         posts.Should().OnlyContain(post => post.Length <= 4096 && post.Contains("<b>A &amp; B</b>"));
         for (var id = 0; id < 60; id++)
             string.Join("\n", posts).Should().Contain($"&lt;track-{id}&gt;", Exactly.Once());

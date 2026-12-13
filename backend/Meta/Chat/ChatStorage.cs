@@ -7,6 +7,8 @@ namespace Meta.Chat;
 
 public sealed class ChatStorage(IDbSource database)
 {
+    internal const string MessageColumns = "id, name, message, is_admin, sent_at, client_id, image IS NOT NULL";
+
     public const int RecentLimit = 100;
     public const int HistoryBatchSize = 50;
 
@@ -35,7 +37,7 @@ public sealed class ChatStorage(IDbSource database)
         await using var connection = await database.Value.OpenConnectionAsync(cancellation);
         await using var transaction = await connection.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellation);
         var page = await ReadPage(connection, transaction,
-            "SELECT id, name, message, is_admin, sent_at, client_id FROM radio_chat ORDER BY id DESC LIMIT $1",
+            $"SELECT {MessageColumns} FROM radio_chat ORDER BY id DESC LIMIT $1",
             RecentLimit, true, cancellation);
 
         if (removalVersion is null)
@@ -64,18 +66,27 @@ public sealed class ChatStorage(IDbSource database)
     public Task<ChatPage> ReadBefore(long id, CancellationToken cancellation)
     {
         return ReadPage(
-            "SELECT id, name, message, is_admin, sent_at, client_id FROM radio_chat WHERE id < $2 ORDER BY id DESC LIMIT $1",
+            $"SELECT {MessageColumns} FROM radio_chat WHERE id < $2 ORDER BY id DESC LIMIT $1",
             HistoryBatchSize, true, cancellation, id);
     }
 
     public Task<ChatPage> ReadAfter(long id, CancellationToken cancellation)
     {
         return ReadPage(
-            "SELECT id, name, message, is_admin, sent_at, client_id FROM radio_chat WHERE id > $2 ORDER BY id LIMIT $1",
+            $"SELECT {MessageColumns} FROM radio_chat WHERE id > $2 ORDER BY id LIMIT $1",
             HistoryBatchSize, false, cancellation, id);
     }
 
-    internal async Task<ChatMessage> Append(string name, string text, bool isAdmin, string? clientId,
+    public async Task<ChatImage?> ReadImage(long id, CancellationToken cancellation)
+    {
+        const string sql = "SELECT image FROM radio_chat WHERE id = $1 AND is_admin AND image IS NOT NULL";
+        await using var connection = await database.Value.OpenConnectionAsync(cancellation);
+        await using var command = new NpgsqlCommand(sql, connection);
+        command.Parameters.Add(new NpgsqlParameter<long> { TypedValue = id });
+        return await command.ExecuteScalarAsync(cancellation) is byte[] bytes ? ChatImage.FromBytes(bytes) : null;
+    }
+
+    internal async Task<ChatMessage> Append(string name, string text, bool isAdmin, string? clientId, ChatImage? image,
         CancellationToken cancellation)
     {
         await using var connection = await database.Value.OpenConnectionAsync(cancellation);
@@ -85,15 +96,16 @@ public sealed class ChatStorage(IDbSource database)
         await using var writeLock = new NpgsqlCommand("LOCK TABLE radio_chat IN SHARE ROW EXCLUSIVE MODE", connection, transaction);
         await writeLock.ExecuteNonQueryAsync(cancellation);
 
-        await using var command = new NpgsqlCommand("""
-            INSERT INTO radio_chat (name, message, is_admin, client_id, moderation_due)
-            VALUES ($1, $2, $3, $4, clock_timestamp())
-            RETURNING id, name, message, is_admin, sent_at, client_id
+        await using var command = new NpgsqlCommand($"""
+            INSERT INTO radio_chat (name, message, is_admin, client_id, image, moderation_due)
+            VALUES ($1, $2, $3, $4, $5, CASE WHEN $2 <> '' THEN clock_timestamp() END)
+            RETURNING {MessageColumns}
             """, connection, transaction);
         command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = name });
         command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = text });
         command.Parameters.Add(new NpgsqlParameter<bool> { TypedValue = isAdmin });
         command.Parameters.Add(new NpgsqlParameter<string?> { NpgsqlDbType = NpgsqlDbType.Text, TypedValue = clientId });
+        command.Parameters.Add(new NpgsqlParameter<byte[]?> { NpgsqlDbType = NpgsqlDbType.Bytea, TypedValue = image?.Bytes });
 
         ChatMessage message;
         await using (var reader = await command.ExecuteReaderAsync(cancellation))
@@ -164,6 +176,6 @@ public sealed class ChatStorage(IDbSource database)
     internal static ChatMessage ReadMessage(NpgsqlDataReader reader)
     {
         return new ChatMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
-            reader.GetBoolean(3), reader.GetDateTime(4), reader.IsDBNull(5) ? null : reader.GetString(5));
+            reader.GetBoolean(3), reader.GetDateTime(4), reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetBoolean(6));
     }
 }

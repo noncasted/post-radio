@@ -68,6 +68,7 @@ public static class ConsoleHost
 
         app.MapDefaultEndpoints();
         app.MapConsoleMediaEndpoints();
+        app.MapChatImage();
         if (access.IsEnabled)
             new ConsoleAudioEndpoints().Map(app);
 

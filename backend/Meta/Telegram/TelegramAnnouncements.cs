@@ -20,7 +20,7 @@ public sealed class TelegramAnnouncements(
         if (result.Count == 0)
             return;
 
-        var message = new StringBuilder($"Добавили в коллекцию Post Radio {Tracks(result.Count)}.");
+        var message = new StringBuilder($"Добавили в коллекцию {Tracks(result.Count)}.");
         foreach (var (name, tracks) in result.Playlists.OrderBy(p => p.Name))
         {
             var heading = $"<b>{Label(name)}</b>";
@@ -33,7 +33,7 @@ public sealed class TelegramAnnouncements(
                     if (!await Publish(message.ToString()))
                         return;
 
-                    message.Clear().Append("Продолжение подборки Post Radio");
+                    message.Clear().Append("Продолжение подборки");
                     first = true;
                     await Task.Delay(TimeSpan.FromSeconds(1));
                 }

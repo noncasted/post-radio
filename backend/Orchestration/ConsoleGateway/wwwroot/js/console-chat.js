@@ -53,5 +53,22 @@ window.consoleChat = (() => {
         requestAnimationFrame(() => { state.adjusting = false; });
     }
 
-    return { attach, capture, adjust };
+    async function preview(input, image) {
+        const file = input.files[0];
+        if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.type))
+            return false;
+
+        const url = URL.createObjectURL(file);
+        try {
+            image.src = url;
+            await image.decode();
+            return true;
+        } catch {
+            return false;
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    return { attach, capture, adjust, preview };
 })();

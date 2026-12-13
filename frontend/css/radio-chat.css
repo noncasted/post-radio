@@ -72,6 +72,15 @@
 .radio-chat-line strong { margin-right: .4em; color: #efdfc3; }
 .radio-chat-line .radio-chat-admin { color: #cdf6cc; }
 
+.radio-chat-image {
+    display: block;
+    margin-top: .3rem;
+    width: 100%;
+    height: clamp(6rem, 20vh, 12rem);
+    object-fit: contain;
+    object-position: left;
+}
+
 .radio-chat-online {
     padding-left: .35rem;
     color: rgb(205 205 205 / .72);

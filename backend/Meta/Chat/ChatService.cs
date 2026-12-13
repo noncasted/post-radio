@@ -28,13 +28,13 @@ public sealed class ChatService(
         if (name.Length > NameLimit || name.Any(char.IsControl) || IsReservedName(name))
             return ChatSendStatus.Invalid;
 
-        return await Send(sender, clientId, name, text, false, cancellation);
+        return await Send(sender, clientId, name, text, false, null, cancellation);
     }
 
-    public Task<ChatSendStatus> SendAdmin(string? text, CancellationToken cancellation)
+    public Task<ChatSendStatus> SendAdmin(string? text, CancellationToken cancellation, ChatImage? image = null)
     {
         var name = AdminName;
-        return Send(name, null, name, text, true, cancellation);
+        return Send(name, null, name, text, true, image, cancellation);
     }
 
     public async Task DeleteMessage(long id, CancellationToken cancellation)
@@ -65,11 +65,11 @@ public sealed class ChatService(
     }
 
     private async Task<ChatSendStatus> Send(string sender, string? clientId, string name, string? text, bool isAdmin,
-        CancellationToken cancellation)
+        ChatImage? image, CancellationToken cancellation)
     {
-        text = text?.Trim();
+        text = text?.Trim() ?? "";
 
-        if (string.IsNullOrEmpty(text) || text.Length > MessageLimit || text.Any(char.IsControl))
+        if ((text.Length == 0 && image is null) || text.Length > MessageLimit || text.Any(char.IsControl))
             return ChatSendStatus.Invalid;
 
         if (ChatSymbolArt.ContainsDrawing(text))
@@ -82,7 +82,7 @@ public sealed class ChatService(
         if (!isAdmin && !cooldown.TryAcquire(sender))
             return ChatSendStatus.RateLimited;
 
-        var message = await storage.Append(name, text, isAdmin, clientId, cancellation);
+        var message = await storage.Append(name, text, isAdmin, clientId, image, cancellation);
         feed.Announce(message.Id);
         return ChatSendStatus.Sent;
     }

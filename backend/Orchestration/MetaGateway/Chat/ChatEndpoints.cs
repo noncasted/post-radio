@@ -7,6 +7,7 @@ using Internal;
 using Meta.Chat;
 using MetaGateway.Presence;
 using Microsoft.AspNetCore.Mvc;
+using Orchestration;
 
 namespace MetaGateway.Chat;
 
@@ -16,6 +17,7 @@ public static class ChatEndpoints
 
     public static void MapChatEndpoints(this WebApplication app)
     {
+        app.MapChatImage();
         var group = app.MapGroup("/api/radio/chat");
         group.MapGet("/stream", (ChatFeed feed, IDeploymentState<OnlineStatsLiveData> online, HttpContext context) => {
             context.Response.Headers["X-Accel-Buffering"] = "no";

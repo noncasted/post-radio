@@ -103,7 +103,31 @@ window.radioChatHistory = function (log) {
         line.appendChild(document.createTextNode(" "));
         line.appendChild(author);
         line.appendChild(document.createTextNode(item.text));
+        if (item.isAdmin && item.hasImage)
+            line.appendChild(renderImage(item));
         return line;
+    }
+
+    function renderImage(item) {
+        var link = document.createElement("a");
+        var image = document.createElement("img");
+        link.href = "/api/radio/chat/messages/" + item.id + "/image";
+        link.target = "_blank";
+        link.rel = "noopener";
+        image.className = "radio-chat-image";
+        image.alt = "Изображение от " + item.name;
+        image.loading = "lazy";
+        image.onerror = function () {
+            // После быстрой перезагрузки страницы общий лимит запросов может исчерпаться на пять секунд.
+            image.onerror = null;
+            window.setTimeout(function () {
+                if (log.contains(image))
+                    image.src = link.href;
+            }, 5000);
+        };
+        image.src = link.href;
+        link.appendChild(image);
+        return link;
     }
 
     return { receive: receive, followsLatest: followsLatest, dispose: dispose };

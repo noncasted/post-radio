@@ -211,7 +211,7 @@ window.radioChat = (function () {
         };
         panel.onclick = function (event) {
             var target = event.target;
-            if (target === message || send.contains(target))
+            if (target === message || send.contains(target) || target.tagName === "IMG" || target.tagName === "A")
                 return;
 
             if (event.pointerType === "touch" || (coarsePointer && coarsePointer.matches)) {

@@ -37,11 +37,7 @@
         </ol>
     </div>
 
-    <form class="console-chat-form" @onsubmit="Send" @onsubmit:preventDefault>
-        <input aria-label="Сообщение от администратора" placeholder="@($"Написать от имени «{Chat.AdminName}»")"
-               maxlength="@ChatService.MessageLimit" required autocomplete="off" @bind="_draft" @bind:event="oninput" />
-        <button type="submit" disabled="@_sending">Отправить</button>
-    </form>
+    <ChatComposer Sent="GoToLatest" />
     @if (_notice is not null)
     {
         <p role="status">@_notice</p>
@@ -49,7 +45,6 @@
 </section>
 
 @code {
-    [Inject] private global::Cluster.Configs.IFrontendConfig FrontendConfig { get; init; } = null!;
     [Inject] private ChatFeed Feed { get; set; } = null!;
     [Inject] private ChatStorage Storage { get; set; } = null!;
     [Inject] private ChatService Chat { get; set; } = null!;
@@ -67,17 +62,14 @@
     private bool _hasOlder;
     private bool _following = true;
     private HashSet<long>? _removedWhileLoading;
-    private bool _sending;
     private string? _scrollAdjustment;
     private string? _notice;
-    private string _draft = "";
 
     protected override async Task OnSetup(IReadOnlyLifetime lifetime)
     {
         if (!RendererInfo.IsInteractive)
             return;
 
-        FrontendConfig.View(lifetime, value => { _ = InvokeAsync(StateHasChanged); });
         Feed.View(lifetime, page => { _ = InvokeAsync(() => UpdateLatest(page)); });
 
         try
@@ -236,45 +228,6 @@
         {
             Logger.LogWarning(exception, "Could not delete chat message {MessageId}", id);
             _notice = "Не удалось удалить сообщение.";
-        }
-    }
-
-    private async Task Send()
-    {
-        if (_sending)
-            return;
-
-        var text = _draft;
-        _notice = null;
-        _sending = true;
-
-        try
-        {
-            var status = await Chat.SendAdmin(text, Lifetime.Token);
-            _notice = status switch
-            {
-                ChatSendStatus.Sent => null,
-                ChatSendStatus.Invalid => "Проверьте текст сообщения.",
-                ChatSendStatus.LinkBlocked => "В чате нельзя публиковать ссылки.",
-                ChatSendStatus.SymbolArtBlocked => "Большие рисунки из символов запрещены.",
-                _ => throw new ArgumentOutOfRangeException(nameof(status))
-            };
-            if (status == ChatSendStatus.Sent)
-            {
-                if (_draft == text)
-                    _draft = "";
-
-                GoToLatest();
-            }
-        }
-        catch (Exception exception) when (!Lifetime.IsTerminated)
-        {
-            Logger.LogWarning(exception, "Could not send admin chat message");
-            _notice = "Не удалось отправить сообщение.";
-        }
-        finally
-        {
-            _sending = false;
         }
     }
 }

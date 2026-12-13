@@ -16,6 +16,7 @@ public static class ChatTable
             );
             ALTER TABLE radio_chat ADD COLUMN IF NOT EXISTS moderation_due timestamptz;
             ALTER TABLE radio_chat ADD COLUMN IF NOT EXISTS client_id text;
+            ALTER TABLE radio_chat ADD COLUMN IF NOT EXISTS image bytea CHECK (image IS NULL OR is_admin);
             CREATE INDEX IF NOT EXISTS ix_radio_chat_moderation_due ON radio_chat (moderation_due, id)
                 WHERE moderation_due IS NOT NULL;
             CREATE INDEX IF NOT EXISTS ix_radio_chat_listener ON radio_chat (client_id, id)

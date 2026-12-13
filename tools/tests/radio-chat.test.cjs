@@ -57,3 +57,39 @@ test("cancel keeps the suggested name without prompting again when storage is di
     nodes.edit.onclick();
     assert.equal(nodes.name.value, "Гость");
 });
+
+test("chat renders only admin attachments, keeps captions as text and retries a failed image once", () => {
+    const historyScript = fs.readFileSync(path.join(__dirname, "../../frontend/js/radio-chat-history.js"), "utf8");
+    const element = tag => ({
+        tag, children: [], setAttribute() {},
+        appendChild(child) { this.children.push(child); },
+        insertBefore(child) { this.appendChild(child); }
+    });
+    const document = { createElement: element, createTextNode: text => ({ text }) };
+    const log = element("div");
+    let retry;
+    const window = { setTimeout(callback) { retry = callback; } };
+    vm.runInNewContext(historyScript, { window, document });
+    const message = { name: "Ведущий", text: "<img>", sentAt: "2026-01-01T12:00:00Z" };
+    window.radioChatHistory(log).receive([
+        { ...message, id: 1, hasImage: true, isAdmin: false },
+        { ...message, id: 2, isAdmin: true },
+        { ...message, id: 3, isAdmin: true, hasImage: true }
+    ], true);
+
+    const [guest, textOnly, admin] = log.children;
+    assert.equal(guest.children.at(-1).text, "<img>");
+    assert.equal(textOnly.children.at(-1).text, "<img>");
+    assert.equal(admin.children.at(-2).text, "<img>");
+    const link = admin.children.at(-1);
+    const image = link.children[0];
+    assert.equal(link.href, "/api/radio/chat/messages/3/image");
+    assert.equal(image.tag, "img");
+    assert.equal(image.src, link.href);
+    log.contains = node => node === image;
+    image.onerror();
+    image.src = "";
+    retry();
+    assert.equal(image.src, link.href);
+    assert.equal(image.onerror, null);
+});
