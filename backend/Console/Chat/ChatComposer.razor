@@ -3,14 +3,14 @@
 @using Microsoft.Extensions.Logging
 @inherits UiComponent
 
-<form class="console-chat-form" @onsubmit="Send" @onsubmit:preventDefault>
+<form class="console-chat-form" @ref="_form" @onsubmit="Send" @onsubmit:preventDefault>
     <div class="console-chat-attachment" hidden="@(_file is null)">
         <img @key="_inputKey" @ref="_preview" alt="Предпросмотр вложения" />
         <span>@_file?.Name</span>
         <button type="button" class="console-chat-link" disabled="@_busy" @onclick="ClearFile">Убрать</button>
     </div>
     <div class="console-chat-controls">
-        <label class="console-chat-picker" title="Прикрепить JPEG, PNG, WebP или GIF до 10 МБ">
+        <label class="console-chat-picker" title="Прикрепить JPEG, PNG, WebP или GIF до 10 МБ. Вставить из буфера — Ctrl+V">
             <LucideIcon Name="paperclip" Size="18" />
             <InputFile @key="_inputKey" @ref="_input" OnChange="SelectFile" disabled="@_busy"
                        aria-label="Прикрепить изображение или GIF до 10 МБ" accept="image/jpeg,image/png,image/webp,image/gif" />
@@ -32,6 +32,7 @@
     [Inject] private IJSRuntime JS { get; init; } = null!;
     [Inject] private ILogger<ChatComposer> Logger { get; init; } = null!;
 
+    private ElementReference _form;
     private InputFile _input = null!;
     private ElementReference _preview;
     private IBrowserFile? _file;
@@ -44,6 +45,12 @@
     {
         FrontendConfig.View(lifetime, value => { _ = InvokeAsync(StateHasChanged); });
         return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("consoleChat.attachComposer", Lifetime.Token, _form);
     }
 
     private async Task SelectFile(InputFileChangeEventArgs selection)

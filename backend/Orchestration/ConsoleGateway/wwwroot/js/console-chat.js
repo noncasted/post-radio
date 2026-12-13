@@ -53,6 +53,27 @@ window.consoleChat = (() => {
         requestAnimationFrame(() => { state.adjusting = false; });
     }
 
+    function attachComposer(form) {
+        form.addEventListener("paste", event => {
+            const images = Array.from(event.clipboardData?.files ?? [])
+                .filter(file => file.type.startsWith("image/"));
+            if (!images.length)
+                return;
+
+            event.preventDefault();
+            // После отправки или удаления вложения Blazor создаёт новый InputFile.
+            const input = form.querySelector('input[type="file"]');
+            if (input.disabled)
+                return;
+
+            const transfer = new DataTransfer();
+            for (const image of images)
+                transfer.items.add(image);
+            input.files = transfer.files;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    }
+
     async function preview(input, image) {
         const file = input.files[0];
         if (!file || !/^image\/(jpeg|png|webp|gif)$/.test(file.type))
@@ -70,5 +91,5 @@ window.consoleChat = (() => {
         }
     }
 
-    return { attach, capture, adjust, preview };
+    return { attach, capture, adjust, attachComposer, preview };
 })();
