@@ -5,7 +5,8 @@ public enum SongAudioSource
 {
     Unknown = 0,
     SoundCloud = 1,
-    YouTube = 2
+    YouTube = 2,
+    YandexMusic = 3
 }
 
 public static class SongAudioSourceParser
@@ -17,6 +18,10 @@ public static class SongAudioSourceParser
 
         if (string.Equals(value, "soundcloud", StringComparison.OrdinalIgnoreCase))
             return SongAudioSource.SoundCloud;
+
+        if (string.Equals(value, "yandex", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(value, "YandexMusic", StringComparison.OrdinalIgnoreCase))
+            return SongAudioSource.YandexMusic;
 
         return SongAudioSource.Unknown;
     }

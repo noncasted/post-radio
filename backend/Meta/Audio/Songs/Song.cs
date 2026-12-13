@@ -17,6 +17,7 @@ public interface ISong : IGrainWithIntegerKey
     Task SetAudioData(bool loaded, long? durationMs, bool isValid);
     Task SetValid(bool isValid);
     Task SetSnipped(bool isSnipped);
+    Task<bool> TryLabelYandexMusic(long trackId, long durationMs);
     Task SetAudioSource(SongAudioSource source, string? youTubeUrl);
     Task<Guid[]> CompleteImport(TimeSpan? localDuration, SongAudioSource source, string? youTubeUrl);
 }
@@ -45,6 +46,7 @@ public class SongData
     // True when audio was imported outside the SoundCloud loader (local client,
     // YouTube fallback, console upload). Load/redownload must not overwrite it.
     [Id(12)] public bool IsLoadingOverridden { get; init; }
+    [Id(13)] public long? YandexMusicTrackId { get; init; }
 }
 
 [GenerateSerializer]
@@ -66,7 +68,31 @@ public class SongState : IDirectStateValue
 
     [Id(12), JsonProperty] public bool PendingAnnouncement { get; private set; }
 
+    [Id(13), JsonProperty] public long? YandexMusicTrackId { get; private set; }
+
     public int Version => 0;
+
+    public bool TryLabelYandexMusic(long trackId, long durationMs)
+    {
+        if (trackId <= 0 || !IsLoadingOverridden || !IsLoaded || !IsValid || DurationMs != durationMs)
+            return false;
+
+        if (AudioSource is not (SongAudioSource.Unknown or SongAudioSource.YandexMusic)
+            || (YandexMusicTrackId.HasValue && YandexMusicTrackId != trackId))
+            return false;
+
+        SetAudioSource(SongAudioSource.YandexMusic, null, trackId);
+        return true;
+    }
+
+    public void SetAudioSource(SongAudioSource source, string? youTubeUrl, long? yandexMusicTrackId = null)
+    {
+        AudioSource = source;
+        YandexMusicTrackId = source == SongAudioSource.YandexMusic ? yandexMusicTrackId : null;
+        YouTubeUrl = source == SongAudioSource.YouTube
+            ? SongAudioSourceParser.NormalizeYouTubeUrl(youTubeUrl)
+            : string.Empty;
+    }
 
     public void MarkNewTrack() => PendingAnnouncement = true;
 
@@ -83,10 +109,7 @@ public class SongState : IDirectStateValue
         IsValid = AudioTrackValidation.IsValidLocalDuration(localDuration);
         if (!imported || IsValid)
             IsSnipped = false;
-        AudioSource = source;
-        YouTubeUrl = source == SongAudioSource.YouTube
-            ? SongAudioSourceParser.NormalizeYouTubeUrl(youTubeUrl)
-            : string.Empty;
+        SetAudioSource(source, youTubeUrl);
         if (imported)
             IsLoadingOverridden = true;
 
@@ -129,8 +152,7 @@ public class Song : Grain, ISong
             s.DurationMs = data.DurationMs;
             s.IsValid = data.IsValid;
             s.IsSnipped = data.IsSnipped;
-            s.AudioSource = data.AudioSource;
-            s.YouTubeUrl = data.YouTubeUrl ?? string.Empty;
+            s.SetAudioSource(data.AudioSource, data.YouTubeUrl, data.YandexMusicTrackId);
             s.IsLoadingOverridden = data.IsLoadingOverridden;
         });
 
@@ -154,6 +176,7 @@ public class Song : Grain, ISong
             IsValid = state.IsValid,
             IsSnipped = state.IsSnipped,
             AudioSource = state.AudioSource,
+            YandexMusicTrackId = state.YandexMusicTrackId,
             YouTubeUrl = state.YouTubeUrl,
             IsLoadingOverridden = state.IsLoadingOverridden
         };
@@ -199,16 +222,19 @@ public class Song : Grain, ISong
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
     }
 
+    public async Task<bool> TryLabelYandexMusic(long trackId, long durationMs)
+    {
+        var applied = false;
+        var updated = await _state.Update(s => { applied = s.TryLabelYandexMusic(trackId, durationMs); });
+        if (applied)
+            await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
+
+        return applied;
+    }
+
     public async Task SetAudioSource(SongAudioSource source, string? youTubeUrl)
     {
-        var normalizedUrl = source == SongAudioSource.YouTube
-            ? SongAudioSourceParser.NormalizeYouTubeUrl(youTubeUrl)
-            : string.Empty;
-
-        var updated = await _state.Update(s => {
-            s.AudioSource = source;
-            s.YouTubeUrl = normalizedUrl;
-        });
+        var updated = await _state.Update(s => s.SetAudioSource(source, youTubeUrl));
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);
     }
 

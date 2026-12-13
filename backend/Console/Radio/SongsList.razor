@@ -58,6 +58,11 @@
                             <LucideIcon Name="ban" Size="12" /> invalid
                         </span>
                     }
+                    @if (state.AudioSource == SongAudioSource.YandexMusic)
+                    {
+                        <span class="rounded bg-amber-500/15 text-amber-600 px-2 py-0.5 text-xs"
+                              title="@state.YandexMusicTrackId">Яндекс Музыка</span>
+                    }
                     @if (state.IsLoadingOverridden)
                     {
                         <span class="inline-flex items-center gap-1 rounded bg-violet-500/15 text-violet-600 px-2 py-0.5 text-xs"
@@ -349,6 +354,7 @@
                 IsValid = state.IsValid,
                 IsSnipped = state.IsSnipped,
                 AudioSource = state.AudioSource,
+                YandexMusicTrackId = state.YandexMusicTrackId,
                 YouTubeUrl = state.YouTubeUrl,
                 IsLoadingOverridden = state.IsLoadingOverridden
             });

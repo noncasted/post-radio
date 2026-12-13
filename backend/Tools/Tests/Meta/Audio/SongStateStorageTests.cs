@@ -111,6 +111,35 @@ public class SongStateStorageTests(OrleansTestClusterFixture fixture)
         state.YouTubeUrl.Should().Be("https://www.youtube.com/watch?v=abcdefghijk");
     }
 
+    [Fact]
+    public async Task LabelYandexMusic_OnlyMatchesImportedAudioAndPreservesMembership()
+    {
+        const long id = 47;
+        var song = GrainFactory.GetGrain<ISong>(id);
+        var playlist = Guid.NewGuid();
+        await song.AddToPlaylist(playlist);
+        await song.CompleteDownload(TimeSpan.FromSeconds(125));
+        (await song.TryLabelYandexMusic(123, 125000)).Should().BeFalse();
+
+        await song.CompleteImport(TimeSpan.FromSeconds(125), SongAudioSource.Unknown, null);
+        (await song.TryLabelYandexMusic(123, 124000)).Should().BeFalse();
+        (await song.TryLabelYandexMusic(123, 125000)).Should().BeTrue();
+        (await song.TryLabelYandexMusic(123, 125000)).Should().BeTrue();
+        (await song.TryLabelYandexMusic(456, 125000)).Should().BeFalse();
+
+        var state = await Storage.Read<SongState>(SongIdentity(id));
+        state.AudioSource.Should().Be(SongAudioSource.YandexMusic);
+        state.YandexMusicTrackId.Should().Be(123);
+        state.Playlists.Should().Equal(playlist);
+        state.IsLoadingOverridden.Should().BeTrue();
+        state.PendingAnnouncement.Should().BeFalse();
+        (await song.GetData()).YandexMusicTrackId.Should().Be(123);
+
+        await song.CompleteImport(TimeSpan.FromSeconds(125), SongAudioSource.YouTube, "abcdefghijk");
+        (await song.TryLabelYandexMusic(123, 125000)).Should().BeFalse();
+        (await song.GetData()).YandexMusicTrackId.Should().BeNull();
+    }
+
     private DirectStorage Storage => GetSiloService<DirectStorage>();
 
     private StateIdentity SongIdentity(long songId)

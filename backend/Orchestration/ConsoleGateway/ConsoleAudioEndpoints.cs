@@ -1,3 +1,4 @@
+using Infrastructure;
 using Meta.Audio;
 using Meta.Operations;
 using Meta.Telegram;
@@ -14,8 +15,41 @@ public sealed class ConsoleAudioEndpoints
     {
         var group = app.MapGroup("/console/api/audio").WithMetadata(this);
         group.MapPost("/check", Check).WithMetadata(new RequestSizeLimitAttribute(65536));
+        group.MapGet("/{id:long}/source", GetSource);
+        group.MapPut("/{id:long}/yandex-music", LabelYandexMusic);
         group.MapPost("/fetch", Fetch);
         group.MapPost("/load", Load);
+    }
+
+    private static IResult GetSource(long id, ISongsCollection songs)
+    {
+        if (!songs.TryGetValue(id, out var song))
+            return Results.NotFound();
+
+        return Results.Ok(new
+        {
+            Id = id,
+            AudioSource = song.AudioSource.ToString(),
+            song.YandexMusicTrackId,
+            song.DurationMs,
+            song.IsLoadingOverridden
+        });
+    }
+
+    private static async Task<IResult> LabelYandexMusic(
+        long id, YandexMusicRequest request, ISongsCollection songs, IOrleans orleans)
+    {
+        if (request.TrackId <= 0 || request.DurationMs <= 0)
+            return Results.BadRequest(new { error = "Expected a positive trackId and durationMs." });
+
+        if (!songs.TryGetValue(id, out _))
+            return Results.NotFound();
+
+        var song = orleans.Client.GetGrain<ISong>(id);
+        if (!await song.TryLabelYandexMusic(request.TrackId, request.DurationMs))
+            return Results.Conflict(new { error = "Check imported audio, duration and existing source." });
+
+        return Results.NoContent();
     }
 
     private async Task<IResult> Check(CheckRequest request, IPlaylistLoader loader, CancellationToken ct)
@@ -89,5 +123,6 @@ public sealed class ConsoleAudioEndpoints
         }
     }
 
+    public sealed record YandexMusicRequest(long TrackId, long DurationMs);
     public sealed record CheckRequest(string? Url, string?[]? Urls);
 }

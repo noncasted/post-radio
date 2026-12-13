@@ -11,6 +11,8 @@ public class SongAudioSourceParserTests
     [InlineData("YouTube", SongAudioSource.YouTube)]
     [InlineData("soundcloud", SongAudioSource.SoundCloud)]
     [InlineData("SoundCloud", SongAudioSource.SoundCloud)]
+    [InlineData("yandex", SongAudioSource.YandexMusic)]
+    [InlineData("YandexMusic", SongAudioSource.YandexMusic)]
     [InlineData("", SongAudioSource.Unknown)]
     [InlineData(null, SongAudioSource.Unknown)]
     [InlineData("other", SongAudioSource.Unknown)]
