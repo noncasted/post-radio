@@ -165,6 +165,15 @@ window.radioChat = (function () {
                 focusMessage();
         }
 
+        function onPanelFocusIn() {
+            setComposing(true);
+        }
+
+        function onPanelFocusOut(event) {
+            if (!panel.contains(event.relatedTarget))
+                setComposing(false);
+        }
+
         function onOutsideClick(event) {
             if (panel.classList.contains("is-composing") && !panel.contains(event.target) && !popup.contains(event.target))
                 closeComposer();
@@ -223,11 +232,6 @@ window.radioChat = (function () {
             if (!scrollbar && !String(window.getSelection() || ""))
                 focusMessage();
         };
-        panel.onfocusin = function () { setComposing(true); };
-        panel.onfocusout = function (event) {
-            if (!panel.contains(event.relatedTarget))
-                setComposing(false);
-        };
         form.onsubmit = function (event) {
             event.preventDefault();
             var text = message.value.trim();
@@ -269,6 +273,8 @@ window.radioChat = (function () {
         };
 
         showChat(readPreference(hiddenKey) !== "1");
+        panel.addEventListener("focusin", onPanelFocusIn);
+        panel.addEventListener("focusout", onPanelFocusOut);
         document.addEventListener("keydown", onKeyDown);
         document.addEventListener("click", onOutsideClick);
 
@@ -297,6 +303,8 @@ window.radioChat = (function () {
         }
 
         root.radioChatCleanup = function () {
+            panel.removeEventListener("focusin", onPanelFocusIn);
+            panel.removeEventListener("focusout", onPanelFocusOut);
             document.removeEventListener("keydown", onKeyDown);
             document.removeEventListener("click", onOutsideClick);
             history.dispose();

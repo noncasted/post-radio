@@ -17,6 +17,11 @@ public class FrontendOptions
 
     public void SetAdminName(string? name) => AdminName = string.IsNullOrWhiteSpace(name) ? DefaultAdminName : name.Trim();
 
+    [JsonProperty] public int UnfocusedChatImageOpacityPercent { get; private set; } = 40;
+
+    public void SetUnfocusedChatImageOpacityPercent(int percent) =>
+        UnfocusedChatImageOpacityPercent = Math.Clamp(percent, 0, 100);
+
     public float BaseVolume { get; set; } = 0.25f;
     public float MaxVolume { get; set; } = 0.5f;
     public int ImageSwitchIntervalMs { get; set; } = 8000;

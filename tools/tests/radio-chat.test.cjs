@@ -11,11 +11,13 @@ function mount(storage) {
     const nodes = {};
     function querySelector(selector) {
         const key = selector.replace(/^\[data-chat-(.+)\]$/, "$1");
-        return nodes[key] ??= {
+        const classes = new Set();
+        return nodes[key] ??= Object.assign(new EventTarget(), {
             hidden: true, querySelector, setAttribute() {}, select() {},
             focus() { document.activeElement = this; },
-            classList: { contains() { return false; }, add() {} }
-        };
+            blur() { document.activeElement = null; },
+            classList: { contains: cls => classes.has(cls), add: cls => classes.add(cls), remove: cls => classes.delete(cls) }
+        });
     }
     const window = {
         localStorage: storage,
@@ -26,6 +28,15 @@ function mount(storage) {
     window.radioChat.mount({ querySelector });
     return { nodes, document };
 }
+
+test("Escape releases chat focus after focusing the input directly", () => {
+    const { nodes, document } = mount(null);
+    nodes.panel.contains = target => target === nodes.message;
+    nodes.message.focus();
+    nodes.panel.dispatchEvent(new Event("focusin"));
+    document.dispatchEvent(Object.assign(new Event("keydown"), { key: "Escape" }));
+    assert.equal(document.activeElement, null);
+});
 
 test("the first message click prompts once, saves the name and restores focus", () => {
     const store = new Map();

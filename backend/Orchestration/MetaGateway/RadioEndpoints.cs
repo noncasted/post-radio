@@ -55,6 +55,7 @@ public static class RadioEndpoints
         {
             BaseVolume = value.BaseVolume,
             MaxVolume = value.MaxVolume,
+            UnfocusedChatImageOpacityPercent = value.UnfocusedChatImageOpacityPercent,
             ImageSwitchIntervalMs = value.ImageSwitchIntervalMs,
             ImageFadeMs = value.ImageFadeMs
         };
@@ -409,6 +410,7 @@ public class FrontendOptionsDto
 {
     public required float BaseVolume { get; init; }
     public required float MaxVolume { get; init; }
+    public required int UnfocusedChatImageOpacityPercent { get; init; }
     public required int ImageSwitchIntervalMs { get; init; }
     public required int ImageFadeMs { get; init; }
 }

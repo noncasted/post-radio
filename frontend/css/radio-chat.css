@@ -79,7 +79,11 @@
     height: clamp(6rem, 20vh, 12rem);
     object-fit: contain;
     object-position: left;
+    opacity: var(--unfocused-chat-image-opacity, .4);
+    transition: opacity .2s ease;
 }
+
+.radio-chat-panel:focus-within .radio-chat-image { opacity: 1; }
 
 .radio-chat-online {
     padding-left: .35rem;

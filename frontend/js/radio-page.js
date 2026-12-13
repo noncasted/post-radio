@@ -15,6 +15,7 @@
     var previous = document.getElementById("previous");
     var next = document.getElementById("next");
     var volume = document.getElementById("volume");
+    var chat = document.querySelector(".radio-chat");
     var maxVolume = 1;
     var volumeAdjusted = false;
     var previousCycleLastId;
@@ -150,7 +151,9 @@
             volume.value = Math.round(options.baseVolume * 100);
         applyVolume();
         images.setTiming(options.imageSwitchIntervalMs, options.imageFadeMs);
+        if (typeof options.unfocusedChatImageOpacityPercent === "number")
+            chat.style.setProperty("--unfocused-chat-image-opacity", options.unfocusedChatImageOpacityPercent / 100);
     });
 
-    window.radioChat.mount(document.querySelector(".radio-chat"), notify);
+    window.radioChat.mount(chat, notify);
 })(window.radioApi, window.radioPlayer, window.radioImages);

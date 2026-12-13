@@ -16,6 +16,13 @@
                    class="h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-sm" />
         </label>
         <label class="flex items-center gap-3 py-1.5 border-b border-border/60">
+            <LucideIcon Name="image" Size="12" class="text-muted-foreground shrink-0" />
+            <span class="text-sm flex-1">Image opacity when chat is unfocused (%)</span>
+            <input type="number" min="0" max="100"
+                   @bind:get="Value.UnfocusedChatImageOpacityPercent" @bind:set="Value.SetUnfocusedChatImageOpacityPercent"
+                   class="w-24 h-8 rounded-md border border-input bg-transparent px-2 text-sm shadow-sm" />
+        </label>
+        <label class="flex items-center gap-3 py-1.5 border-b border-border/60">
             <LucideIcon Name="list-music" Size="12" class="text-muted-foreground shrink-0" />
             <span class="text-sm flex-1">Default playlist</span>
             <select class="h-8 rounded-md border bg-background px-2 text-sm"

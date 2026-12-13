@@ -2,6 +2,7 @@
   "$type": "Cluster.Configs.FrontendOptions, Cluster",
   "BaseVolume": 0.25,
   "MaxVolume": 0.5,
+  "UnfocusedChatImageOpacityPercent": 40,
   "ImageSwitchIntervalMs": 8000,
   "ImageFadeMs": 1000
 }
