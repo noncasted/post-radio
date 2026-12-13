@@ -19,7 +19,8 @@ small { vertical-align: top; letter-spacing: normal; font-variant-numeric: tabul
 #grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 #grid a { display: block; min-width: 0; overflow: hidden; border-radius: 8px; background: #22241f; }
 #grid img { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; }
-#grid a:hover img { opacity: .8; }
+#grid a:hover img[src] { opacity: .8; }
+#grid img:not([src]), #original:not([src]) { opacity: 0; }
 #collection nav { justify-content: center; margin-top: 24px; }
 button, nav a, #download {
     border: 1px solid var(--edge);
