@@ -39,6 +39,7 @@ public static class RadioEndpoints
         group.MapGet("/media/audio/{id:long}", GetAudioFile);
         group.MapGet("/media/images/{key}", GetImageFile);
         group.MapGet("/options", GetOptions);
+        group.MapSuggestions();
         group.MapPost("/presence/beat", PresenceEndpoint.Receive);
         group.MapPost("/skip-report", ReceiveSkipReport);
 

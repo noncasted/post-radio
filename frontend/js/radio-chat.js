@@ -23,6 +23,7 @@ window.radioChat = (function () {
         activeRoot = root;
 
         var panel = root.querySelector("[data-chat-panel]");
+        var online = root.querySelector("[data-chat-online]");
         var log = root.querySelector("[data-chat-log]");
         var coarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)");
         var history = window.radioChatHistory(log);
@@ -275,8 +276,12 @@ window.radioChat = (function () {
             stream = new EventSource("/api/radio/chat/stream");
             stream.addEventListener("snapshot", receive);
             stream.addEventListener("messages", receive);
+            stream.addEventListener("online", function (event) {
+                online.textContent = "сейчас онлайн: " + event.data;
+            });
             stream.onerror = function () {
                 stream.close();
+                online.textContent = "";
                 connectionStatus = "";
                 renderStatus();
                 notify("Связь с чатом прервалась. Повторим через 5 секунд.");

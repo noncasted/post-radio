@@ -3084,7 +3084,7 @@
     },
     {
       "id": "short-016",
-      "status": "draft",
+      "status": "published",
       "title": "Молчат Дома — Судно (Борис Рыжий) | Думер-постпанк",
       "description": "Молчат Дома — «Судно (Борис Рыжий)». Глухие фасады, ночная промзона и одинокая фигура на скамейке. Думер-постпанк в эфире Post Radio. Ссылка на радио в профиле канала.\n\nФото Троещины — Joni-Jo Des Brachun …, CC BY 3.0. Кадрировано и обработано.\nhttps://commons.wikimedia.org/wiki/File:Troieshchyna,_Kiev,_Ukraine_-_panoramio.jpg\nhttps://creativecommons.org/licenses/by/3.0/",
       "tags": [
@@ -3259,7 +3259,27 @@
         "Новый набор кадров и обложек. Проверены предыдущие десять Shorts и порядок выпуска внутри серии.",
         "В начало поставлен крупный вид на несколько рядов серых панельных высоток."
       ],
-      "publication": null,
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "IMpijbPM56Q",
+        "url": "https://www.youtube.com/shorts/IMpijbPM56Q",
+        "publishedDate": "2026-12-12",
+        "publishedAt": "2026-12-12T14:04:45+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "public",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила публикацию",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Судно (Борис Рыжий) — Molchat Doma",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, обзор заявки Content ID"
+        }
+      },
       "comment": null,
       "experiment": {
         "kind": "observational",
@@ -3279,18 +3299,11 @@
       },
       "analytics": {
         "snapshots": []
-      },
-      "publicationPlan": {
-        "tentativeScheduledAt": "2026-12-12T19:00:00+05:00",
-        "timeZone": "Asia/Yekaterinburg",
-        "uploadStatus": "blockedByDailyLimit",
-        "checkedAt": "2026-12-11T13:21:07+05:00",
-        "source": "YouTube Studio, при повторной загрузке показан суточный лимит"
       }
     },
     {
       "id": "short-017",
-      "status": "draft",
+      "status": "scheduled",
       "title": "Дурной Вкус — Пластинки | Думер-постпанк",
       "description": "Дурной Вкус — «Пластинки». Домашняя техника, синие комнаты и вечерняя дорога. Думер-постпанк в эфире Post Radio. Ссылка на радио в профиле канала.",
       "tags": [
@@ -3464,7 +3477,26 @@
         "Новый набор кадров и обложек. Проверены предыдущие десять Shorts и порядок выпуска внутри серии.",
         "Думер из второго кадра перенесён в начало. Жёлтая улица удалена из монтажа."
       ],
-      "publication": null,
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "wwvEGAHpLZI",
+        "url": "https://www.youtube.com/shorts/wwvEGAHpLZI",
+        "scheduledAt": "2026-12-12T15:05:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Пластинки — Дурной Вкус",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, обзор заявки Content ID"
+        }
+      },
       "comment": null,
       "experiment": {
         "kind": "observational",
@@ -3484,18 +3516,11 @@
       },
       "analytics": {
         "snapshots": []
-      },
-      "publicationPlan": {
-        "tentativeScheduledAt": "2026-12-12T20:00:00+05:00",
-        "timeZone": "Asia/Yekaterinburg",
-        "uploadStatus": "blockedByDailyLimit",
-        "checkedAt": "2026-12-11T13:21:07+05:00",
-        "source": "YouTube Studio, при повторной загрузке показан суточный лимит"
       }
     },
     {
       "id": "short-018",
-      "status": "draft",
+      "status": "scheduled",
       "title": "конец солнечных дней — дети немой страны | Думер-постпанк",
       "description": "конец солнечных дней — «дети немой страны». Заснеженные дворы, пустые дороги и фигуры среди панельных домов. Думер-постпанк в эфире Post Radio. Ссылка на радио в профиле канала.",
       "tags": [
@@ -3665,7 +3690,26 @@
       "revisions": [
         "Новый набор кадров и обложек. Проверены предыдущие десять Shorts и порядок выпуска внутри серии."
       ],
-      "publication": null,
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "ULZCjk8gTrY",
+        "url": "https://www.youtube.com/shorts/ULZCjk8gTrY",
+        "scheduledAt": "2026-12-12T16:05:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "дети немой страны — конец солнечных дней",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, обзор заявки Content ID"
+        }
+      },
       "comment": null,
       "experiment": {
         "kind": "observational",
@@ -3685,18 +3729,11 @@
       },
       "analytics": {
         "snapshots": []
-      },
-      "publicationPlan": {
-        "tentativeScheduledAt": "2026-12-12T21:00:00+05:00",
-        "timeZone": "Asia/Yekaterinburg",
-        "uploadStatus": "blockedByDailyLimit",
-        "checkedAt": "2026-12-11T13:21:07+05:00",
-        "source": "YouTube Studio, при повторной загрузке показан суточный лимит"
       }
     },
     {
       "id": "short-019",
-      "status": "draft",
+      "status": "deleted",
       "title": "ssshhhiiittt! — Тебя нет | Думер-постпанк",
       "description": "ssshhhiiittt! — «Тебя нет». Зимние дворы, панельные высотки и одинокие фигуры. Думер-постпанк в эфире Post Radio. Ссылка на радио в профиле канала.",
       "tags": [
@@ -3853,7 +3890,37 @@
         "Заход перенесён на первую фразу припева. Субтитры синхронизированы с новым фрагментом.",
         "Оставлен один аниме-кадр в вагоне. Остальной монтаж собран из городских кадров и сцен с думером."
       ],
-      "publication": null,
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "cKhh82Jibvw",
+        "url": "https://www.youtube.com/shorts/cKhh82Jibvw",
+        "scheduledAt": "2026-12-12T17:05:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "deleted",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Тебя нет — ssshhhiiittt!",
+          "visibilityRestricted": true,
+          "strike": false,
+          "source": "YouTube Studio, обзор заявки Content ID",
+          "blockedRegions": [
+            "AS",
+            "VI",
+            "UM",
+            "GU",
+            "PR",
+            "MP",
+            "US"
+          ]
+        },
+        "deletedAt": "2026-12-12T14:09:32+05:00",
+        "deletionSource": "YouTube Studio подтвердила удаление до публикации. Просмотров на момент удаления — 0."
+      },
       "comment": null,
       "experiment": {
         "kind": "observational",
@@ -3873,13 +3940,1248 @@
       },
       "analytics": {
         "snapshots": []
+      }
+    },
+    {
+      "id": "short-020",
+      "status": "scheduled",
+      "title": "Молчат Дома — Клетка | Думер-постпанк",
+      "description": "Молчат Дома — Клетка. Одно тёплое окно среди холодных фасадов. Больше музыки в эфире Post Radio. Ссылка на радио в профиле канала.",
+      "tags": [
+        "Молчат Дома",
+        "Клетка",
+        "Думер-постпанк",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Молчат Дома",
+        "track": "Клетка",
+        "playlist": "post-radio",
+        "songId": 819496828,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/819496828/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/819496828",
+        "sha256": "21b7811ab25652c10e788552c4207a48db26e92123257309153c2c3b2f73cadf",
+        "startSeconds": 77.54,
+        "endSeconds": 110.74,
+        "section": "Припев",
+        "lyrics": {
+          "sourceUrl": "https://domamolchat.bandcamp.com/track/kletka",
+          "method": "Ручные тайминги по разметке Whisper Small и вокальной дорожке Demucs."
+        },
+        "firstCaptionWordSeconds": 0.36,
+        "lastCaptionWordEndSeconds": 31.27
       },
-      "publicationPlan": {
-        "tentativeScheduledAt": "2026-12-12T22:00:00+05:00",
+      "video": {
+        "durationSeconds": 33.2,
+        "fileName": "short-020.mp4",
+        "sha256": "a7dbd04e0548d11e8f75387c8c6b1eb5f26d8334625d552c45cc478e77190970",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "short-020.webm",
+          "sha256": "c28169ba3a237e5dd4ccb7eae64142e66ba2f5b9809b43572ddbb21a0b3cd3d3",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "ALB-4d9622f376",
+        "style": "Холодный монохром с сохранением янтарного света в окнах",
+        "camera": "Равномерное движение вверх, 15 пикселей в секунду",
+        "edgeShading": true,
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.5,
+            "label": "ALB-4d9622f376",
+            "source": "https://post-radio.ru/api/radio/media/images/rLi8tj-8y4o.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/rLi8tj-8y4o.jpg?v=2",
+            "sha256": "4d9622f376aed9575c11534705e7be70b01f988e13ecc3cf40400c5c41bf9e7f"
+          },
+          {
+            "at_seconds": 3.5333,
+            "position": 0.58,
+            "label": "ALB-c494dd9cd6",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_042.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_042.jpg?v=2",
+            "sha256": "c494dd9cd69445178e0052cfe7bf3e499d32ec66f9b823165f02544ed4b3996c"
+          },
+          {
+            "at_seconds": 6.7667,
+            "position": 0.34,
+            "label": "ALB-8be1246bcd",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_060.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_060.jpg?v=2",
+            "sha256": "8be1246bcdc12fd3f8039a5967f93706406fddc50cefc6e34adc622c90d137f9"
+          },
+          {
+            "at_seconds": 10.0,
+            "position": 0.62,
+            "label": "ALB-5ec3d264ec",
+            "source": "https://post-radio.ru/api/radio/media/images/BmW130I3wR8.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/BmW130I3wR8.jpg?v=2",
+            "sha256": "5ec3d264ecdaba56c2d34b5a993d4b0500d0d4143b634ddcc101620736499508"
+          },
+          {
+            "at_seconds": 13.2333,
+            "position": 0.53,
+            "label": "ALB-4face673b3",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_052.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_052.jpg?v=2",
+            "sha256": "4face673b3fe4017a8185746570e1db8d03748b037ccbb7062bcdaeb85d18c47"
+          },
+          {
+            "at_seconds": 16.4667,
+            "position": 0.44,
+            "label": "ALB-142c6e8bff",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_087.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_087.jpg?v=2",
+            "sha256": "142c6e8bff25785e99cf8b402b21f0b205177fe02f7320465914d5a4253c9120"
+          },
+          {
+            "at_seconds": 19.9333,
+            "position": 0.74,
+            "label": "ALB-4ec1119f04",
+            "source": "https://post-radio.ru/api/radio/media/images/f13149ae2fbe4efe0edd6d0e5a872cc5.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/f13149ae2fbe4efe0edd6d0e5a872cc5.jpg?v=2",
+            "sha256": "4ec1119f0449cb4a32d2bc0f1af50b5dfdc374d115aaa69d18ef10159b1efdb8"
+          },
+          {
+            "at_seconds": 23.2,
+            "position": 0.5,
+            "label": "ALB-b0753e724b",
+            "source": "https://post-radio.ru/api/radio/media/images/eXJlZ2wNkUw.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/eXJlZ2wNkUw.jpg?v=2",
+            "sha256": "b0753e724b081da289b1d1bd83e5019537f8902887282007ef2076476388f13b"
+          },
+          {
+            "at_seconds": 26.6333,
+            "position": 0.5,
+            "label": "ALB-f84bf1c320",
+            "source": "https://post-radio.ru/api/radio/media/images/iJPl-fcMorg.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/iJPl-fcMorg.jpg?v=2",
+            "sha256": "f84bf1c3204fa44091bdc6961b90cade2d35daa819d12035b04980549c0ef1eb"
+          },
+          {
+            "at_seconds": 29.8667,
+            "position": 0.8,
+            "label": "ALB-139e4cbe82",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_026.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_026.jpg?v=2",
+            "sha256": "139e4cbe826e5c27d4bddba2a89e5c7a4debe8c75fed38fccbc3869cf77670a9"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "minAudioSourceCorrelation": 0.999,
+          "shotAndTransitionFramesReviewed": true,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "revisions": [
+        "Название и исполнитель перенесены наверх на первые секунды, спектр убран. Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "Убраны изменения масштаба и разгоны камеры. Равномерное движение вверх, 15 пикселей в секунду."
+      ],
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "5UYjqNKr6Pc",
+        "url": "https://www.youtube.com/shorts/5UYjqNKr6Pc",
+        "scheduledAt": "2026-12-12T18:30:00+05:00",
         "timeZone": "Asia/Yekaterinburg",
-        "uploadStatus": "blockedByDailyLimit",
-        "checkedAt": "2026-12-11T13:21:07+05:00",
-        "source": "YouTube Studio, при повторной загрузке показан суточный лимит"
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": null,
+          "matchedTrack": null,
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, проверка завершена. Нарушений не найдено."
+        }
+      },
+      "comment": null,
+      "experiment": {
+        "kind": "observational",
+        "series": "city-motion",
+        "primaryVariable": "Холодный монохром с сохранением янтарного света в окнах",
+        "hypothesis": "Контраст тёплых окон и холодного города удержит внимание до последнего кадра.",
+        "comparison": "Разные песни и длительности. Сравнение не изолирует влияние эффекта.",
+        "primaryMetric": "Средний процент просмотра",
+        "secondaryMetric": "Доля продолживших просмотр и удержание к концу ролика",
+        "snapshotHours": [
+          24,
+          72,
+          168
+        ],
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-021",
+      "status": "scheduled",
+      "title": "Порнофильмы — Я так соскучился | Русский панк-рок",
+      "description": "Порнофильмы — Я так соскучился. Провода, тучи над домами и разлука на перроне. Больше музыки в эфире Post Radio. Ссылка на радио в профиле канала.",
+      "tags": [
+        "Порнофильмы",
+        "Я так соскучился",
+        "Русский панк-рок",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Порнофильмы",
+        "track": "Я так соскучился",
+        "playlist": "post-radio",
+        "songId": 346100619,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/346100619/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/346100619",
+        "sha256": "c6b5fb0c7076d9942217591e0ffbb7cc1b4f62e855e605fd6ce456a585fa0865",
+        "startSeconds": 106.04,
+        "endSeconds": 140.34,
+        "section": "Подводка и первые два повтора заглавной фразы",
+        "lyrics": {
+          "source": "Текст предоставлен пользователем",
+          "method": "Пословное выравнивание Whisper Small с ручной коррекцией по вокальной дорожке Demucs."
+        },
+        "firstCaptionWordSeconds": 0.56,
+        "lastCaptionWordEndSeconds": 30.94
+      },
+      "video": {
+        "durationSeconds": 34.3,
+        "fileName": "short-021.mp4",
+        "sha256": "ed4f9dfce2ef99d1fe3acb96254214ae77971873412be78c5a8e1724407b15e3",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "short-021.webm",
+          "sha256": "c6ff0f4c5fbe52292234cffc6200cb00c955d4a5722e42653f7dd24d01889d76",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "ALB-929f002230",
+        "style": "Мелкое плёночное зерно, холодные тени и тёплое свечение светлых участков на протяжении всего ролика.",
+        "camera": "Короткие толчки до 3 пикселей на десяти акцентах, пять из них в первые пять секунд. Движение без зума.",
+        "edgeShading": true,
+        "crossfadeSeconds": 0,
+        "captions": "Все 28 слов фрагмента, одна строка внизу с подсветкой текущего слова.",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.46,
+            "label": "ALB-929f002230",
+            "source": "https://post-radio.ru/api/radio/media/images/eIBuyEKX_h4.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/eIBuyEKX_h4.jpg?v=2",
+            "sha256": "929f002230d7dd7d348b8ba7d88f39eddfd918829c80337567c03585ab478e72",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -24
+            ]
+          },
+          {
+            "at_seconds": 0.6333,
+            "position": 0.43,
+            "label": "ALB-7569f9c35e",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_101.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_101.jpg?v=2",
+            "sha256": "7569f9c35ead55207ea731c954f9e98aa592cc2fdf2815c51c7c4a4c30f49a70",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -36
+            ]
+          },
+          {
+            "at_seconds": 1.2667,
+            "position": 0.54,
+            "label": "ALB-7b920a7776",
+            "source": "https://post-radio.ru/api/radio/media/images/1715674761_bogatyr-club-chbc-p-panelki-oboi-na-rabochii-stol-116.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/1715674761_bogatyr-club-chbc-p-panelki-oboi-na-rabochii-stol-116.jpg?v=2",
+            "sha256": "7b920a7776ca2710d37531be196357e1e2fe7629260fbf5bfb01ad2353c7f721",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -42
+            ]
+          },
+          {
+            "at_seconds": 2.2333,
+            "position": 0.42,
+            "label": "ALB-e183463f17",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_071.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_071.jpg?v=2",
+            "sha256": "e183463f1797f31ae50b3138c465d5fd7dccd44423f8519e3d1ea3d866f15afa",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -48
+            ]
+          },
+          {
+            "at_seconds": 2.5333,
+            "position": 0.43,
+            "label": "ALB-c1ff610ef8",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_093.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_093.jpg?v=2",
+            "sha256": "c1ff610ef88a35d8f55c4fe32626e7605d31146c9ad7f5c71ff0467f051e9b52",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -24
+            ]
+          },
+          {
+            "at_seconds": 3.1333,
+            "position": 0.55,
+            "label": "ALB-ed401c454f",
+            "source": "https://post-radio.ru/api/radio/media/images/7_Ob96VrD64.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/7_Ob96VrD64.jpg?v=2",
+            "sha256": "ed401c454f08eb2ff69510bb6a61d78fcb24443bf9f669be7d46a71ec26c6dd5",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -42
+            ]
+          },
+          {
+            "at_seconds": 4.0667,
+            "position": 0.52,
+            "label": "ALB-ccbc784ff6",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_076.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_076.jpg?v=2",
+            "sha256": "ccbc784ff61ac6f4ca062eb83982d55d996f2d40d84dbccbd75b337add3de9be",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -36
+            ]
+          },
+          {
+            "at_seconds": 4.4,
+            "position": 0.65,
+            "label": "ALB-f5ffd6ff9a",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_057.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_057.jpg?v=2",
+            "sha256": "f5ffd6ff9aed4e351657629b220467b6506c6fcef233d4d285cdff9d0400e5a0",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -18
+            ]
+          },
+          {
+            "at_seconds": 8.1667,
+            "position": 0.55,
+            "label": "ALB-3e5c448f4d",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_110.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_110.jpg?v=2",
+            "sha256": "3e5c448f4d77e4a61ff0b5b72e289dea635ab6c4345716954df33b560631f021",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -18
+            ]
+          },
+          {
+            "at_seconds": 10.0333,
+            "position": 0.67,
+            "label": "ALB-c4ca729daf",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_116.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_116.jpg?v=2",
+            "sha256": "c4ca729daf1a6e2c32452f8254530e2098f6350440bfc260b02533cee6bbec7f",
+            "fadeFrames": 7,
+            "cameraPixelsPerSecond": [
+              18,
+              0
+            ]
+          },
+          {
+            "at_seconds": 11.9,
+            "position": 0.26,
+            "label": "ALB-eff86a61cc",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_103.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_103.jpg?v=2",
+            "sha256": "eff86a61cccccefdae1a229c51e626bb479e9c275d7c0277fbc959d8dd8d9fbb",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              18,
+              0
+            ]
+          },
+          {
+            "at_seconds": 13.5,
+            "position": 0.53,
+            "label": "ALB-4c8ecae6a1",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_046.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_046.jpg?v=2",
+            "sha256": "4c8ecae6a13ae5fc576ada1e5e113570324804489d1d5e0d4b3d1f862a727631",
+            "fadeFrames": 7,
+            "cameraPixelsPerSecond": [
+              18,
+              0
+            ]
+          },
+          {
+            "at_seconds": 15.5,
+            "position": 0.5,
+            "label": "ALB-f077c4ad06",
+            "source": "https://post-radio.ru/api/radio/media/images/NGMVy4qphrg.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/NGMVy4qphrg.jpg?v=2",
+            "sha256": "f077c4ad06147f6b83230777f3a29b64d532ff06ead40a58af1804435f2f7264",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 17.1333,
+            "position": 0.41,
+            "label": "ALB-ed06169ac4",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_115.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_115.jpg?v=2",
+            "sha256": "ed06169ac4af51ad231ae1fdd1484c55b127ce66930f7ba0e8735befe759be3d",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 17.5333,
+            "position": 0.08,
+            "label": "ALB-83dcebe0a3",
+            "source": "https://post-radio.ru/api/radio/media/images/b88a112b5696f367f4405cd00221581f.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/b88a112b5696f367f4405cd00221581f.jpg?v=2",
+            "sha256": "83dcebe0a33179aecffa76352e021cf2bfa2909529376f2a283cbe2b63488174",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 18.4667,
+            "position": 0.48,
+            "label": "ALB-2d42034502",
+            "source": "https://post-radio.ru/api/radio/media/images/1d25849a7937284274e0e9fa62501f33.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/1d25849a7937284274e0e9fa62501f33.jpg?v=2",
+            "sha256": "2d420345026aa62aeab7221d87410bbb1385a1199fe06f0a333e0fd8ccffc82f",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 19.4333,
+            "position": 0.5,
+            "label": "ALB-5b1a1f4b2c",
+            "source": "https://post-radio.ru/api/radio/media/images/ioMjaqC93IA.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/ioMjaqC93IA.jpg?v=2",
+            "sha256": "5b1a1f4b2c3366cbfabcbae4cb4fa35925d125ab612a53fad3a88123d9f3ca04",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 20.0333,
+            "position": 0.82,
+            "label": "ALB-8751562e48",
+            "source": "https://post-radio.ru/api/radio/media/images/821b2c9ecc1391f172a78f5009f00f29.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/821b2c9ecc1391f172a78f5009f00f29.jpg?v=2",
+            "sha256": "8751562e48861e383712e405a218c4763c0d58970f25d243313f9d616fdc7d63",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              36,
+              0
+            ]
+          },
+          {
+            "at_seconds": 21.2667,
+            "position": 0.51,
+            "label": "ALB-42996f5581",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_027.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_027.jpg?v=2",
+            "sha256": "42996f5581abd7b0d17eb06233028547a6315d1cb5aa54635f5d3d519427d7fd",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              48,
+              0
+            ]
+          },
+          {
+            "at_seconds": 21.8,
+            "position": 0.26,
+            "label": "ALB-223160bcaa",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_043.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_043.jpg?v=2",
+            "sha256": "223160bcaa0b6254a84ee13bae73a9dc7cb58c6a96efaf84496a956ab3a8a357",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              36,
+              0
+            ]
+          },
+          {
+            "at_seconds": 22.3667,
+            "position": 0.035,
+            "label": "ALB-08a3e4ab4e",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_033.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_033.jpg?v=2",
+            "sha256": "08a3e4ab4e6b86801cfc362cfc0ed0fcc22df76ef63365a00d291566d2734e52",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 23.1667,
+            "position": 0.025,
+            "label": "ALB-d05a52ff18",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_081.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_081.jpg?v=2",
+            "sha256": "d05a52ff1886d6979bd3295c894e08fc3c541dbdce0bb8fa9a53a409767e0376",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              24,
+              0
+            ]
+          },
+          {
+            "at_seconds": 25.0333,
+            "position": 0.48,
+            "label": "ALB-67d36a17dd",
+            "source": "https://post-radio.ru/api/radio/media/images/d2b431800b6b7c1f0604118ac415e6d2.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/d2b431800b6b7c1f0604118ac415e6d2.jpg?v=2",
+            "sha256": "67d36a17dd8a029bb65e5bb035978bb7822712dc39a1b7192e11f68db662e58e",
+            "fadeFrames": 7,
+            "cameraPixelsPerSecond": [
+              12,
+              0
+            ]
+          },
+          {
+            "at_seconds": 27.5333,
+            "position": 0.76,
+            "label": "ALB-e974a080a1",
+            "source": "https://post-radio.ru/api/radio/media/images/59f7a299da98fda34501e20d2473038b.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/59f7a299da98fda34501e20d2473038b.jpg?v=2",
+            "sha256": "e974a080a1e752d265913af81fd56bd6319ca2804eab09f6bc123efdefe3ded3",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -22
+            ]
+          },
+          {
+            "at_seconds": 28.7667,
+            "position": 0.65,
+            "label": "ALB-fcc8cbbf01",
+            "source": "https://post-radio.ru/api/radio/media/images/b7c9f77cc96e47bb51bf4918ca32ee81.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/b7c9f77cc96e47bb51bf4918ca32ee81.jpg?v=2",
+            "sha256": "fcc8cbbf01a4e4fd0177b7829342934ef4ff933b6619d62c3bd143540d332f5e",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -30
+            ]
+          },
+          {
+            "at_seconds": 29.3,
+            "position": 0.79,
+            "label": "ALB-4a40382371",
+            "source": "https://post-radio.ru/api/radio/media/images/0f48444669ea06d89b3521bcdd06efa6.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/0f48444669ea06d89b3521bcdd06efa6.jpg?v=2",
+            "sha256": "4a40382371a460fb1162646452638f40d8faac0b5018427aabfbae33ee49b7e2",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -26
+            ]
+          },
+          {
+            "at_seconds": 30.0,
+            "position": 0.44,
+            "label": "ALB-de46c51413",
+            "source": "https://post-radio.ru/api/radio/media/images/1c7a62878f757a90eb9636f298b3f83f.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/1c7a62878f757a90eb9636f298b3f83f.jpg?v=2",
+            "sha256": "de46c514138c8745db6a919a0de87c067b32fc4685d2f010e853b15a93a61707",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              30,
+              0
+            ]
+          },
+          {
+            "at_seconds": 30.6667,
+            "position": 0.75,
+            "label": "ALB-61d671dab6",
+            "source": "https://post-radio.ru/api/radio/media/images/GT-ygF7Sa0w.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/GT-ygF7Sa0w.jpg?v=2",
+            "sha256": "61d671dab6335eff7ca9cb1b4ee820f642f7a1b188470319ff19345cb04241df",
+            "fadeFrames": 0,
+            "cameraPixelsPerSecond": [
+              0,
+              -16
+            ]
+          },
+          {
+            "at_seconds": 32.5333,
+            "position": 0.56,
+            "label": "ALB-04a01bc945",
+            "source": "https://post-radio.ru/api/radio/media/images/nrtFwLZvXf0.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/nrtFwLZvXf0.jpg?v=2",
+            "sha256": "04a01bc945f5a7d34126c108befe2dbf77c9b80b46725b5f2f0854ee57396c7d",
+            "fadeFrames": 7,
+            "cameraPixelsPerSecond": [
+              0,
+              -16
+            ]
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "minAudioSourceCorrelation": 0.99025,
+          "shotAndTransitionFramesReviewed": true,
+          "viewedAndApprovedByUser": true
+        },
+        "shakeFrames": [
+          19,
+          38,
+          67,
+          76,
+          94,
+          132,
+          469,
+          526,
+          654,
+          879
+        ]
+      },
+      "revisions": [
+        "Название и исполнитель перенесены наверх на первые секунды, спектр убран. Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "20 планов по смыслу строк. На акцентах вокала и ударных — резкие склейки. Перед припевом снег заменён косым дождём.",
+        "Убраны изменения масштаба и разгоны камеры. Статика на быстрых склейках и на окне перед повтором. Длинные планы движутся вправо со скоростью 15 пикселей в секунду.",
+        "Дождь заменён плёночной обработкой на всём ролике. Равномерное движение на всех 20 планах, от 12 до 48 пикселей в секунду, без изменения масштаба.",
+        "Полные субтитры фрагмента, 24 плана, четыре дополнительные склейки и пять лёгких толчков камеры.",
+        "Вместо пустых сидений — девушка у ночной остановки. В первые пять секунд добавлены пять склеек и пять лёгких толчков камеры."
+      ],
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "ydxq9Q6m4CE",
+        "url": "https://www.youtube.com/shorts/ydxq9Q6m4CE",
+        "scheduledAt": "2026-12-12T19:30:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Я так соскучился — Порнофильмы",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, заявка не повлияла на охват и канал"
+        }
+      },
+      "comment": null,
+      "experiment": {
+        "kind": "observational",
+        "series": "city-motion",
+        "primaryVariable": "Восемь планов в первые пять секунд с короткими толчками камеры",
+        "hypothesis": "Быстрые склейки на первых ударах увеличат долю зрителей, оставшихся к пятой секунде.",
+        "comparison": "Разные песни и длительности. Сравнение не изолирует влияние эффекта.",
+        "primaryMetric": "Средний процент просмотра",
+        "secondaryMetric": "Доля продолживших просмотр и удержание к концу ролика",
+        "snapshotHours": [
+          24,
+          72,
+          168
+        ],
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-022",
+      "status": "scheduled",
+      "title": "Молчат Дома — Танцевать | Танцевальный постпанк",
+      "description": "Молчат Дома — Танцевать. От заката во дворе до ночной дискотеки. Больше музыки в эфире Post Radio. Ссылка на радио в профиле канала.",
+      "tags": [
+        "Молчат Дома",
+        "Танцевать",
+        "Танцевальный постпанк",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Молчат Дома",
+        "track": "Танцевать",
+        "playlist": "post-radio",
+        "songId": 819496507,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/819496507/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/819496507",
+        "sha256": "d2e8b4b276827cb25cbba639d4e646297082a80c2139727b77255561544a81b8",
+        "startSeconds": 31.05,
+        "endSeconds": 61.65,
+        "section": "Первый куплет и начало припева",
+        "lyrics": {
+          "sourceUrl": "https://domamolchat.bandcamp.com/track/tancevat",
+          "method": "Ручные тайминги по разметке Whisper Small и вокальной дорожке Demucs."
+        },
+        "firstCaptionWordSeconds": 17.52,
+        "lastCaptionWordEndSeconds": 30.58
+      },
+      "video": {
+        "durationSeconds": 30.6,
+        "fileName": "short-022.mp4",
+        "sha256": "2a9975e60a970728688b4987c485ad93cac79caba93b16dbe86384aa1b93746d",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "short-022.webm",
+          "sha256": "4526664b5850c4e8b6c773733a60025204bab565a6c75721d32d43a833333aa8",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "ALB-0a8bd0b1ed",
+        "style": "Разделение цветовых каналов на ударах баса",
+        "camera": "Равномерное движение вправо со скоростью 22,5 пикселя в секунду без изменения масштаба.",
+        "edgeShading": true,
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.26,
+            "label": "ALB-0a8bd0b1ed",
+            "source": "https://post-radio.ru/api/radio/media/images/E1gPNK_1wPk.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/E1gPNK_1wPk.jpg?v=2",
+            "sha256": "0a8bd0b1edd98fc7defe2854155df79148571e9b7c0e058b09fef7d214db46a4"
+          },
+          {
+            "at_seconds": 3.0667,
+            "position": 0.28,
+            "label": "ALB-1d6d5876af",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_039.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_039.jpg?v=2",
+            "sha256": "1d6d5876af5f2666324271673371b700ac22b2f6c7a171702a90ee017b9d2a94"
+          },
+          {
+            "at_seconds": 6.2333,
+            "position": 0.46,
+            "label": "ALB-6b7b90a912",
+            "source": "https://post-radio.ru/api/radio/media/images/cae111773acddb60af62510409cc4e91.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/cae111773acddb60af62510409cc4e91.jpg?v=2",
+            "sha256": "6b7b90a912dc98e33d9408aa3ecc8a479aed1428c7cfd51d9cfb136858a751c2"
+          },
+          {
+            "at_seconds": 9.2333,
+            "position": 0.12,
+            "label": "A25",
+            "source": "https://zefirka.club/9352-anime-tjan-na-fone-rossii.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a25.jpg?v=2",
+            "sha256": "a7eae46b06e092bdd2ff9e88667a412bd4e9ff7fe787d6266293c0c5266f10e1"
+          },
+          {
+            "at_seconds": 12.1333,
+            "position": 0.65,
+            "label": "ALB-0c53f36089",
+            "source": "https://post-radio.ru/api/radio/media/images/cthce4yS-L0.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/cthce4yS-L0.jpg?v=2",
+            "sha256": "0c53f360894136a6bf0c8c14edec8daddc961b62239ccb02291b25ea789631e1"
+          },
+          {
+            "at_seconds": 15.4333,
+            "position": 0.29,
+            "label": "ALB-9c3beab49a",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_046.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_046.jpg?v=2",
+            "sha256": "9c3beab49ae83d3382e04e5f33eac128768310927b7218cb353048fda90a2d08"
+          },
+          {
+            "at_seconds": 18.3667,
+            "position": 0.45,
+            "label": "ALB-842d6a2481",
+            "source": "https://post-radio.ru/api/radio/media/images/9ESdxYUO5i8.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/9ESdxYUO5i8.jpg?v=2",
+            "sha256": "842d6a248181d7d6523a3d1f277da17ae49192166741dab71458f30db4d1db8c"
+          },
+          {
+            "at_seconds": 21.6,
+            "position": 0.43,
+            "label": "ALB-04dd791b3e",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_011.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_011.jpg?v=2",
+            "sha256": "04dd791b3e2ea6ea6142b9ab1efe7f7fd4f77ddd83cb5b3eb634a2e0832d3aa9"
+          },
+          {
+            "at_seconds": 24.6,
+            "position": 0.54,
+            "label": "ALB-9fda8439dc",
+            "source": "https://post-radio.ru/api/radio/media/images/c63cca480d836f87114f02257447b050.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/c63cca480d836f87114f02257447b050.jpg?v=2",
+            "sha256": "9fda8439dcc2af1cbd14de348081bb3ca8e3af86aa8094462fba97a1b1fa3f6a"
+          },
+          {
+            "at_seconds": 27.7,
+            "position": 0.6,
+            "label": "ALB-60a0c9fb3c",
+            "source": "https://post-radio.ru/api/radio/media/images/city_roof_evening_120182_1920x1080.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/city_roof_evening_120182_1920x1080.jpg?v=2",
+            "sha256": "60a0c9fb3c4ad6d63972d32aeac151afb6634f1d2f5c31d1b393a78e4f7c75bb"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "minAudioSourceCorrelation": 0.99849,
+          "shotAndTransitionFramesReviewed": true,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "revisions": [
+        "Название и исполнитель перенесены наверх на первые секунды, спектр убран. Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "Убраны изменения масштаба и разгоны камеры. Статичная камера, цветовой эффект на басе.",
+        "Равномерное движение вправо со скоростью 22,5 пикселя в секунду без изменения масштаба."
+      ],
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "0nTMAby9awM",
+        "url": "https://www.youtube.com/shorts/0nTMAby9awM",
+        "scheduledAt": "2026-12-12T20:30:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Танцевать — Molchat Doma",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, заявка не повлияла на охват и канал"
+        }
+      },
+      "comment": null,
+      "experiment": {
+        "kind": "observational",
+        "series": "city-motion",
+        "primaryVariable": "Разделение цветовых каналов на ударах баса",
+        "hypothesis": "Цветовой акцент на басовых ударах увеличит долю досмотров припева.",
+        "comparison": "Разные песни и длительности. Сравнение не изолирует влияние эффекта.",
+        "primaryMetric": "Средний процент просмотра",
+        "secondaryMetric": "Доля продолживших просмотр и удержание к концу ролика",
+        "snapshotHours": [
+          24,
+          72,
+          168
+        ],
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-023",
+      "status": "scheduled",
+      "title": "Альянс — На заре | Советская новая волна",
+      "description": "Альянс — На заре. Как просыпается город над крышами панелек. Больше музыки в эфире Post Radio. Ссылка на радио в профиле канала.",
+      "tags": [
+        "Альянс",
+        "На заре",
+        "Советская новая волна",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Альянс",
+        "track": "На заре",
+        "playlist": "post-radio",
+        "songId": 118145902,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/118145902/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/118145902",
+        "sha256": "65d546327ac7de2c620a9d25eec4c2b9ec61f39bb3591928ab1c0bba2ddf7fac",
+        "startSeconds": 119.7,
+        "endSeconds": 150.9,
+        "section": "Первый припев с инструментальным выходом",
+        "lyrics": {
+          "sourceUrl": "https://www.karaoke.ru/artists/aljans/text/na-zare/",
+          "method": "Ручные тайминги по разметке Whisper Small и вокальной дорожке Demucs."
+        },
+        "firstCaptionWordSeconds": 0.62,
+        "lastCaptionWordEndSeconds": 28.35
+      },
+      "video": {
+        "durationSeconds": 31.2,
+        "fileName": "short-023.mp4",
+        "sha256": "a572acc893bba89488c512209835b331111aff2b9d2b42cfcda9066648a66dee",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "short-023.webm",
+          "sha256": "e699ab6376864cd64d9f69d0a834f1425df8faed9b88f2db8f2339a66e48c1d7",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "ALB-3a9e37604b",
+        "style": "Тёплая плёночная засветка, движущаяся по краю кадра",
+        "camera": "Равномерное движение вверх, 15 пикселей в секунду",
+        "edgeShading": true,
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу, пословная подсветка. Припев.",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.58,
+            "label": "ALB-3a9e37604b",
+            "source": "https://post-radio.ru/api/radio/media/images/lhzK_K7DMew.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lhzK_K7DMew.jpg?v=2",
+            "sha256": "3a9e37604bd673f8dfed12608f5c2b8216f77af229844a71ec0e0313c4fec88a"
+          },
+          {
+            "at_seconds": 3.1333,
+            "position": 0.53,
+            "label": "ALB-0b1bb5bf9d",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_104.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_104.jpg?v=2",
+            "sha256": "0b1bb5bf9dfa07f1b02d0080cae2f4932f227fd485bbe96a65b50a447faac66b"
+          },
+          {
+            "at_seconds": 6.2667,
+            "position": 0.56,
+            "label": "ALB-97b4efff28",
+            "source": "https://post-radio.ru/api/radio/media/images/iR3UXvh13p0.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/iR3UXvh13p0.jpg?v=2",
+            "sha256": "97b4efff28ca8510fa4e79c6fc83ebb5882cf9ee7683d20b0a8b0dc7b3c7ce46"
+          },
+          {
+            "at_seconds": 9.3333,
+            "position": 0.47,
+            "label": "A01",
+            "source": "https://zefirka.club/9352-anime-tjan-na-fone-rossii.html",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/lightbox-anime-a01.jpg?v=2",
+            "sha256": "2898c5277f48106905c45101ad86a2b0f4886c4253fa8908e3c46981714171a5"
+          },
+          {
+            "at_seconds": 12.5667,
+            "position": 0.29,
+            "label": "ALB-cf9db2193d",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_075.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_075.jpg?v=2",
+            "sha256": "cf9db2193d8d0feb4384c050c8f53cf2627303076f2956a2c7089890dbe1c752"
+          },
+          {
+            "at_seconds": 15.6333,
+            "position": 0.88,
+            "label": "ALB-34087fbbd8",
+            "source": "https://post-radio.ru/api/radio/media/images/JfPZH3XaF5w.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/JfPZH3XaF5w.jpg?v=2",
+            "sha256": "34087fbbd8a552296bf663b90feda9ae07932c81db58c05e06fc1681f216a835"
+          },
+          {
+            "at_seconds": 18.6333,
+            "position": 0.4,
+            "label": "ALB-9ce605d1f7",
+            "source": "https://post-radio.ru/api/radio/media/images/bbc2e28c6ea61bfaf3de0d54f73f8e4b0f1dc1c0_1920_1080_c.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/bbc2e28c6ea61bfaf3de0d54f73f8e4b0f1dc1c0_1920_1080_c.jpg?v=2",
+            "sha256": "9ce605d1f737f7467e9037127bd34419559833012da6025230e936e13476d342"
+          },
+          {
+            "at_seconds": 21.9,
+            "position": 0.66,
+            "label": "ALB-b24f38602a",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_028.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_028.jpg?v=2",
+            "sha256": "b24f38602ad49414b6c712e9177dfb211206a0fb9090116fb75f1d731065e32a"
+          },
+          {
+            "at_seconds": 25.1,
+            "position": 0.48,
+            "label": "ALB-6c41f5d289",
+            "source": "https://post-radio.ru/api/radio/media/images/DLnX1CGqOq0.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/DLnX1CGqOq0.jpg?v=2",
+            "sha256": "6c41f5d2896aaf1feb6f1f4b685fbdea03c2b75b472935db8475f5e430a43da6"
+          },
+          {
+            "at_seconds": 28.0667,
+            "position": 0.72,
+            "label": "ALB-71946cb484",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_024.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_024.jpg?v=2",
+            "sha256": "71946cb4845ed9c1dbbb3931c6c44639672ad0acf90c4db4dfe3d92221bfafe0"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "minAudioSourceCorrelation": 0.99528,
+          "shotAndTransitionFramesReviewed": true,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "revisions": [
+        "Название и исполнитель перенесены наверх на первые секунды, спектр убран. Одна строка внизу, пословная подсветка. Припев.",
+        "Убраны изменения масштаба и разгоны камеры. Равномерное движение вверх, 15 пикселей в секунду."
+      ],
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "baaBE4-El1Q",
+        "url": "https://www.youtube.com/shorts/baaBE4-El1Q",
+        "scheduledAt": "2026-12-12T21:30:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "На Заре — Альянс",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, заявка не повлияла на охват и канал"
+        }
+      },
+      "comment": null,
+      "experiment": {
+        "kind": "observational",
+        "series": "city-motion",
+        "primaryVariable": "Тёплая плёночная засветка, движущаяся по краю кадра",
+        "hypothesis": "Мягкое появление света поддержит интерес на втором повторе припева.",
+        "comparison": "Разные песни и длительности. Сравнение не изолирует влияние эффекта.",
+        "primaryMetric": "Средний процент просмотра",
+        "secondaryMetric": "Доля продолживших просмотр и удержание к концу ролика",
+        "snapshotHours": [
+          24,
+          72,
+          168
+        ],
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
+      }
+    },
+    {
+      "id": "short-024",
+      "status": "scheduled",
+      "title": "Черниковская Хата — Зеленоглазое такси | Постпанк-кавер",
+      "description": "Черниковская Хата — Зеленоглазое такси. Огни вечернего города из окна машины. Больше музыки в эфире Post Radio. Ссылка на радио в профиле канала.",
+      "tags": [
+        "Черниковская Хата",
+        "Зеленоглазое такси",
+        "Постпанк-кавер",
+        "Post Radio"
+      ],
+      "audio": {
+        "artist": "Черниковская Хата",
+        "track": "Зеленоглазое такси",
+        "playlist": "post-radio",
+        "songId": 309142672,
+        "streamEndpoint": "https://post-radio.ru/api/radio/songs/309142672/stream",
+        "mediaUrl": "https://post-radio.ru/api/radio/media/audio/309142672",
+        "sha256": "a45e799e91286eed000d23b0f85e1e9dcfff7a55cb21d0082a84a259a9e43b4a",
+        "startSeconds": 47.4,
+        "endSeconds": 75.2,
+        "section": "Первый припев",
+        "lyrics": {
+          "sourceUrl": "https://www.songstraducidas.com/letratraducida-zelenoglazoe-taxi-chernikovskaya-hata",
+          "method": "Ручные тайминги по разметке Whisper Small и вокальной дорожке Demucs."
+        },
+        "firstCaptionWordSeconds": 2.94,
+        "lastCaptionWordEndSeconds": 17.71
+      },
+      "video": {
+        "durationSeconds": 27.8,
+        "fileName": "short-024.mp4",
+        "sha256": "5f2c7d28c05c6d81b50c0b534f80b728455f61df7d4f2887bbff05d5e18f0dd3",
+        "codec": "H.264 + AAC",
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "webm": {
+          "fileName": "short-024.webm",
+          "sha256": "0330a85af9df021359a07bacb5c4b45a6f131844af4c07d7c0cb96634ca37ed2",
+          "codec": "VP9 + Opus",
+          "width": 720,
+          "height": 1280,
+          "fps": 30
+        },
+        "openingFrame": "ALB-af91128049",
+        "style": "Ночная цветокоррекция с бирюзовыми тенями и тёплым свечением вокруг источников света в кадре.",
+        "camera": "Равномерное движение вправо, 30 пикселей в секунду",
+        "edgeShading": true,
+        "crossfadeSeconds": 0.467,
+        "captions": "Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "images": [
+          {
+            "at_seconds": 0.0,
+            "position": 0.48,
+            "label": "ALB-af91128049",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_041.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_041.jpg?v=2",
+            "sha256": "af91128049c319483df1053a25264ef816f8b8f392d98c24b89c92d86723db02"
+          },
+          {
+            "at_seconds": 2.8667,
+            "position": 0.57,
+            "label": "ALB-5ebfde0cc6",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_040.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_040.jpg?v=2",
+            "sha256": "5ebfde0cc6cee8de30d48004e6efa08edffee002913bafa80cfb3b5cfbea460c"
+          },
+          {
+            "at_seconds": 6.2,
+            "position": 0.46,
+            "label": "ALB-e8164e9399",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_008.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_008.jpg?v=2",
+            "sha256": "e8164e9399743b321bba16a5b3b6fc6ca877cc3591e2ceb6c653886a278b2b75"
+          },
+          {
+            "at_seconds": 9.1667,
+            "position": 0.83,
+            "label": "ALB-3959b5c452",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_073.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_073.jpg?v=2",
+            "sha256": "3959b5c4524eb3a5398c50f146be50c2c11cbc8875e73aee05f0ac0860ef0521"
+          },
+          {
+            "at_seconds": 12.2667,
+            "position": 0.2,
+            "label": "ALB-05bdd48c06",
+            "source": "https://post-radio.ru/api/radio/media/images/553p-DlAr3k.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/553p-DlAr3k.jpg?v=2",
+            "sha256": "05bdd48c064b78179c10ddcde9d40d1a0d8de26c674d3c1ad09fa6b4ed5c7e5a"
+          },
+          {
+            "at_seconds": 15.4,
+            "position": 0.6,
+            "label": "ALB-3970614eef",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_033.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_033.jpg?v=2",
+            "sha256": "3970614eefa9812e2054cc980a4e7bcfd9e26ac7c5b0795f16548aea42f07b7f"
+          },
+          {
+            "at_seconds": 18.7,
+            "position": 0.54,
+            "label": "ALB-9f17f06e4e",
+            "source": "https://post-radio.ru/api/radio/media/images/anime_079.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/anime_079.jpg?v=2",
+            "sha256": "9f17f06e4ecf51c2c5ad1b7090faadeb2c5e81679e3227b7247b063abb164d4f"
+          },
+          {
+            "at_seconds": 21.5667,
+            "position": 0.51,
+            "label": "ALB-f0c49f0dba",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_086.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_086.jpg?v=2",
+            "sha256": "f0c49f0dbae56abdc74c0a4e85171fc2747ea22350c58e9bfa6e68dfdf90655b"
+          },
+          {
+            "at_seconds": 24.7667,
+            "position": 0.5,
+            "label": "ALB-2e3c4bc887",
+            "source": "https://post-radio.ru/api/radio/media/images/panelka_073.jpg?v=2",
+            "radio_url": "https://post-radio.ru/api/radio/media/images/panelka_073.jpg?v=2",
+            "sha256": "2e3c4bc887342a2bde84f2d787007eb459581c2261a720cce9ad9e28ad24e4a0"
+          }
+        ],
+        "verification": {
+          "decodedFormats": [
+            "MP4",
+            "WebM"
+          ],
+          "minAudioSourceCorrelation": 0.9981,
+          "shotAndTransitionFramesReviewed": true,
+          "viewedAndApprovedByUser": true
+        }
+      },
+      "revisions": [
+        "Название и исполнитель перенесены наверх на первые секунды, спектр убран. Одна строка внизу, пословная подсветка. Частичные субтитры, только короткие фразы.",
+        "Убраны изменения масштаба и разгоны камеры. Равномерное движение вправо, 30 пикселей в секунду.",
+        "Летящие огни убраны. Ночная цветокоррекция с бирюзовыми тенями и тёплым свечением вокруг источников света в кадре."
+      ],
+      "publication": {
+        "channel": "@postradio24",
+        "videoId": "d5soWZCZGBw",
+        "url": "https://www.youtube.com/shorts/d5soWZCZGBw",
+        "scheduledAt": "2026-12-12T22:30:00+05:00",
+        "timeZone": "Asia/Yekaterinburg",
+        "visibility": "scheduled",
+        "category": "Music",
+        "language": "ru",
+        "madeForKids": false,
+        "notifySubscribers": false,
+        "publicationSource": "YouTube Studio подтвердила расписание",
+        "contentId": {
+          "type": "audio",
+          "matchedTrack": "Зеленоглазое такси — CHERNIKOVSKAYA HATA",
+          "visibilityRestricted": false,
+          "strike": false,
+          "source": "YouTube Studio, заявка не повлияла на охват и канал"
+        }
+      },
+      "comment": null,
+      "experiment": {
+        "kind": "observational",
+        "series": "city-motion",
+        "primaryVariable": "Ночная цветокоррекция с бирюзовыми тенями и тёплым свечением вокруг источников света в кадре.",
+        "hypothesis": "Контраст холодных теней и тёплых фонарей при равномерном движении камеры удержит внимание до конца припева.",
+        "comparison": "Разные песни и длительности. Сравнение не изолирует влияние эффекта.",
+        "primaryMetric": "Средний процент просмотра",
+        "secondaryMetric": "Доля продолживших просмотр и удержание к концу ролика",
+        "snapshotHours": [
+          24,
+          72,
+          168
+        ],
+        "result": null
+      },
+      "analytics": {
+        "snapshots": []
       }
     }
   ]

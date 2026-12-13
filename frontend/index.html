@@ -23,8 +23,8 @@
     <meta name="twitter:image" content="https://post-radio.ru/favicon.png" />
 
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="stylesheet" href="/css/radio.css" />
-    <link rel="stylesheet" href="/css/radio-chat.css" />
+    <link rel="stylesheet" href="/css/radio.css?v=4" />
+    <link rel="stylesheet" href="/css/radio-chat.css?v=2" />
 
     <script type="application/ld+json">
     {
@@ -90,6 +90,7 @@
                         <a class="radio-chat-telegram" href="https://t.me/posttradio">Telegram <span aria-hidden="true">↗</span></a>
                     </header>
                     <div class="radio-chat-log" data-chat-log role="log" aria-label="Сообщения" tabindex="0"></div>
+                    <div class="radio-chat-online" data-chat-online></div>
                     <form class="radio-chat-form" data-chat-form>
                         <input data-chat-message maxlength="500" required autocomplete="off" enterkeyhint="send"
                                aria-label="Сообщение" placeholder="Сообщение в эфир" />
@@ -161,13 +162,19 @@
                 </label>
             </div>
             <div class="station-library">
-                <a id="picture-link" hidden target="_blank" rel="noopener" title="Открыть текущий фон в галерее">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
-                        <path d="m3 18 5-5 3 3 5-6 5 6"/>
-                    </svg>
-                    Галерея
-                </a>
+                <div class="library-actions">
+                    <button id="suggest" type="button" aria-haspopup="dialog" aria-controls="suggestion">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                        Предложить
+                    </button>
+                    <a id="picture-link" hidden target="_blank" rel="noopener" title="Открыть текущий фон в галерее">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
+                            <path d="m3 18 5-5 3 3 5-6 5 6"/>
+                        </svg>
+                        Галерея
+                    </a>
+                </div>
                 <div class="station-playlists" id="playlists" role="group" aria-label="Плейлисты">
                     <button type="button" value="" aria-pressed="true">Все</button>
                 </div>
@@ -183,6 +190,34 @@
         </footer>
     </div>
 
+    <dialog id="suggestion" aria-labelledby="suggestion-title">
+        <header>
+            <h2 id="suggestion-title">Предложить</h2>
+            <button type="button" aria-label="Закрыть" data-close>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+            </button>
+        </header>
+        <div class="suggestion-types" role="group" aria-label="Что предложить">
+            <button type="button" value="music" aria-pressed="true" autofocus>Музыка</button>
+            <button type="button" value="image" aria-pressed="false">Картинка</button>
+        </div>
+        <form id="suggestion-music">
+            <label for="suggestion-url">Ссылка на музыку</label>
+            <input type="url" id="suggestion-url" maxlength="2048" placeholder="https://" required />
+            <button type="submit">Отправить</button>
+        </form>
+        <form id="suggestion-image" hidden>
+            <label class="suggestion-drop">
+                <input type="file" class="sr-only" accept=".jpg,.jpeg,.png,.webp" />
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
+                <span>Перетащите картинку или выберите файл</span>
+                <small>JPG, PNG или WebP до 10 МБ</small>
+            </label>
+            <button type="button" data-remove hidden>Убрать файл</button>
+            <button type="submit">Отправить</button>
+        </form>
+        <div role="status"></div>
+    </dialog>
     <noscript><p class="station-noscript">Включите JavaScript, чтобы слушать радио и пользоваться чатом.</p></noscript>
     <script defer src="/js/radio-core.js"></script>
     <script defer src="/js/radio-presence.js"></script>
@@ -191,10 +226,11 @@
     <script defer src="/js/radio-images.js"></script>
     <script defer src="/js/radio-chat-names.js"></script>
     <script defer src="/js/radio-chat-history.js"></script>
-    <script defer src="/js/radio-chat.js?v=2"></script>
+    <script defer src="/js/radio-chat.js?v=3"></script>
     <script defer src="/js/radio-api.js"></script>
     <script defer src="/js/radio-playback.js"></script>
     <script defer src="/js/radio-page.js"></script>
+    <script defer src="/js/radio-suggestions.js"></script>
     <script defer src="/js/radio-idle.js"></script>
 </body>
 </html>

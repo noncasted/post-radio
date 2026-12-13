@@ -31,6 +31,7 @@ public static class ConsoleMediaEndpoints
         group.MapGet("/images/{key}/download", DownloadImageFile);
         group.MapGet("/images/{key}", GetImageFile);
 
+        group.MapGet("/suggestions/{name}", GetSuggestion);
         group.MapGet("/audio/missing", ListMissingAudio);
         group.MapPost("/audio/upload", UploadAudio)
              .DisableAntiforgery()
@@ -39,6 +40,17 @@ public static class ConsoleMediaEndpoints
                  new RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxAudioUploadBytes + MultipartOverheadBytes });
 
         return builder;
+    }
+
+    private static IResult GetSuggestion(string name, [FromServices] SuggestionInbox inbox, HttpResponse response)
+    {
+        var path = inbox.MediaPath(name);
+        if (path == null || !ContentTypes.TryGetContentType(path, out var type))
+            return Results.NotFound();
+
+        response.Headers.XContentTypeOptions = "nosniff";
+        response.Headers.CacheControl = "private, no-store";
+        return Results.File(path, type, enableRangeProcessing: true);
     }
 
     private static async Task<IResult> UploadImage(

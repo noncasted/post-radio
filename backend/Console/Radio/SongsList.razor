@@ -106,6 +106,7 @@
                                 <BbInput Value="@draft.Name" ValueChanged="@((string v) => draft.Name = v)" />
                             </div>
                         </div>
+                        <SongLinks Song="@state" />
                         <div class="flex gap-2 justify-end">
                             <BbButton Variant="ButtonVariant.Ghost" @onclick="@(() => CancelEdit(id))">Cancel</BbButton>
                             <BbButton Disabled="@_saving" @onclick="@(() => SaveEdit(id, state))">

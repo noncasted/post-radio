@@ -71,6 +71,16 @@
 
 .radio-chat-line strong { margin-right: .4em; color: #efdfc3; }
 .radio-chat-line .radio-chat-admin { color: #cdf6cc; }
+
+.radio-chat-online {
+    padding-left: .35rem;
+    color: rgb(205 205 205 / .72);
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.radio-chat-online:empty { display: none; }
+
 .radio-chat-form {
     display: flex;
     align-items: center;
@@ -159,6 +169,7 @@
 }
 
 .station.is-idle .radio-chat-header,
+.station.is-idle .radio-chat-online,
 .station.is-idle .radio-chat-form,
 .station.is-idle .radio-chat-toolbar,
 .station.is-idle [data-chat-status] { visibility: hidden; }

@@ -17,6 +17,7 @@ public static class MediaStorageExtensions
                .ValidateOnStart();
 
         builder.Services.AddSingleton<IMediaStorage, MediaStorage>();
+        builder.Services.AddSingleton<SuggestionInbox>();
         return builder;
     }
 }

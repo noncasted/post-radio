@@ -12,7 +12,7 @@ internal static class PublicRateLimit
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = (context, _) =>
             {
-                context.HttpContext.Response.Headers.RetryAfter = "5";
+                context.HttpContext.Response.Headers.RetryAfter = IsSuggestion(context.HttpContext) ? "60" : "5";
                 context.HttpContext.Response.Headers.CacheControl = "no-store";
                 return ValueTask.CompletedTask;
             };
@@ -23,6 +23,13 @@ internal static class PublicRateLimit
 
                 var address = context.Connection.RemoteIpAddress;
                 var key = address?.MapToIPv6().ToString() ?? "unknown";
+                if (IsSuggestion(context))
+                    return RateLimitPartition.GetFixedWindowLimiter("suggestions:" + key, _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(1)
+                    });
+
                 return RateLimitPartition.GetSlidingWindowLimiter(key, _ => new SlidingWindowRateLimiterOptions
                 {
                     PermitLimit = 49,
@@ -33,4 +40,7 @@ internal static class PublicRateLimit
             });
         });
     }
+
+    private static bool IsSuggestion(HttpContext context) =>
+        HttpMethods.IsPost(context.Request.Method) && context.Request.Path.StartsWithSegments("/api/radio/suggestions");
 }
