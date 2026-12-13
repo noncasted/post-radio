@@ -1,6 +1,7 @@
 // ES5 syntax for the same browsers as the radio player.
 window.radioChat = (function () {
     var nameKey = "radio.chat.name";
+    var promptedKey = "radio.chat.namePrompted";
     var hiddenKey = "radio.chat.hidden";
     var activeRoot;
 
@@ -38,6 +39,8 @@ window.radioChat = (function () {
         var cancel = root.querySelector("[data-chat-cancel]");
         var save = nameForm.querySelector('button[type="submit"]');
         var name = readPreference(nameKey);
+        var prompted = false;
+        var returnToMessage = false;
         var stream;
         var reconnectTimer;
         var post;
@@ -98,9 +101,31 @@ window.radioChat = (function () {
                 log.scrollTop = log.scrollHeight;
         }
 
+        function openName(fromMessage) {
+            prompted = true;
+            savePreference(promptedKey, "1");
+            returnToMessage = fromMessage;
+            nameInput.value = currentName();
+            nameError.textContent = "";
+            popup.hidden = false;
+            nameInput.focus();
+            nameInput.select();
+        }
+
+        function promptName() {
+            if (prompted || readPreference(promptedKey) === "1")
+                return false;
+
+            openName(true);
+            return true;
+        }
+
         function closePopup() {
             popup.hidden = true;
-            edit.focus();
+            if (returnToMessage)
+                focusMessage();
+            else
+                edit.focus();
         }
 
         function onKeyDown(event) {
@@ -135,11 +160,12 @@ window.radioChat = (function () {
                 return;
 
             event.preventDefault();
-            focusMessage();
+            if (!promptName())
+                focusMessage();
         }
 
         function onOutsideClick(event) {
-            if (panel.classList.contains("is-composing") && !panel.contains(event.target))
+            if (panel.classList.contains("is-composing") && !panel.contains(event.target) && !popup.contains(event.target))
                 closeComposer();
         }
 
@@ -153,13 +179,8 @@ window.radioChat = (function () {
             showChat(panel.hidden);
             savePreference(hiddenKey, panel.hidden ? "1" : "0");
         };
-        edit.onclick = function () {
-            nameInput.value = currentName();
-            nameError.textContent = "";
-            popup.hidden = false;
-            nameInput.focus();
-            nameInput.select();
-        };
+        edit.onclick = function () { openName(false); };
+        message.onclick = function () { promptName(); };
         cancel.onclick = closePopup;
         popup.onclick = function (event) {
             if (event.target === popup)
