@@ -24,12 +24,15 @@ public static class FrontendHost
         builder.Services.AddHealthChecks()
                .AddCheck("self", () => HealthCheckResult.Healthy(), ["live", "ready"]);
 
-        var metaUrl = builder.Configuration[MetaUrlKey];
+        var enabled = builder.Configuration.GetValue<bool>("PublicRadio:Enabled");
+        if (enabled)
+        {
+            var metaUrl = builder.Configuration[MetaUrlKey];
+            if (string.IsNullOrWhiteSpace(metaUrl))
+                throw new InvalidOperationException($"{MetaUrlKey} (the base url of meta) is not set");
 
-        if (string.IsNullOrWhiteSpace(metaUrl))
-            throw new InvalidOperationException($"{MetaUrlKey} (the base url of meta) is not set");
-
-        builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
+            builder.Services.AddHttpClient("meta", client => client.BaseAddress = new Uri(metaUrl));
+        }
 
         var app = builder.Build();
         app.UseRateLimiter();
@@ -48,6 +51,13 @@ public static class FrontendHost
             app.UseHttpsRedirection();
         }
 
+        MapHealthEndpoints(app);
+        if (!enabled)
+        {
+            MapPausePage(app);
+            return app;
+        }
+
         var files = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "frontend"));
         app.Lifetime.ApplicationStopped.Register(files.Dispose);
         app.Use(async (context, next) =>
@@ -56,16 +66,30 @@ public static class FrontendHost
             if (request.Path == "/" && (request.Host.Host.Equals("pictures.post-radio.ru", StringComparison.OrdinalIgnoreCase)
                 || request.Host.Host.Equals("pictures.post-radio.com", StringComparison.OrdinalIgnoreCase)))
                 request.Path = "/pictures/index.html";
+            else if (request.Path == "/" || request.Path == "/index.html")
+                request.Path = "/radio.html";
 
             await next();
         });
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
 
-        MapHealthEndpoints(app);
         MapMetaProxy(app);
 
         return app;
+    }
+
+    private static void MapPausePage(WebApplication app)
+    {
+        var page = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "frontend", "index.html"));
+        foreach (var path in new[] { "/", "/index.html" })
+        {
+            app.MapMethods(path, [HttpMethods.Get, HttpMethods.Head], (HttpContext context) => {
+                context.Response.Headers.CacheControl = "no-store";
+                return Results.Bytes(page, "text/html; charset=utf-8");
+            }).RequireHost("post-radio.ru", "www.post-radio.ru", "post-radio.com", "www.post-radio.com",
+                "localhost", "127.0.0.1");
+        }
     }
 
     // The health paths of the framework hosts: /ready of every port is the healthcheck of the deploy.

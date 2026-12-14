@@ -21,6 +21,16 @@ Production **never** boots `Aspire/Program.cs`. AppHost is dev-only.
 - changing how something runs in prod: edit `docker-compose.monolith.yaml` (and `docker-compose.yaml` for the fallback) or `Dockerfile`
 - changing how `aspire run` feels: edit `Aspire/Program.cs` / `DbUpstreamFactory` / `PgBouncerFactory`
 
+## Временная приостановка радио
+
+По умолчанию `PublicRadio:Enabled` выключен и в dev, и в prod. На основных доменах Frontend отдаёт только
+`frontend/index.html` по адресам `/` и `/index.html`. Галерея, статика плеера и прокси `/api` недоступны.
+MetaGateway не регистрирует маршруты радио и чата, включая медиа. Консоль и проверки здоровья продолжают работать.
+
+Для возобновления задайте `PublicRadio__Enabled=true` в окружении процесса монолита и пересоздайте контейнер.
+В режиме отдельных сервисов передайте переменную обоим процессам Frontend и MetaGateway. В Compose укажите её
+в `environment` соответствующих сервисов. Основной страницей снова станет `frontend/radio.html`, вернутся галерея и API.
+
 ## Dev cluster
 
 Ports are the "+400" set, so the dev clusters of other games run side by side:

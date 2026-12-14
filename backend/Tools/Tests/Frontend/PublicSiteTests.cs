@@ -14,7 +14,7 @@ public class PublicSiteTests
         await using var app = FrontendHost.Build(new WebApplicationOptions
         {
             EnvironmentName = "Development",
-            Args = ["--urls=http://127.0.0.1:0", "--services:meta:http:0=http://localhost",
+            Args = ["--PublicRadio:Enabled=true", "--urls=http://127.0.0.1:0", "--services:meta:http:0=http://localhost",
                 "--forwardedHeaders_enabled=true", "--Logging:LogLevel:Default=Warning"]
         });
         await app.StartAsync();

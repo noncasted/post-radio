@@ -29,7 +29,7 @@ public class SuggestionTests
             await using var site = FrontendHost.Build(new WebApplicationOptions
             {
                 EnvironmentName = "Development",
-                Args = ["--urls=http://127.0.0.1:0", $"--services:meta:http:0={meta.Urls.Single()}"]
+                Args = ["--PublicRadio:Enabled=true", "--urls=http://127.0.0.1:0", $"--services:meta:http:0={meta.Urls.Single()}"]
             });
             await site.StartAsync(token);
             using var client = new HttpClient { BaseAddress = new Uri(site.Urls.Single() + "/api/radio/suggestions/") };

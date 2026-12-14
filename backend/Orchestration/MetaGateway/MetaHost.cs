@@ -20,10 +20,18 @@ public static class MetaHost
         var app = builder.Build();
 
         app.UseCors(CorsExtensions.PolicyName);
-        app.AddRadioEndpoints();
-        app.MapChatEndpoints();
+        MapPublicEndpoints(app);
         app.MapDefaultEndpoints();
 
         return app;
+    }
+
+    public static void MapPublicEndpoints(WebApplication app)
+    {
+        if (!app.Configuration.GetValue<bool>("PublicRadio:Enabled"))
+            return;
+
+        app.AddRadioEndpoints();
+        app.MapChatEndpoints();
     }
 }
