@@ -3,23 +3,23 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Post Radio - пост-панк радио: от русского андеграунда до классики</title>
+    <title>Post Radio</title>
     <base href="/" />
     <link rel="canonical" href="https://post-radio.ru/" />
-    <meta name="description" content="Непрерывный поток пост-панка с меняющимся визуальным рядом: русский андеграунд, зарубежная классика жанра и редкие записи. Играет в браузере, без регистрации." />
+    <meta name="description" content="Для любителей постпанка." />
     <meta name="theme-color" content="#141714" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Post Radio" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:url" content="https://post-radio.ru/" />
-    <meta property="og:title" content="Post Radio - пост-панк радио: от русского андеграунда до классики" />
-    <meta property="og:description" content="Пост-панк нон-стоп с меняющимся визуальным рядом - от русского андеграунда до классики жанра. Играет в браузере, без регистрации." />
+    <meta property="og:title" content="Post Radio" />
+    <meta property="og:description" content="Для любителей постпанка." />
     <meta property="og:image" content="https://post-radio.ru/favicon.png" />
 
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Post Radio - пост-панк радио: от русского андеграунда до классики" />
-    <meta name="twitter:description" content="Пост-панк нон-стоп с меняющимся визуальным рядом - от русского андеграунда до классики жанра. Играет в браузере, без регистрации." />
+    <meta name="twitter:title" content="Post Radio" />
+    <meta name="twitter:description" content="Для любителей постпанка." />
     <meta name="twitter:image" content="https://post-radio.ru/favicon.png" />
 
     <link rel="icon" type="image/png" href="/favicon.png" />
@@ -29,14 +29,9 @@
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "RadioStation",
+        "@type": "WebSite",
         "name": "Post Radio",
-        "alternateName": ["Postradio", "PostRadio", "Пост Радио", "Пострадио", "post-radio.ru"],
-        "url": "https://post-radio.ru/",
-        "logo": "https://post-radio.ru/favicon.png",
-        "description": "Пост-панк радио: непрерывный поток от русского андеграунда до классики жанра, с меняющимся визуальным рядом.",
-        "sameAs": "https://t.me/posttradio",
-        "knowsAbout": ["пост-панк", "post-punk", "русский андеграунд", "новая волна", "готик-рок", "колд-вейв"]
+        "url": "https://post-radio.ru/"
     }
     </script>
 </head>
@@ -55,26 +50,13 @@
             </div>
         </div>
 
-        <h1 class="sr-only">Post Radio - пост-панк радио онлайн</h1>
+        <h1 class="sr-only">Post Radio</h1>
         <details class="station-about">
-            <summary>О радио</summary>
+            <summary>О проекте</summary>
             <div class="station-about-content">
-                <h2>Post Radio - пост-панк радио онлайн</h2>
-                <p>
-                    Post Radio - это круглосуточный поток пост-панка, который играет прямо в браузере.
-                    От русского андеграунда - полузабытых кассетных записей и самиздата - до классики
-                    жанра: новой волны, колд-вейва и готик-рока.
-                </p>
-                <p>
-                    Каждый трек идёт со своим визуальным рядом: обложки и кадры меняются вместе с музыкой.
-                    Можно переключать плейлисты, смотреть данные текущей песни и пропускать то, что не зашло.
-                    Без регистрации, установки и рекламы.
-                </p>
-                <p>Название пишут по-разному - Post Radio, Postradio, «Пост Радио», - это одно и то же радио.</p>
-                <p>
-                    Что нового в эфире - в Telegram-канале
-                    <a href="https://t.me/posttradio">@posttradio</a>.
-                </p>
+                <h2>Post Radio</h2>
+                <p>Для любителей постпанка.</p>
+                <p><a href="https://t.me/posttradio">Post Radio в Telegram</a></p>
                 <p><a href="https://www.youtube.com/@postradio24">Post Radio на YouTube</a></p>
                 <p>Напишите нам на <a href="mailto:postradio24@gmail.com">postradio24@gmail.com</a></p>
             </div>
@@ -94,7 +76,7 @@
                     <div class="radio-chat-online" data-chat-online></div>
                     <form class="radio-chat-form" data-chat-form>
                         <input data-chat-message maxlength="500" required autocomplete="off" enterkeyhint="send"
-                               aria-label="Сообщение" placeholder="Сообщение в эфир" />
+                               aria-label="Сообщение" placeholder="Сообщение в чат" />
                         <button type="submit" class="radio-chat-icon" aria-label="Отправить" title="Отправить">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z M22 2 11 13"/></svg>
                         </button>
@@ -135,7 +117,7 @@
 
         <footer class="station-player" aria-label="Плеер">
             <div class="track">
-                <button class="station-start" id="start-radio" type="button" aria-label="Начать слушать радио">
+                <button class="station-start" id="start-radio" type="button" aria-label="Начать слушать">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l12-7z"/></svg>
                     <span>Play</span>
                 </button>
@@ -219,7 +201,7 @@
         </form>
         <div role="status"></div>
     </dialog>
-    <noscript><p class="station-noscript">Включите JavaScript, чтобы слушать радио и пользоваться чатом.</p></noscript>
+    <noscript><p class="station-noscript">Включите JavaScript, чтобы слушать музыку и пользоваться чатом.</p></noscript>
     <script defer src="/js/radio-core.js"></script>
     <script defer src="/js/radio-presence.js"></script>
     <script defer src="/js/radio-screen-wake-lock.js"></script>
