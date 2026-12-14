@@ -121,8 +121,10 @@ window.radioImages = window.radioImages || {};
             var outgoing = state.active === "a" ? slots.a : slots.b;
 
             setSlot(incoming, picture.url, true);
-            gallery.href = galleryRoot + "#" + picture.id;
-            gallery.hidden = false;
+            if (domain !== "hide.post-radio.ru") {
+                gallery.href = galleryRoot + "#" + picture.id;
+                gallery.hidden = false;
+            }
             setSlot(outgoing, null, false);
             state.active = state.active === "a" ? "b" : "a";
         });

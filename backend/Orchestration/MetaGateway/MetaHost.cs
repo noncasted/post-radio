@@ -17,6 +17,9 @@ public static class MetaHost
             .SetupGateway(GameRoles.Meta, builder.CreateGameComposition())
             .AddListenerPresence();
 
+        if (IsPrivate(builder.Configuration))
+            builder.AddPrivateRadio();
+
         var app = builder.Build();
 
         app.UseCors(CorsExtensions.PolicyName);
@@ -28,10 +31,16 @@ public static class MetaHost
 
     public static void MapPublicEndpoints(WebApplication app)
     {
-        if (!app.Configuration.GetValue<bool>("PublicRadio:Enabled"))
+        IEndpointRouteBuilder endpoints = app;
+        if (IsPrivate(app.Configuration))
+            endpoints = app.MapPrivateRadio();
+        else if (!app.Configuration.GetValue<bool>("PublicRadio:Enabled"))
             return;
 
-        app.AddRadioEndpoints();
-        app.MapChatEndpoints();
+        endpoints.AddRadioEndpoints();
+        endpoints.MapChatEndpoints();
     }
+
+    private static bool IsPrivate(IConfiguration configuration) =>
+        configuration.GetValue<bool>("PrivateRadio:Enabled") && !configuration.GetValue<bool>("PublicRadio:Enabled");
 }

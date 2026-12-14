@@ -15,7 +15,7 @@ public static class ChatEndpoints
 {
     private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(15);
 
-    public static void MapChatEndpoints(this WebApplication app)
+    public static void MapChatEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapChatImage();
         var group = app.MapGroup("/api/radio/chat");

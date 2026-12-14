@@ -100,6 +100,7 @@ services:
       Cors__AllowedOrigins: none
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       CONSOLE_TOKEN: ${CONSOLE_TOKEN:?}
+      PrivateRadio__Enabled: "true"
       Chat__OpenCodeGoApiKey: ${CHAT_OPENCODE_GO_API_KEY:-}
       # One media folder for every cluster host (the volume media-data, as /app/media of the services).
       MediaStorage__RootPath: /app/media
@@ -153,6 +154,16 @@ services:
       - "traefik.http.routers.post-radio-meta.tls=true"
       - "traefik.http.routers.post-radio-meta.tls.certresolver=letsencrypt"
       - "traefik.http.services.post-radio-meta.loadbalancer.server.port=8081"
+      - "traefik.http.routers.post-radio-private-http.entryPoints=http"
+      - "traefik.http.routers.post-radio-private-http.rule=Host(`hide.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-private-http.middlewares=post-radio-to-https"
+      - "traefik.http.routers.post-radio-private-http.service=post-radio-meta"
+      - "traefik.http.routers.post-radio-private.entryPoints=https"
+      - "traefik.http.routers.post-radio-private.rule=Host(`hide.post-radio.ru`)"
+      - "traefik.http.routers.post-radio-private.middlewares=post-radio-meta-limit,post-radio-gzip"
+      - "traefik.http.routers.post-radio-private.service=post-radio-meta"
+      - "traefik.http.routers.post-radio-private.tls=true"
+      - "traefik.http.routers.post-radio-private.tls.certresolver=letsencrypt"
       - "traefik.http.routers.post-radio-console-http.entryPoints=http"
       - "traefik.http.routers.post-radio-console-http.rule=Host(`console.post-radio.ru`)"
       - "traefik.http.routers.post-radio-console-http.middlewares=post-radio-to-https"

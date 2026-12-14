@@ -25,7 +25,13 @@ Production **never** boots `Aspire/Program.cs`. AppHost is dev-only.
 
 По умолчанию `PublicRadio:Enabled` выключен и в dev, и в prod. На основных доменах Frontend отдаёт только
 `frontend/index.html` по адресам `/` и `/index.html`. Галерея, статика плеера и прокси `/api` недоступны.
-MetaGateway не регистрирует маршруты радио и чата, включая медиа. Консоль и проверки здоровья продолжают работать.
+На `meta.post-radio.ru` нет маршрутов радио и чата, включая медиа. Консоль и проверки здоровья продолжают работать.
+
+В монолите `PrivateRadio__Enabled=true` включает закрытый плеер на `https://hide.post-radio.ru/`.
+Traefik направляет этот домен в MetaGateway. Вход через форму POST с ключом консоли. Для плеера, его файлов и API
+действует отдельная сессионная cookie только этого домена. Страницы галереи недоступны и после входа.
+Для отключения закройте доступ через `PrivateRadio__Enabled=false` и пересоздайте контейнер.
+В режиме отдельных сервисов и в Aspire закрытый плеер по умолчанию выключен.
 
 Для возобновления задайте `PublicRadio__Enabled=true` в окружении процесса монолита и пересоздайте контейнер.
 В режиме отдельных сервисов передайте переменную обоим процессам Frontend и MetaGateway. В Compose укажите её
@@ -63,7 +69,7 @@ backend    (target `monolith`, Monolith.dll: silo, coordinator, meta, console, s
 
 | Host | Port | Route |
 |---|---|---|
-| meta | 8081 | `meta.post-radio.ru` |
+| meta | 8081 | `meta.post-radio.ru`, `hide.post-radio.ru` (закрытый плеер) |
 | console | 8082 | `console.post-radio.ru` |
 | frontend (site) | 8083 | `post-radio.ru`, `www.post-radio.ru`, `post-radio.com`, `www.post-radio.com` |
 | Галерея | 8083 | `pictures.post-radio.ru`, `pictures.post-radio.com` |

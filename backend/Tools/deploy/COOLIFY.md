@@ -23,13 +23,14 @@ volumes: media-data (/app/media), console-keys (/root/.aspnet/DataProtection-Key
 
 | Host | Port | Public domain (Traefik labels of `backend`) |
 | --- | --- | --- |
-| meta | 8081 | `meta.post-radio.ru` |
+| meta | 8081 | `meta.post-radio.ru`, `hide.post-radio.ru` (закрытый плеер) |
 | console | 8082 | `console.post-radio.ru` |
 | frontend (site) | 8083 | `post-radio.ru`, `www.post-radio.ru`, `post-radio.com`, `www.post-radio.com` |
 | Галерея | 8083 | `pictures.post-radio.ru`, `pictures.post-radio.com` |
 | silo | 8084 | - |
 | coordinator | 8085 | - |
 
+- Пока радио на паузе, публичные домены отдают заглушку, галерея и публичный API закрыты. В монолите `PrivateRadio__Enabled=true` включает вход на `hide.post-radio.ru` по `CONSOLE_TOKEN`. Передавайте ключ только в форме входа. Для плеера используется отдельная сессия.
 - Coolify keeps one port per service, so the compose carries the Traefik routers itself (labels of `backend`: http redirect + https routers, resolver `letsencrypt`, network `post-radio-production`). **The Domains of `backend` stay empty** in Coolify. Another host - edit the labels in the compose.
 - Healthcheck: `/ready` of all five ports; the container is healthy when all hosts are. A failing host stops the process (`restart: unless-stopped` restarts it); SIGTERM stops every host and exits 0 (`stop_grace_period: 30s`).
 - `DOTNET_gcServer=0` (workstation GC, less idle memory); `SERVICE_NAME=post-radio` is the `service.name` of spans and metrics, the logs carry the role.
