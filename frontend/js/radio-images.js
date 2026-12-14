@@ -121,7 +121,7 @@ window.radioImages = window.radioImages || {};
             var outgoing = state.active === "a" ? slots.a : slots.b;
 
             setSlot(incoming, picture.url, true);
-            if (domain !== "hide.post-radio.ru") {
+            if (domain !== "hide.post-radio.ru" && domain !== "hide.post-radio.com") {
                 gallery.href = galleryRoot + "#" + picture.id;
                 gallery.hidden = false;
             }

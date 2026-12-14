@@ -9,7 +9,6 @@ namespace MetaGateway;
 
 public static class PrivateRadio
 {
-    private const string Host = "hide.post-radio.ru";
     private const string Scheme = "PrivateRadio";
 
     public static void AddPrivateRadio(this WebApplicationBuilder builder)
@@ -59,7 +58,7 @@ public static class PrivateRadio
         app.UseAuthentication();
         app.UseAuthorization();
 
-        var site = app.MapGroup("").RequireHost(Host);
+        var site = app.MapGroup("").RequireHost("hide.post-radio.ru", "hide.post-radio.com");
         var root = Path.Combine(AppContext.BaseDirectory, "frontend");
         site.MapGet("/", (HttpContext context) => context.User.Identity?.IsAuthenticated == true
             ? Results.File(Path.Combine(root, "radio.html"), "text/html; charset=utf-8")
@@ -82,7 +81,7 @@ public static class PrivateRadio
     private static async Task<IResult> Login(HttpContext context, ConsoleAccess access)
     {
         var request = context.Request;
-        if (request.Headers.Origin != $"https://{Host}" || !request.HasFormContentType)
+        if (request.Headers.Origin != $"https://{request.Host.Host}" || !request.HasFormContentType)
             return Results.BadRequest();
 
         var form = await request.ReadFormAsync(context.RequestAborted);

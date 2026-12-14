@@ -17,8 +17,10 @@ namespace Tests.Frontend;
 
 public class PrivateRadioTests
 {
-    [Fact]
-    public async Task PrivateRadio_RequiresSessionForPlayerAssetsAndApi()
+    [Theory]
+    [InlineData("hide.post-radio.ru", "hide.post-radio.com")]
+    [InlineData("hide.post-radio.com", "hide.post-radio.ru")]
+    public async Task PrivateRadio_RequiresSessionForPlayerAssetsAndApi(string host, string otherHost)
     {
         var token = TestContext.Current.CancellationToken;
         var key = Guid.NewGuid().ToString();
@@ -44,8 +46,8 @@ public class PrivateRadioTests
         {
             BaseAddress = new Uri(app.Urls.Single())
         };
-        client.DefaultRequestHeaders.Host = "hide.post-radio.ru";
-        client.DefaultRequestHeaders.Add("Origin", "https://hide.post-radio.ru");
+        client.DefaultRequestHeaders.Host = host;
+        client.DefaultRequestHeaders.Add("Origin", $"https://{host}");
         var login = await client.GetStringAsync("/", token);
         login.Should().Contain("type=\"password\"").And.Contain("method=\"post\"").And.NotContain(key).And.NotContain("<audio");
 
@@ -57,7 +59,11 @@ public class PrivateRadioTests
         client.DefaultRequestHeaders.Remove("Origin");
         using var missingOrigin = await Login(key);
         missingOrigin.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        client.DefaultRequestHeaders.Add("Origin", "https://hide.post-radio.ru");
+        client.DefaultRequestHeaders.Add("Origin", $"https://{otherHost}");
+        using var otherOrigin = await Login(key);
+        otherOrigin.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        client.DefaultRequestHeaders.Remove("Origin");
+        client.DefaultRequestHeaders.Add("Origin", $"https://{host}");
         using var invalid = await Login("wrong");
         invalid.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         invalid.Headers.Contains("Set-Cookie").Should().BeFalse();
