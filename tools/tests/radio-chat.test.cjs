@@ -5,6 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const script = fs.readFileSync(path.join(__dirname, "../../frontend/js/radio-chat.js"), "utf8");
+const namesScript = fs.readFileSync(path.join(__dirname, "../../frontend/js/radio-chat-names.js"), "utf8");
 
 function mount(storage) {
     const document = new EventTarget();
@@ -21,13 +22,34 @@ function mount(storage) {
     }
     const window = {
         localStorage: storage,
-        radioChatNames: { generate: () => "Гость", isReserved: () => false },
         radioChatHistory: () => ({ followsLatest: () => false })
     };
+    vm.runInNewContext(namesScript, { window });
+    window.radioChatNames.generate = () => "Гость";
     vm.runInNewContext(script, { document, window });
     window.radioChat.mount({ querySelector });
     return { nodes, document };
 }
+
+test("chat replaces a saved admin imitation and rejects lookalikes in the name form", () => {
+    const store = new Map([["radio.chat.name", "\u0391дмин"]]);
+    const { nodes } = mount({ getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) });
+    nodes.edit.onclick();
+    assert.equal(nodes.name.value, "Гость");
+
+    for (const name of ["\u0391дмин", "Админ", "Aдмин", "Аdmin", "SuperADMIN", "αдМиН", "Ａｄｍｉｎ",
+        "𝐀дмин", "Ад\u0301ми\u200bн", "Ａ д M и H", "Adміn", "\u202eнимдА"]) {
+        nodes.name.value = name;
+        nodes["name-form"].onsubmit({ preventDefault() {} });
+        assert.equal(nodes.popup.hidden, false, name);
+        assert.match(nodes["name-error"].textContent, /Админ/);
+        assert.equal(store.get("radio.chat.name"), "Гость");
+    }
+
+    nodes.name.value = "Αлексей";
+    nodes["name-form"].onsubmit({ preventDefault() {} });
+    assert.equal(store.get("radio.chat.name"), "Αлексей");
+});
 
 test("Escape releases chat focus after focusing the input directly", () => {
     const { nodes, document } = mount(null);

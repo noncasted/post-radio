@@ -28,7 +28,7 @@ public sealed class ChatStorage(IDbSource database)
         command.Parameters.Add(new NpgsqlParameter<string> { TypedValue = clientId });
         await using var reader = await command.ExecuteReaderAsync(cancellation);
         return await reader.ReadAsync(cancellation)
-            ? new ChatListenerActivity(reader.GetString(0), reader.GetDateTime(2), reader.GetDateTime(1))
+            ? new ChatListenerActivity(ChatNames.GuestDisplayName(reader.GetString(0)), reader.GetDateTime(2), reader.GetDateTime(1))
             : null;
     }
 
@@ -175,7 +175,9 @@ public sealed class ChatStorage(IDbSource database)
 
     internal static ChatMessage ReadMessage(NpgsqlDataReader reader)
     {
-        return new ChatMessage(reader.GetInt64(0), reader.GetString(1), reader.GetString(2),
-            reader.GetBoolean(3), reader.GetDateTime(4), reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetBoolean(6));
+        var name = reader.GetString(1);
+        var isAdmin = reader.GetBoolean(3);
+        return new ChatMessage(reader.GetInt64(0), isAdmin ? name : ChatNames.GuestDisplayName(name), reader.GetString(2),
+            isAdmin, reader.GetDateTime(4), reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetBoolean(6));
     }
 }

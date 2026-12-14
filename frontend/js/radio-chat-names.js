@@ -94,9 +94,20 @@ window.radioChatNames = (function () {
         return adjective.charAt(0).toUpperCase() + adjective.slice(1) + " " + pick(theme.nouns);
     }
 
+    var ignored;
+    try {
+        ignored = new RegExp("[\\s\\p{Cf}\\p{M}]", "gu");
+    } catch (error) {
+        // Старые браузеры не поддерживают категории Unicode в регулярных выражениях.
+        ignored = /[\s\u00ad\u0300-\u036f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g;
+    }
+
     function isReserved(name) {
-        var visibleName = name.replace(/[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff]/g, "");
-        return /[аa](dmin|дмин)/i.test(visibleName);
+        if (name.indexOf("\u202e") !== -1)
+            return true;
+
+        var normalized = name.normalize ? name.normalize("NFKD") : name;
+        return /[aаαɑᴀᎪ][dдԁᴅ][mмμᴍ][iиіιıɪ][nнhηɴʜ]/i.test(normalized.replace(ignored, ""));
     }
 
     return { generate: generate, isReserved: isReserved };

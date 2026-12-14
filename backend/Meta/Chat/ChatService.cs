@@ -25,7 +25,7 @@ public sealed class ChatService(
         if (string.IsNullOrEmpty(name))
             name = GuestName;
 
-        if (name.Length > NameLimit || name.Any(char.IsControl) || IsReservedName(name))
+        if (name.Length > NameLimit || name.Any(char.IsControl) || ChatNames.IsReserved(name, AdminName))
             return ChatSendStatus.Invalid;
 
         return await Send(sender, clientId, name, text, false, null, cancellation);
@@ -45,23 +45,10 @@ public sealed class ChatService(
 
     public static bool IsValidAdminName(string name)
     {
-        var visible = VisibleName(name);
+        var visible = ChatNames.ComparisonKey(name);
         return name.Length <= NameLimit && !name.Any(char.IsControl) &&
             visible.Length > 0 && !visible.Equals(GuestName, StringComparison.OrdinalIgnoreCase) &&
             !ChatLinks.ContainsLink(InvisibleCharacters.Replace(name, ""));
-    }
-
-    private static string VisibleName(string name) =>
-        string.Concat(InvisibleCharacters.Replace(name, "").Where(character => !char.IsWhiteSpace(character)));
-
-    private bool IsReservedName(string name)
-    {
-        var visibleName = VisibleName(name);
-        return visibleName.Equals(VisibleName(AdminName), StringComparison.OrdinalIgnoreCase)
-            || visibleName.Contains(FrontendOptions.DefaultAdminName, StringComparison.OrdinalIgnoreCase)
-            || visibleName.Contains("Aдмин", StringComparison.OrdinalIgnoreCase)
-            || visibleName.Contains("Admin", StringComparison.OrdinalIgnoreCase)
-            || visibleName.Contains("Аdmin", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<ChatSendStatus> Send(string sender, string? clientId, string name, string? text, bool isAdmin,
