@@ -314,13 +314,14 @@ button:disabled { cursor: default; opacity: .46; }
 
 .station-playlists {
     display: flex;
-    align-items: center;
-    height: var(--control-panel-height);
-    gap: .3rem;
+    flex-wrap: wrap;
+    min-height: var(--control-panel-height);
+    max-height: 30vh;
+    gap: .2rem;
     min-width: 0;
-    width: min(100%, 30rem);
+    width: min(100%, 34rem);
     padding: .35rem;
-    overflow-x: auto;
+    overflow-y: auto;
     border: 1px solid var(--edge);
     border-radius: .9rem;
     background: var(--glass);
@@ -331,14 +332,15 @@ button:disabled { cursor: default; opacity: .46; }
 
 .station-playlists button {
     flex: 1 0 auto;
-    min-height: 3.1rem;
-    padding: .35rem .8rem;
+    max-width: 100%;
+    min-height: 2.45rem;
+    padding: .35rem .25rem;
     color: var(--ink);
     background: transparent;
     border: 1px solid transparent;
     border-radius: .55rem;
-    font-size: .95rem;
-    white-space: nowrap;
+    font-size: clamp(.8rem, 1vw, .95rem);
+    overflow-wrap: anywhere;
 }
 
 .station-playlists button:hover { background: rgb(255 255 255 / .13); }
@@ -375,18 +377,12 @@ button:disabled { cursor: default; opacity: .46; }
     .station-playlists {
         width: auto;
         max-width: 100%;
-        gap: .2rem;
         padding: .25rem;
     }
 
     .station-playlists button {
-        flex: 1 1 auto;
-        min-width: 0;
-        min-height: 2.45rem;
-        overflow: hidden;
-        padding: .25rem .4rem;
+        padding: .25rem .35rem;
         font-size: .8rem;
-        text-overflow: ellipsis;
     }
 }
 

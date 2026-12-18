@@ -19,6 +19,7 @@
                     <span class="rounded-md bg-primary/10 p-2">
                         <LucideIcon Name="music" Size="14" class="text-primary" />
                     </span>
+                    <YouTubePlaylistCheckbox SongId="@id" Included="@state.Playlists.Contains(YouTubePlaylist.Id)" />
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium truncate">
                             @(string.IsNullOrEmpty(state.Author) ? "Unknown" : state.Author) — @(string.IsNullOrEmpty(state.Name) ? "Untitled" : state.Name)
@@ -87,7 +88,6 @@
                     {
                         <span class="text-xs text-muted-foreground">@(state.AddDate == default ? "" : state.AddDate.ToString("dd.MM.yyyy"))</span>
                     }
-                    <YouTubePlaylistCheckbox SongId="@id" Included="@state.Playlists.Contains(YouTubePlaylist.Id)" />
                     <a href="@state.Url" target="_blank" class="rounded p-1.5 hover:bg-muted" @onclick:stopPropagation>
                         <LucideIcon Name="external-link" Size="14" />
                     </a>
