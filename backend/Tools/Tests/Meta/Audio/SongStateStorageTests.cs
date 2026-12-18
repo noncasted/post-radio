@@ -140,6 +140,31 @@ public class SongStateStorageTests(OrleansTestClusterFixture fixture)
         (await song.GetData()).YandexMusicTrackId.Should().BeNull();
     }
 
+    [Fact]
+    public async Task YouTubeMembership_Toggle_PreservesDateSourceAndOtherPlaylists()
+    {
+        const long id = 48;
+        var original = Guid.NewGuid();
+        var song = GrainFactory.GetGrain<ISong>(id);
+        var added = DateTime.UnixEpoch.AddDays(1);
+        var data = SongMetadataMerge.MergeFetchedNew(id, null, original, "url", "author", "title", null, added);
+        await song.UpdateData(data, original);
+        await song.CompleteDownload(TimeSpan.FromMinutes(2));
+
+        await song.AddToPlaylist(YouTubePlaylist.Id);
+        await song.AddToPlaylist(YouTubePlaylist.Id);
+
+        var selected = await Storage.Read<SongState>(SongIdentity(id));
+        selected.Playlists.Should().Equal(original, YouTubePlaylist.Id);
+        selected.AddDate.Should().Be(added);
+        selected.AudioSource.Should().Be(SongAudioSource.SoundCloud);
+
+        await song.RemoveFromPlaylist(YouTubePlaylist.Id);
+        var removed = await Storage.Read<SongState>(SongIdentity(id));
+        removed.Playlists.Should().Equal(original);
+        removed.AddDate.Should().Be(added);
+    }
+
     private DirectStorage Storage => GetSiloService<DirectStorage>();
 
     private StateIdentity SongIdentity(long songId)

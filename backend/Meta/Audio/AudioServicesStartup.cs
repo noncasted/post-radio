@@ -31,6 +31,9 @@ public class AudioServicesStartup : ICoordinatorSetupCompleted
 
     public async Task OnCoordinatorSetupCompleted(IReadOnlyLifetime lifetime)
     {
+        if (!_playlists.ContainsKey(YouTubePlaylist.Id))
+            await _playlistFactory.CreateYouTube();
+
         await _soundCloud.InitializeAsync();
 
         if (string.IsNullOrWhiteSpace(_options.PlaylistsEntryPoint))

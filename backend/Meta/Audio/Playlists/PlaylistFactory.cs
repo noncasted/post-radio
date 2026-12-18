@@ -5,6 +5,7 @@ namespace Meta.Audio;
 public interface IPlaylistFactory
 {
     Task<Guid> Create(string url, string name);
+    Task CreateYouTube();
 }
 
 public class PlaylistFactory : IPlaylistFactory
@@ -15,6 +16,9 @@ public class PlaylistFactory : IPlaylistFactory
     }
 
     private readonly IOrleans _orleans;
+
+    public Task CreateYouTube() =>
+        _orleans.GetGrain<IPlaylist>(YouTubePlaylist.Id).SetName(YouTubePlaylist.Name);
 
     public async Task<Guid> Create(string url, string name)
     {

@@ -11,7 +11,7 @@
             var isExpanded = _expandedId == id;
             var draft = _drafts.TryGetValue(id, out var d) ? d : null;
 
-            <div class="flex flex-col">
+            <div @key="id" class="flex flex-col">
                 <div class="@GetRowClass()"
                      style="@GetRowStyle(state)"
                      title="@GetRowTitle(state)"
@@ -87,6 +87,7 @@
                     {
                         <span class="text-xs text-muted-foreground">@(state.AddDate == default ? "" : state.AddDate.ToString("dd.MM.yyyy"))</span>
                     }
+                    <YouTubePlaylistCheckbox SongId="@id" Included="@state.Playlists.Contains(YouTubePlaylist.Id)" />
                     <a href="@state.Url" target="_blank" class="rounded p-1.5 hover:bg-muted" @onclick:stopPropagation>
                         <LucideIcon Name="external-link" Size="14" />
                     </a>

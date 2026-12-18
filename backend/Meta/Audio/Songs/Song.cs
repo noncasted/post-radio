@@ -253,7 +253,8 @@ public class Song : Grain, ISong
                 return;
 
             s.Playlists.Add(playlistId);
-            s.AddDate = DateTime.UtcNow;
+            if (playlistId != YouTubePlaylist.Id)
+                s.AddDate = DateTime.UtcNow;
         });
 
         await _collection.OnUpdated(this.GetPrimaryKeyLong(), updated);

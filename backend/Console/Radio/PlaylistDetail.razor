@@ -13,7 +13,16 @@
     <div class="rounded-lg border bg-card p-4 flex flex-col gap-3">
         <div class="flex flex-col gap-1">
             <div class="text-xs text-muted-foreground uppercase tracking-wide">Source</div>
-            <div class="text-sm font-mono break-all">@_url</div>
+            @if (PlaylistId == YouTubePlaylist.Id)
+            {
+                <div class="text-sm">
+                    Select tracks with the YouTube checkbox in <a class="underline" href="@GameConsoleConstants.Pages.Songs">Songs</a> or any playlist.
+                </div>
+            }
+            else
+            {
+                <div class="text-sm font-mono break-all">@_url</div>
+            }
             <div class="text-xs text-muted-foreground">
                 @_songs.Count song(s), @_loadedCount loaded, @(_songs.Count - _loadedCount) pending
             </div>
@@ -28,18 +37,21 @@
         </div>
 
         <div class="flex items-center gap-3 flex-wrap">
-            <BbButton Disabled="@_busy" @onclick="RunFetch">
-                @if (_busy && _currentOp == "fetch")
-                {
-                    <LucideIcon Name="loader" Size="16" class="mr-2 animate-spin" />
-                    <span>Fetching...</span>
-                }
-                else
-                {
-                    <LucideIcon Name="list-plus" Size="16" class="mr-2" />
-                    <span>Fetch songs</span>
-                }
-            </BbButton>
+            @if (PlaylistId != YouTubePlaylist.Id)
+            {
+                <BbButton Disabled="@_busy" @onclick="RunFetch">
+                    @if (_busy && _currentOp == "fetch")
+                    {
+                        <LucideIcon Name="loader" Size="16" class="mr-2 animate-spin" />
+                        <span>Fetching...</span>
+                    }
+                    else
+                    {
+                        <LucideIcon Name="list-plus" Size="16" class="mr-2" />
+                        <span>Fetch songs</span>
+                    }
+                </BbButton>
+            }
             <BbButton Disabled="@_busy" @onclick="RunLoad">
                 @if (_busy && _currentOp == "load")
                 {

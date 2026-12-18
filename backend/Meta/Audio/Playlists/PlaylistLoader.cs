@@ -79,6 +79,13 @@ public partial class PlaylistLoader : IPlaylistLoader
 
     public async Task<PlaylistSyncResult> Fetch(PlaylistData playlist, IOperationProgress progress)
     {
+        if (playlist.Id == YouTubePlaylist.Id)
+        {
+            progress.Log("The YouTube playlist is managed manually.");
+            progress.SetStatus(OperationStatus.Failed);
+            return new PlaylistSyncResult(playlist.Id, playlist.Name, false, [], [], []);
+        }
+
         progress.SetStatus(OperationStatus.InProgress);
 
         await MarkInvalidShortTracks(
@@ -98,6 +105,7 @@ public partial class PlaylistLoader : IPlaylistLoader
         progress.Log("Scanning all playlists for tracks...");
 
         var playlists = _playlists
+                        .Where(kv => kv.Key != YouTubePlaylist.Id)
                         .Select(kv => new PlaylistData
                         {
                             Id = kv.Key,

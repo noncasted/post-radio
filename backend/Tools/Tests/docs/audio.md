@@ -1,4 +1,5 @@
 # Audio Tests
+- `AudioServicesStartupTests`, `PlaylistLoaderTests` и `SongStateStorageTests` проверяют создание плейлиста YouTube без импорта из SoundCloud, его исключение из синхронизации и сохранение ручного выбора без изменения даты, источника и остальных плейлистов песни.
 - `TrackCheckTests` проверяет ссылки SoundCloud, доступность полного аудио, отсутствие записи в хранилище, фрагменты и неподдерживаемые форматы.
 
 Post-radio audio tests live in `Meta/Audio/`:

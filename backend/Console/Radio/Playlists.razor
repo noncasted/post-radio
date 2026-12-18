@@ -47,7 +47,7 @@
                     </div>
                     <span class="text-base font-semibold truncate">@(string.IsNullOrEmpty(state.Name) ? "Untitled" : state.Name)</span>
                 </div>
-                <div class="text-xs text-muted-foreground truncate">@state.Url</div>
+                <div class="text-xs text-muted-foreground truncate">@(id == YouTubePlaylist.Id ? "Manual selection" : state.Url)</div>
             </div>
         }
     </div>

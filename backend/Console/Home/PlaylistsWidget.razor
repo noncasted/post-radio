@@ -18,7 +18,7 @@
                 </span>
                 <div class="flex-1 min-w-0">
                     <div class="text-sm font-medium truncate">@(string.IsNullOrEmpty(state.Name) ? "Untitled" : state.Name)</div>
-                    <div class="text-xs text-muted-foreground truncate">@state.Url</div>
+                    <div class="text-xs text-muted-foreground truncate">@(id == YouTubePlaylist.Id ? "Manual selection" : state.Url)</div>
                 </div>
                 <LucideIcon Name="chevron-right" Size="14" class="text-muted-foreground" />
             </div>

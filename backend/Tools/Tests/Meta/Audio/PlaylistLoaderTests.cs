@@ -1,4 +1,5 @@
 using System.Net;
+using FluentAssertions;
 using Infrastructure;
 using Meta.Audio;
 using Meta.Media;
@@ -12,6 +13,20 @@ namespace Tests.Meta.Audio;
 
 public class PlaylistLoaderTests
 {
+    [Fact]
+    public async Task Fetch_YouTube_RejectsSoundCloudSyncWithoutChangingMembership()
+    {
+        var (loader, _, song, http) = CreateLoader("[]", 0);
+        using (http)
+        {
+            var playlist = new PlaylistData { Id = YouTubePlaylist.Id, Name = "YouTube", Url = string.Empty };
+            var result = await loader.Fetch(playlist, new OperationProgress());
+
+            result.Success.Should().BeFalse();
+            await song.DidNotReceive().RemoveFromPlaylist(Arg.Any<Guid>());
+        }
+    }
+
     [Theory]
     [InlineData("[{\"id\":42}]", 1, false)]
     [InlineData("[]", 0, true)]
@@ -47,8 +62,9 @@ public class PlaylistLoaderTests
         var (loader, _, song, http) = CreateLoader(tracks, 1, tracks);
         using (http)
         {
-            await loader.FetchAll(Substitute.For<IOperationProgress>());
+            var results = await loader.FetchAll(Substitute.For<IOperationProgress>());
 
+            results.Should().HaveCount(2).And.OnlyContain(result => result.PlaylistId != YouTubePlaylist.Id);
             await song.Received(2).UpdateData(Arg.Is<SongData>(data => data.Id == 42), Arg.Any<Guid?>(), true);
         }
     }
@@ -65,11 +81,12 @@ public class PlaylistLoaderTests
         var playlists = Substitute.For<IPlaylistsCollection>();
         var sources = new Dictionary<Guid, PlaylistState>
         {
+            [YouTubePlaylist.Id] = new() { Name = "YouTube" },
             [playlist.Id] = new() { Name = "First", Url = playlist.Url },
             [Guid.NewGuid()] = new() { Name = "Second", Url = playlist.Url + "-2" }
         };
         playlists.GetEnumerator().Returns(_ => sources.AsEnumerable().GetEnumerator());
-        var state = new SongState { Playlists = [playlist.Id, Guid.NewGuid()] };
+        var state = new SongState { Playlists = [playlist.Id, YouTubePlaylist.Id] };
         var songs = Substitute.For<ISongsCollection>();
         var entries = new Dictionary<long, SongState>();
         if (resolvedTracks == "[]")
