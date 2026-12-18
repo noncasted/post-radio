@@ -1,0 +1,60 @@
+@page "/suggestions"
+@using Meta.Media
+@using System.IO
+
+<PageTitle>Заявки</PageTitle>
+
+<div class="container mx-auto px-4 py-3 flex flex-col gap-3">
+    <div class="flex items-center gap-3">
+        <BbButton Variant="ButtonVariant.Ghost" Size="ButtonSize.Icon" @onclick="NavigateHome">
+            <LucideIcon Name="arrow-left" Size="18" />
+        </BbButton>
+        <h1 class="text-lg font-semibold">Заявки (@_files.Length)</h1>
+        <div class="flex-1"></div>
+        <BbButton Variant="ButtonVariant.Outline" @onclick="Refresh">Обновить</BbButton>
+    </div>
+
+    @if (_files.Length == 0)
+    {
+        <div class="text-center text-sm text-muted-foreground py-8">Заявок пока нет</div>
+        return;
+    }
+
+    @foreach (var file in _files.Skip(_offset).Take(PageSize))
+    {
+        <SuggestionItem @key="file.Name" Item="file" OnDeleted="Refresh" />
+    }
+
+    <div class="flex items-center gap-3">
+        <BbButton Disabled="@(_offset == 0)" @onclick="() => _offset -= PageSize">Назад</BbButton>
+        <span>@(_offset + 1)–@Math.Min(_files.Length, _offset + PageSize) из @_files.Length</span>
+        <BbButton Disabled="@(_offset + PageSize >= _files.Length)" @onclick="() => _offset += PageSize">Далее</BbButton>
+    </div>
+</div>
+
+@code {
+    [Inject] public required SuggestionInbox Inbox { get; init; }
+    [Inject] public required IConsoleNavigation Navigation { get; init; }
+    [Inject] public required ToastService Toast { get; init; }
+
+    private const int PageSize = 20;
+    private FileInfo[] _files = [];
+    private int _offset;
+
+    protected override void OnInitialized() => Refresh();
+
+    private void NavigateHome() => Navigation.NavigateTo("/");
+
+    private void Refresh()
+    {
+        try
+        {
+            _files = Inbox.List();
+            _offset = Math.Min(_offset, Math.Max(0, _files.Length - 1) / PageSize * PageSize);
+        }
+        catch (IOException error)
+        {
+            Toast.Error(error.Message, "Не удалось загрузить заявки");
+        }
+    }
+}

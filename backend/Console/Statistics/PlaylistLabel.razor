@@ -1,0 +1,32 @@
+@using Meta.Audio
+
+@{
+    var name = Id == Guid.Empty
+        ? "All playlists"
+        : Playlists.TryGetValue(Id, out var playlist) ? playlist.Name : null;
+}
+
+@if (AsOption)
+{
+    <option value="@Id">@(name ?? UnavailableName)</option>
+}
+else if (Id == Guid.Empty)
+{
+    <span>@name</span>
+}
+else if (name is not null)
+{
+    <a class="underline" href="@GameConsoleConstants.Pages.PlaylistDetail(Id)">@name</a>
+}
+else
+{
+    <span title="@Id">@UnavailableName</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public required Guid Id { get; set; }
+    [Parameter] public bool AsOption { get; set; }
+    [Inject] private IPlaylistsCollection Playlists { get; set; } = null!;
+
+    private string UnavailableName => $"Unavailable playlist ({Id.ToString("N")[..8]})";
+}

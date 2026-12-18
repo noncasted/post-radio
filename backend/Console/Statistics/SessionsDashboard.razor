@@ -1,0 +1,27 @@
+@using Meta.Statistics
+
+<section class="flex flex-col gap-4" aria-label="Sessions dashboard">
+    <dl class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <StatisticTile Label="Sessions" Value="@Report.Sessions.ToString("N0")" />
+        <StatisticTile Label="Total listening" Value="@DurationFormat.Display(Report.Total)" />
+        <StatisticTile Label="Average session" Value="@DurationFormat.Display(Report.Average)" />
+        <StatisticTile Label="Median session" Value="@DurationFormat.Display(Report.Median)" />
+        <StatisticTile Label="Longest session" Value="@DurationFormat.Display(Report.Longest)" />
+        <StatisticTile Label="Sessions per listener" Value="@((Report.Sessions / (double)Report.Listeners).ToString("N1"))" />
+    </dl>
+
+    <div class="rounded-lg border bg-card p-4">
+        <h2 class="mb-3 text-lg font-semibold">Session length distribution</h2>
+        <dl class="grid grid-cols-2 gap-3">
+            <StatisticTile Label="Under 5 min" Value="@Report.SessionLengths[0].ToString("N0")" />
+            <StatisticTile Label="5–14 min" Value="@Report.SessionLengths[1].ToString("N0")" />
+            <StatisticTile Label="15–59 min" Value="@Report.SessionLengths[2].ToString("N0")" />
+            <StatisticTile Label="1 hour or more" Value="@Report.SessionLengths[3].ToString("N0")" />
+        </dl>
+    </div>
+    <p class="text-sm text-muted-foreground">A gap over 3 minutes starts a new session. Durations count reported playback within the selected dates.</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required PlaybackReport Report { get; set; }
+}

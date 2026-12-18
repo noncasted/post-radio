@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101412" />
+    <title>Post Radio — проект временно приостановлен</title>
+    <link rel="icon" href="data:," />
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, sans-serif;
+            color: #faf8f3;
+            background: #0c0e0d;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: grid;
+            place-items: center;
+            background:
+                radial-gradient(ellipse at 38% 27%, #263830 0%, transparent 62%),
+                linear-gradient(135deg, #151918, #0b0d0c 80%);
+        }
+
+        main {
+            box-sizing: border-box;
+            width: min(28rem, 100% - 2rem);
+            padding: 2.75rem 1rem 2rem;
+            text-align: center;
+            background: rgb(20 23 21 / .74);
+            border: 1px solid rgb(255 255 255 / .15);
+            border-radius: 1.1rem;
+            box-shadow: 0 1.5rem 5rem rgb(0 0 0 / .24);
+        }
+
+        .station {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: .65rem;
+            font-size: .8rem;
+            font-weight: 650;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+        }
+
+        svg, a { color: #64e790; }
+
+        h1 {
+            margin: 1.45rem 0 1.1rem;
+            font-size: clamp(1.35rem, 6.7vw, 2rem);
+            font-weight: 600;
+            line-height: 1.18;
+            letter-spacing: -.025em;
+            text-wrap: balance;
+        }
+
+        a {
+            display: inline-flex;
+            gap: .35rem;
+            align-items: center;
+            padding: .75rem;
+            font-weight: 500;
+            text-decoration: none;
+            text-underline-offset: .25em;
+        }
+
+        a:hover { color: #87efa9; text-decoration: underline; }
+        a:focus-visible { outline: 2px solid #f1e7d5; border-radius: .4rem; }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="station">
+            <svg width="32" height="24" viewBox="0 0 32 24" aria-hidden="true">
+                <path d="M1 11v2 M6 7v10 M11 3v18 M16 8v8 M21 5v14 M26 9v6 M31 11v2"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            Post Radio
+        </div>
+        <h1>Проект временно приостановлен</h1>
+        <a href="https://t.me/posttradio">Наш Telegram <span aria-hidden="true">↗</span></a>
+    </main>
+</body>
+</html>

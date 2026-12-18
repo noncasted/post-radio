@@ -1,0 +1,12 @@
+<label class="inline-flex self-stretch items-center gap-1 shrink-0 cursor-pointer text-xs -my-3 px-1.5 hover:bg-muted rounded"
+       title="Include in the YouTube playlist. Shift-click to apply the last change to a range."
+       @onmousedown:preventDefault @onclick:stopPropagation @onclick:preventDefault @onclick="OnClick">
+    <input type="checkbox" disabled="@Saving" checked="@Included" />
+    YouTube
+</label>
+
+@code {
+    [Parameter, EditorRequired] public bool Included { get; set; }
+    [Parameter, EditorRequired] public bool Saving { get; set; }
+    [Parameter, EditorRequired] public EventCallback<MouseEventArgs> OnClick { get; set; }
+}

@@ -1,0 +1,72 @@
+@using Meta.Statistics
+@using System.Globalization
+
+<div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-lg font-semibold">Daily playlist activity (UTC)</h2>
+        <label class="flex flex-col gap-2 text-sm">
+            Playlist
+            <select class="rounded-md border bg-background p-2" @bind:get="_selectedPlaylist" @bind:set="SelectPlaylist">
+                @foreach (var playlist in Report.Playlists)
+                {
+                    <PlaylistLabel @key="playlist.Id" Id="playlist.Id" AsOption="true" />
+                }
+            </select>
+        </label>
+    </div>
+
+    <div class="rounded-lg border bg-card p-4">
+        <h3 class="mb-3 text-sm font-semibold">Listening time (minutes)</h3>
+        <BbBarChart Data="_days" Height="205px">
+            <BbXAxis DataKey="@nameof(DayPoint.Date)" />
+            <BbYAxis ShowGrid="false" />
+            <BbChartTooltip />
+            <BbBar DataKey="@nameof(DayPoint.Minutes)" Name="Minutes listened" Color="var(--chart-1)" />
+        </BbBarChart>
+    </div>
+
+    <div class="rounded-lg border bg-card p-4">
+        <h3 class="mb-3 text-sm font-semibold">Unique listeners</h3>
+        <BbBarChart Data="_days" Height="205px">
+            <BbXAxis DataKey="@nameof(DayPoint.Date)" />
+            <BbYAxis ShowGrid="false" />
+            <BbChartTooltip />
+            <BbBar DataKey="@nameof(DayPoint.Listeners)" Name="Unique listeners" Color="var(--chart-2)" />
+        </BbBarChart>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required PlaybackReport Report { get; set; }
+    [Parameter] public Guid? SelectedPlaylist { get; set; }
+    [Parameter] public EventCallback<Guid?> SelectedPlaylistChanged { get; set; }
+
+    private Guid _selectedPlaylist;
+    private List<DayPoint> _days = [];
+
+    private sealed record DayPoint(string Date, double Minutes, int Listeners);
+
+    protected override void OnParametersSet()
+    {
+        var playlist = Report.Playlists.FirstOrDefault(row => row.Id == SelectedPlaylist) ?? Report.Playlists[0];
+        _selectedPlaylist = playlist.Id;
+        var daily = playlist.Days.ToDictionary(day => day.Date);
+
+        _days = new List<DayPoint>(Report.Through.DayNumber - Report.From.DayNumber + 1);
+
+        for (var number = Report.From.DayNumber; number <= Report.Through.DayNumber; number++)
+        {
+            var date = DateOnly.FromDayNumber(number);
+            var day = daily.GetValueOrDefault(date);
+            _days.Add(new DayPoint(
+                date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Math.Round(day?.Total.TotalMinutes ?? 0, 2),
+                day?.Listeners ?? 0));
+        }
+    }
+
+    private Task SelectPlaylist(Guid playlist)
+    {
+        return SelectedPlaylistChanged.InvokeAsync(playlist);
+    }
+}
