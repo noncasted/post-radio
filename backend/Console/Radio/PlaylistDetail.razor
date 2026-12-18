@@ -96,7 +96,7 @@
         }
     </div>
 
-    <SongsList Source="@_songs" ShowUrl="false" EmptyText="No songs loaded for this playlist yet" />
+    <SongsList @key="PlaylistId" Source="@_songs" ShowUrl="false" EmptyText="No songs loaded for this playlist yet" />
 </div>
 
 @code {

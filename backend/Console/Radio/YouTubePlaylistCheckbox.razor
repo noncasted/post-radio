@@ -1,48 +1,12 @@
-@using global::Meta.Audio
-
 <label class="inline-flex self-stretch items-center gap-1 shrink-0 cursor-pointer text-xs -my-3 px-1.5 hover:bg-muted rounded"
-       title="Include in the YouTube playlist" @onclick:stopPropagation>
-    <input type="checkbox" disabled="@_saving"
-           @bind:get="@(_pending ?? Included)" @bind:set="SetIncluded" />
+       title="Include in the YouTube playlist. Shift-click to apply the last change to a range."
+       @onmousedown:preventDefault @onclick:stopPropagation @onclick:preventDefault @onclick="OnClick">
+    <input type="checkbox" disabled="@Saving" checked="@Included" />
     YouTube
 </label>
 
 @code {
-    [Parameter, EditorRequired] public long SongId { get; set; }
     [Parameter, EditorRequired] public bool Included { get; set; }
-
-    [Inject] private IOrleans Orleans { get; init; } = null!;
-    [Inject] private ToastService Toasts { get; init; } = null!;
-
-    private bool? _pending;
-    private bool _saving;
-
-    protected override void OnParametersSet()
-    {
-        if (Included == _pending)
-            _pending = null;
-    }
-
-    private async Task SetIncluded(bool included)
-    {
-        _saving = true;
-        _pending = included;
-        try
-        {
-            var song = Orleans.GetGrain<ISong>(SongId);
-            if (included)
-                await song.AddToPlaylist(YouTubePlaylist.Id);
-            else
-                await song.RemoveFromPlaylist(YouTubePlaylist.Id);
-        }
-        catch (Exception ex)
-        {
-            _pending = null;
-            Toasts.Error(ex.Message, "Could not update the YouTube playlist");
-        }
-        finally
-        {
-            _saving = false;
-        }
-    }
+    [Parameter, EditorRequired] public bool Saving { get; set; }
+    [Parameter, EditorRequired] public EventCallback<MouseEventArgs> OnClick { get; set; }
 }

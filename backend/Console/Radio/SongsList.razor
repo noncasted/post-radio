@@ -19,7 +19,9 @@
                     <span class="rounded-md bg-primary/10 p-2">
                         <LucideIcon Name="music" Size="14" class="text-primary" />
                     </span>
-                    <YouTubePlaylistCheckbox SongId="@id" Included="@state.Playlists.Contains(YouTubePlaylist.Id)" />
+                    <YouTubePlaylistCheckbox Included="@IsInYouTube(id, state)"
+                                             Saving="@_savingYouTube.Contains(id)"
+                                             OnClick="e => ToggleYouTube(id, e.ShiftKey)" />
                     <div class="flex-1 min-w-0">
                         <div class="text-sm font-medium truncate">
                             @(string.IsNullOrEmpty(state.Author) ? "Unknown" : state.Author) — @(string.IsNullOrEmpty(state.Name) ? "Untitled" : state.Name)
@@ -194,6 +196,7 @@
 
     protected override void OnParametersSet()
     {
+        ReconcileYouTube();
         ApplyFilter();
     }
 
@@ -221,6 +224,7 @@
 
     private void OnSearchChanged(string value)
     {
+        _youTubeAnchor = null;
         _search = value;
         _page = 0;
         ApplyFilter();
