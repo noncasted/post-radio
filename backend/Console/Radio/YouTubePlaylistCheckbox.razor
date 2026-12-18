@@ -1,6 +1,6 @@
 @using global::Meta.Audio
 
-<label class="inline-flex items-center gap-1 shrink-0 cursor-pointer text-xs p-1.5 hover:bg-muted rounded"
+<label class="inline-flex self-stretch items-center gap-1 shrink-0 cursor-pointer text-xs -my-3 px-1.5 hover:bg-muted rounded"
        title="Include in the YouTube playlist" @onclick:stopPropagation>
     <input type="checkbox" disabled="@_saving"
            @bind:get="@(_pending ?? Included)" @bind:set="SetIncluded" />
