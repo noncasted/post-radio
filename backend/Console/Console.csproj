@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <!-- The radio pages of the console; the infrastructure pages and the common components are the framework
+             console (tools/framework/backend/Console, assembly Console). The namespaces are shared. -->
+        <AssemblyName>Console.Game</AssemblyName>
+        <RootNamespace>Console</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BlazorBlueprint.Components"/>
+        <PackageReference Include="BlazorBlueprint.Primitives"/>
+        <PackageReference Include="BlazorBlueprint.Icons.Lucide"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Orchestration\Extensions\Extensions.csproj"/>
+        <ProjectReference Include="..\Meta\Meta.csproj"/>
+        <ProjectReference Include="..\Tools\Benchmarks\Benchmarks.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\backend\Console\Console.csproj"/>
+        <ProjectReference Include="..\..\tools\framework\shared\framework.shared.csproj"/>
+    </ItemGroup>
+
+</Project>

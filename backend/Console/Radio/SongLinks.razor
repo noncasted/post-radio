@@ -1,0 +1,66 @@
+@using global::Internal
+@using global::Meta.Audio
+@inherits UiComponent
+
+<div class="grid grid-cols-2 gap-3">
+    <div class="flex flex-col gap-1 min-w-0">
+        <BbLabel>Source</BbLabel>
+        @{ var urls = SourceUrls().ToArray(); }
+        @if (urls.Length == 0)
+        {
+            <span class="text-sm text-muted-foreground">No source link</span>
+        }
+        @foreach (var url in urls)
+        {
+            <a href="@url" target="_blank" rel="noopener noreferrer"
+               class="inline-flex items-center gap-1 text-sm">
+                <span class="break-all underline">@url</span>
+                <LucideIcon Name="external-link" Size="14" class="shrink-0" />
+            </a>
+        }
+    </div>
+    <div class="flex flex-col gap-1 min-w-0">
+        <BbLabel>Playlists</BbLabel>
+        <div class="flex flex-wrap gap-2">
+            @if (Song.Playlists.Count == 0)
+            {
+                <span class="text-sm text-muted-foreground">No playlists</span>
+            }
+            @foreach (var id in Song.Playlists)
+            {
+                if (Playlists.TryGetValue(id, out var playlist))
+                {
+                    <a href="@GameConsoleConstants.Pages.PlaylistDetail(id)"
+                       class="inline-flex items-center gap-1 rounded bg-muted px-2 py-1 text-xs hover:underline">
+                        <LucideIcon Name="list-music" Size="14" />
+                        @(string.IsNullOrWhiteSpace(playlist.Name) ? "Untitled" : playlist.Name)
+                    </a>
+                }
+                else
+                {
+                    <span class="text-xs text-muted-foreground" title="@id">Unavailable playlist</span>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SongState Song { get; set; } = null!;
+    [Inject] private IPlaylistsCollection Playlists { get; init; } = null!;
+
+    protected override Task OnSetup(IReadOnlyLifetime lifetime)
+    {
+        Playlists.Updated.Advise(lifetime, () => InvokeAsync(StateHasChanged));
+        return Task.CompletedTask;
+    }
+
+    private IEnumerable<string> SourceUrls()
+    {
+        foreach (var url in new[] { Song.Url, Song.YouTubeUrl })
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                yield return url;
+        }
+    }
+}

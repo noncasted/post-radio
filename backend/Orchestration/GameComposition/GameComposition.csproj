@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Composition root of this project: its roles, its modules (IGameModule) and the generated state registry. -->
+    <PropertyGroup>
+        <AssemblyName>Orchestration.GameComposition</AssemblyName>
+        <RootNamespace>Orchestration</RootNamespace>
+    </PropertyGroup>
+
+    <!-- Host of the generated state registry (Tools/Generators): it references every assembly with grain states. -->
+    <PropertyGroup>
+        <StatesLookupNamespace>Orchestration</StatesLookupNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\framework\shared\framework.shared.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Cluster\Cluster.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Common\Common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\common\framework.common.csproj"/>
+        <ProjectReference Include="..\..\..\tools\framework\backend\Infrastructure\Infrastructure.csproj"/>
+        <ProjectReference Include="..\..\Meta\Meta.csproj"/>
+        <ProjectReference Include="..\..\Tools\Benchmarks\Benchmarks.csproj"/>
+        <ProjectReference Include="..\Extensions\Extensions.csproj"/>
+        <ProjectReference Include="..\..\Tools\Generators\Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    </ItemGroup>
+
+</Project>

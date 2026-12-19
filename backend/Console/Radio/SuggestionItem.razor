@@ -1,0 +1,75 @@
+@using Meta.Media
+@using System.IO
+
+<article class="rounded-lg border bg-card p-3 flex flex-col gap-3">
+    <div class="flex items-center gap-3 flex-wrap">
+        <strong>@(Item.Extension == ".txt" ? "Музыка" : "Картинка")</strong>
+        <span class="text-xs text-muted-foreground">@Item.LastWriteTimeUtc.ToString("dd.MM.yyyy HH:mm") UTC</span>
+        <div class="flex-1"></div>
+        @if (Item.Extension != ".txt")
+        {
+            <a class="text-sm underline" href="@Url" download="@Item.Name">Скачать</a>
+        }
+        @if (_confirm)
+        {
+            <BbButton Variant="ButtonVariant.Destructive" @onclick="Delete">Удалить навсегда</BbButton>
+            <BbButton Variant="ButtonVariant.Outline" @onclick="() => _confirm = false">Отмена</BbButton>
+        }
+        else
+        {
+            <BbButton Variant="ButtonVariant.Outline" @onclick="() => _confirm = true">Удалить</BbButton>
+        }
+    </div>
+    @if (Item.Extension == ".txt")
+    {
+        <a href="@_link" target="_blank" rel="noopener noreferrer" class="text-sm underline"
+           style="overflow-wrap:anywhere">@_link</a>
+    }
+    else
+    {
+        <a href="@Url" target="_blank" rel="noopener">
+            <img src="@Url" loading="lazy" alt="Предложенная картинка" style="max-height:14rem;max-width:100%" />
+        </a>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public required FileInfo Item { get; init; }
+    [Parameter] public EventCallback OnDeleted { get; init; }
+    [Inject] public required SuggestionInbox Inbox { get; init; }
+    [Inject] public required ToastService Toast { get; init; }
+
+    private string Url => $"/console/media/suggestions/{Uri.EscapeDataString(Item.Name)}";
+    private string? _link;
+    private bool _confirm;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Item.Extension != ".txt")
+            return;
+
+        try
+        {
+            var text = await File.ReadAllTextAsync(Item.FullName);
+            if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+                _link = uri.AbsoluteUri;
+        }
+        catch (IOException error)
+        {
+            Toast.Error(error.Message, "Не удалось прочитать ссылку");
+        }
+    }
+
+    private async Task Delete()
+    {
+        try
+        {
+            Inbox.Delete(Item.Name);
+            await OnDeleted.InvokeAsync();
+        }
+        catch (IOException error)
+        {
+            Toast.Error(error.Message, "Не удалось удалить заявку");
+        }
+    }
+}

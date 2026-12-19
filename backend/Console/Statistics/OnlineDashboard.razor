@@ -1,0 +1,31 @@
+@using Console.Infrastructure.Online
+@using Meta.Statistics
+
+@if (Report.RecordedDays == 0)
+{
+    <p class="rounded-lg border p-6 text-muted-foreground">No online history was recorded for these dates.</p>
+    return;
+}
+
+<section class="flex flex-col gap-4" aria-label="Online dashboard">
+    <div class="grid grid-cols-2 gap-3">
+        <OnlineSummaryTile Label="Peak online" Value="Report.Peak" Hint="Highest concurrent listener count" />
+        <OnlineSummaryTile Label="Unique listeners" Value="Report.Unique" Hint="Distinct listener IDs across the selected dates" />
+    </div>
+
+    <div class="rounded-lg border bg-card p-4">
+        <h2 class="mb-3 text-lg font-semibold">@(Days == 1 ? "Online by hour (UTC)" : "Online by day (UTC)")</h2>
+        <OnlineChart Periods="Report.Periods" Scale="@(Days == 1 ? OnlineScale.Hours : OnlineScale.Days)"
+                     Height="270px" Zone="BrowserTimeZone.Utc" />
+    </div>
+
+    @if (Report.RecordedDays < Days)
+    {
+        <p class="text-sm text-muted-foreground">Online history is available for @Report.RecordedDays of @Days selected days.</p>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required OnlineReport Report { get; set; }
+    [Parameter, EditorRequired] public required int Days { get; set; }
+}

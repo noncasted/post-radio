@@ -1,0 +1,152 @@
+@using Internal
+@using Meta.Chat
+@using Microsoft.Extensions.Logging
+@inherits UiComponent
+
+<form class="console-chat-form" @ref="_form" @onsubmit="Send" @onsubmit:preventDefault>
+    <div class="console-chat-attachment" hidden="@(_file is null)">
+        <img @key="_inputKey" @ref="_preview" alt="Предпросмотр вложения" />
+        <span>@_file?.Name</span>
+        <button type="button" class="console-chat-link" disabled="@_busy" @onclick="ClearFile">Убрать</button>
+    </div>
+    <div class="console-chat-controls">
+        <label class="console-chat-picker" title="Прикрепить JPEG, PNG, WebP или GIF до 10 МБ. Вставить из буфера — Ctrl+V">
+            <LucideIcon Name="paperclip" Size="18" />
+            <InputFile @key="_inputKey" @ref="_input" OnChange="SelectFile" disabled="@_busy"
+                       aria-label="Прикрепить изображение или GIF до 10 МБ" accept="image/jpeg,image/png,image/webp,image/gif" />
+        </label>
+        <input type="text" aria-label="Сообщение от администратора" placeholder="@($"Написать от имени «{Chat.AdminName}»")"
+               maxlength="@ChatService.MessageLimit" required="@(_file is null)" autocomplete="off" @bind="_draft" @bind:event="oninput" />
+        <button type="submit" disabled="@_busy">Отправить</button>
+    </div>
+    @if (_notice is not null)
+    {
+        <p role="status">@_notice</p>
+    }
+</form>
+
+@code {
+    [Parameter] public EventCallback Sent { get; set; }
+    [Inject] private global::Cluster.Configs.IFrontendConfig FrontendConfig { get; init; } = null!;
+    [Inject] private ChatService Chat { get; init; } = null!;
+    [Inject] private IJSRuntime JS { get; init; } = null!;
+    [Inject] private ILogger<ChatComposer> Logger { get; init; } = null!;
+
+    private ElementReference _form;
+    private InputFile _input = null!;
+    private ElementReference _preview;
+    private IBrowserFile? _file;
+    private int _inputKey;
+    private string _draft = "";
+    private string? _notice;
+    private bool _busy;
+
+    protected override Task OnSetup(IReadOnlyLifetime lifetime)
+    {
+        FrontendConfig.View(lifetime, value => { _ = InvokeAsync(StateHasChanged); });
+        return Task.CompletedTask;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await JS.InvokeVoidAsync("consoleChat.attachComposer", Lifetime.Token, _form);
+    }
+
+    private async Task SelectFile(InputFileChangeEventArgs selection)
+    {
+        _notice = null;
+        _busy = true;
+        try
+        {
+            if (selection.FileCount != 1 || selection.File.Size is <= 0 or > ChatImage.MaxBytes)
+            {
+                ClearFile();
+                _notice = "Выберите одно изображение до 10 МБ.";
+                return;
+            }
+
+            if (!await JS.InvokeAsync<bool>("consoleChat.preview", Lifetime.Token, _input.Element, _preview))
+            {
+                ClearFile();
+                _notice = "Не удалось открыть изображение. Выберите JPEG, PNG, WebP или GIF.";
+                return;
+            }
+
+            _file = selection.File;
+        }
+        catch (JSException exception) when (!Lifetime.IsTerminated)
+        {
+            Logger.LogWarning(exception, "Could not preview chat image");
+            ClearFile();
+            _notice = "Не удалось открыть изображение. Выберите файл ещё раз.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void ClearFile()
+    {
+        _file = null;
+        _inputKey++;
+        _notice = null;
+    }
+
+    private async Task Send()
+    {
+        if (_busy)
+            return;
+
+        var text = _draft;
+        _busy = true;
+        _notice = _file is null ? null : "Отправляем изображение…";
+        try
+        {
+            ChatImage? image = null;
+            if (_file is { } file)
+            {
+                await using var stream = file.OpenReadStream(ChatImage.MaxBytes, Lifetime.Token);
+                var bytes = new byte[file.Size];
+                await stream.ReadExactlyAsync(bytes, Lifetime.Token);
+                image = ChatImage.FromBytes(bytes);
+                if (image is null)
+                {
+                    ClearFile();
+                    _notice = "Проверьте файл. Поддерживаются JPEG, PNG, WebP и GIF.";
+                    return;
+                }
+            }
+
+            var status = await Chat.SendAdmin(text, Lifetime.Token, image);
+            _notice = status switch
+            {
+                ChatSendStatus.Sent => null,
+                ChatSendStatus.Invalid => "Проверьте текст сообщения.",
+                ChatSendStatus.LinkBlocked => "В чате нельзя публиковать ссылки.",
+                ChatSendStatus.SymbolArtBlocked => "Большие рисунки из символов запрещены.",
+                _ => throw new ArgumentOutOfRangeException(nameof(status))
+            };
+            if (status == ChatSendStatus.Sent)
+            {
+                if (_draft == text)
+                    _draft = "";
+
+                if (_file is not null)
+                    ClearFile();
+
+                await Sent.InvokeAsync();
+            }
+        }
+        catch (Exception exception) when (!Lifetime.IsTerminated)
+        {
+            Logger.LogWarning(exception, "Could not send admin chat message");
+            _notice = "Не удалось отправить сообщение.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

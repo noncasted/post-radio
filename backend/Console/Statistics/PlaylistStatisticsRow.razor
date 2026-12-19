@@ -1,0 +1,11 @@
+@using Meta.Statistics
+
+<tr class="border-b">
+    <th scope="row" class="p-3 text-left font-medium"><PlaylistLabel Id="Row.Id" /></th>
+    <td class="p-3 text-right">@Row.Listeners.ToString("N0")</td>
+    <td class="p-3 text-right">@DurationFormat.Display(Row.Total)</td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public required PlaybackPlaylist Row { get; set; }
+}

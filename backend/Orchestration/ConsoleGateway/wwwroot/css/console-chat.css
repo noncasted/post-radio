@@ -1,0 +1,66 @@
+.console-chat {
+    display: grid;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--card);
+    color: var(--card-foreground);
+}
+.console-chat > header, .console-chat-controls, .console-chat-attachment:not([hidden]) { display: flex; align-items: center; gap: .6rem; }
+.console-chat > header { justify-content: space-between; }
+.console-chat h2 { font-size: 1rem; font-weight: 650; }
+.console-chat-history {
+    height: clamp(13rem, 42vh, 29rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-anchor: none;
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: .6rem;
+}
+.console-chat-history ol { list-style: none; margin: 0; padding: 0; }
+.console-chat-message { padding: .4rem .1rem; overflow-wrap: anywhere; }
+.console-chat-message + .console-chat-message { border-top: 1px solid var(--border); }
+.console-chat-message-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; }
+.console-chat-client-id { font-size: .75rem; color: var(--muted-foreground); }
+.console-chat-message a.console-chat-client-id { text-decoration: underline; text-underline-offset: .15em; }
+.console-chat-message a.console-chat-client-id:hover, .console-chat-message a.console-chat-client-id:focus-visible { color: var(--foreground); }
+.console-chat-tag {
+    padding: .05rem .35rem;
+    border: 1px solid var(--border);
+    border-radius: .35rem;
+    background: var(--muted);
+    font-size: .75rem;
+}
+.console-chat-message time { font-size: .75rem; color: var(--muted-foreground); margin-left: .25rem; }
+.console-chat-delete { margin-left: auto; font-size: .75rem; color: var(--muted-foreground); cursor: pointer; }
+.console-chat-delete:hover, .console-chat-delete:focus-visible { color: var(--foreground); text-decoration: underline; }
+.console-chat-admin { color: #86efac; }
+.console-chat-controls input[type=text] { flex: 1; min-width: 0; background: var(--background); }
+.console-chat-controls input[type=text], .console-chat-controls button, .console-chat-picker {
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    padding: .45rem .6rem;
+}
+.console-chat-controls button { background: var(--primary); color: var(--primary-foreground); }
+.console-chat-form button:disabled { opacity: .65; }
+.console-chat-link { color: var(--primary); cursor: pointer; }
+.console-chat-link:hover { text-decoration: underline; }
+
+.console-chat-image {
+    display: block;
+    margin-top: .35rem;
+    width: min(100%, 20rem);
+    height: 12rem;
+    object-fit: contain;
+    object-position: left;
+}
+.console-chat-picker { position: relative; overflow: hidden; }
+.console-chat-picker:hover { background: var(--muted); }
+.console-chat-picker:focus-within { outline: 2px solid var(--primary); }
+.console-chat-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.console-chat-attachment { margin-bottom: .6rem; font-size: .85rem; }
+.console-chat-attachment img { width: 4rem; height: 4rem; object-fit: contain; }
+.console-chat-attachment span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.console-chat-form [role=status] { margin-top: .4rem; }
