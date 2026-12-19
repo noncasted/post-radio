@@ -4,7 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const scripts = ["radio-core.js", "radio-player.js"].map((file) =>
+const scripts = ["radio-core.js", "radio-crossfade.js", "radio-player.js"].map((file) =>
     fs.readFileSync(path.join(__dirname, "../../frontend/js", file), "utf8"));
 
 function setup(play) {
@@ -12,7 +12,7 @@ function setup(play) {
     let tick;
     const timers = new Map();
     const document = new EventTarget();
-    const audio = Object.assign(new EventTarget(), {
+    const makeAudio = () => Object.assign(new EventTarget(), {
         currentTime: 0,
         duration: 180,
         paused: true,
@@ -30,7 +30,9 @@ function setup(play) {
         },
         removeAttribute() { delete this.src; }
     });
-    document.getElementById = (id) => id === "audio" ? audio : null;
+    const audio = makeAudio();
+    const preload = makeAudio();
+    document.getElementById = (id) => id === "audio" ? audio : preload;
 
     const context = {
         document,
@@ -66,7 +68,7 @@ function setup(play) {
     player.start();
 
     return {
-        player, audio, document, selected, finished, blocked,
+        player, audio, preload, document, selected, finished, blocked,
         advance(ms) {
             now += ms;
             for (const [id, timer] of timers) {
@@ -172,4 +174,96 @@ test("autoplay denial is reported and waits for the user", async () => {
     assert.deepEqual(radio.selected, ["first"]);
     assert.equal(radio.blocked[0].diagnostics.playErrorName, "NotAllowedError");
     assert.deepEqual(radio.finished, []);
+});
+
+function startFade(radio) {
+    radio.audio.currentTime = 161;
+    radio.advance(500);
+    assert.equal(radio.preload.src, "second");
+    assert.equal(radio.preload.paused, true);
+    radio.audio.currentTime = 178;
+    radio.emit("timeupdate");
+    assert.equal(radio.preload.paused, false);
+    assert.equal(radio.preload.volume, 0);
+    radio.preload.dispatchEvent(new Event("playing"));
+    radio.audio.currentTime = 179;
+    radio.preload.currentTime = 1;
+    radio.advance(1000);
+}
+
+test("crossfade keeps the incoming position and swaps the elements on every transition", () => {
+    const radio = setup();
+    startFade(radio);
+    assert.ok(Math.abs(radio.audio.volume - Math.SQRT1_2 / 2) < 0.001);
+    assert.ok(Math.abs(radio.preload.volume - radio.audio.volume) < 0.001);
+    radio.audio.ended = true;
+    radio.emit("ended");
+    assert.equal(radio.preload.currentTime, 1);
+    assert.equal(radio.preload.volume, 0.5);
+    assert.equal(radio.audio.paused, true);
+    assert.deepEqual(radio.selected, ["first", "second"]);
+    radio.preload.currentTime = 178;
+    radio.advance(500);
+    radio.audio.dispatchEvent(new Event("playing"));
+    radio.audio.currentTime = 2;
+    radio.preload.ended = true;
+    radio.preload.dispatchEvent(new Event("ended"));
+    assert.deepEqual(radio.selected, ["first", "second", "third"]);
+    assert.equal(radio.audio.currentTime, 2);
+    assert.equal(radio.finished.length, 2);
+});
+
+test("pause, volume and playlist changes affect both elements", () => {
+    const radio = setup();
+    startFade(radio);
+    radio.player.setPaused(true);
+    assert.ok(radio.audio.paused && radio.preload.paused);
+    radio.player.setVolume(0);
+    assert.ok(radio.audio.muted && radio.preload.muted);
+    radio.player.setVolume(0.8);
+    radio.player.setPaused(false);
+    assert.ok(!radio.audio.paused && !radio.preload.paused);
+    assert.ok(Math.abs(radio.preload.volume - 0.8 * Math.SQRT1_2) < 0.001);
+    radio.player.reset();
+    assert.ok(radio.audio.paused && radio.preload.paused);
+    assert.equal(radio.preload.src, undefined);
+});
+
+test("a failed overlap leaves the current volume intact and retries normally at the end", async () => {
+    const radio = setup();
+    radio.preload.play = () => Promise.reject({ name: "NotAllowedError" });
+    radio.audio.currentTime = 178;
+    radio.advance(500);
+    await Promise.resolve();
+    radio.audio.currentTime = 179;
+    radio.advance(1000);
+    assert.equal(radio.audio.volume, 0.5);
+    radio.audio.ended = true;
+    radio.emit("ended");
+    assert.equal(radio.audio.src, "second");
+    assert.deepEqual(radio.blocked, []);
+});
+
+test("incoming buffering restores the outgoing volume until playback resumes", () => {
+    const radio = setup();
+    startFade(radio);
+    radio.preload.dispatchEvent(new Event("waiting"));
+    assert.equal(radio.audio.volume, 0.5);
+    assert.equal(radio.preload.volume, 0);
+    radio.audio.currentTime = 179.5;
+    radio.preload.dispatchEvent(new Event("playing"));
+    radio.audio.currentTime = 179.75;
+    radio.advance(250);
+    assert.ok(Math.abs(radio.preload.volume - radio.audio.volume) < 0.001);
+});
+
+test("manual skip stops the overlap and cancels its scheduled volume changes", () => {
+    const radio = setup();
+    startFade(radio);
+    radio.player.skip();
+    radio.advance(500);
+    assert.equal(radio.audio.src, "second");
+    assert.equal(radio.audio.volume, 0.5);
+    assert.ok(radio.preload.paused);
+    assert.equal(radio.finished[0].reason, "skip-requested");
 });

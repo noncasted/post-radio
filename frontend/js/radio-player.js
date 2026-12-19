@@ -10,6 +10,7 @@ window.radioPlayer = window.radioPlayer || {};
         failuresBeforeBackoff: 3,
         reconnectDelayMs: 5000,
         preloadLeadMs: 20000,
+        crossfadeMs: 2000,
         starvedRetryMs: 3000,
         maxEvents: 40
     };
@@ -33,9 +34,9 @@ window.radioPlayer = window.radioPlayer || {};
         watchdogTimer: null,
         reconnectTimer: null,
         lastStarvedAt: 0,
-        consecutiveFailures: 0,
-        preloadedUrl: null
+        consecutiveFailures: 0
     };
+    var crossfade = window.createRadioCrossfade(state, core);
 
     function config() {
         return state.config;
@@ -165,6 +166,7 @@ window.radioPlayer = window.radioPlayer || {};
                 presence.playing(state.current.playlistId);
         });
 
+        add("timeupdate", crossfade.update);
         add("waiting", presence.pause);
         add("pause", presence.pause);
         add("seeking", presence.pause);
@@ -227,72 +229,16 @@ window.radioPlayer = window.radioPlayer || {};
         state.handlers = [];
     }
 
-    function applyVolume() {
-        var volume = Math.min(1, Math.max(0, state.config.volume));
-
-        if (state.audio) {
-            state.audio.volume = volume;
-            state.audio.muted = volume <= 0;
-        }
-
-        if (state.preload)
-            state.preload.muted = true;
-    }
-
-    function stopAudio() {
-        if (!state.audio)
+    function stopAudio(audio) {
+        if (!audio)
             return;
 
         try {
-            state.audio.pause();
-            state.audio.removeAttribute("src");
-            state.audio.load();
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
         } catch (e) {
             core.log("stop failed", e);
-        }
-    }
-
-    function clearPreload() {
-        state.preloadedUrl = null;
-
-        if (!state.preload)
-            return;
-
-        try {
-            state.preload.removeAttribute("src");
-            state.preload.load();
-        } catch (e) {
-            core.log("preload clear failed", e);
-        }
-    }
-
-    function maybePreloadNext() {
-        if (!state.preload || state.queue.length === 0 || !state.audio)
-            return;
-
-        var next = state.queue[0];
-
-        if (state.preloadedUrl === next.url)
-            return;
-
-        var duration = core.safeNumber(state.audio.duration);
-        var currentTime = core.safeNumber(state.audio.currentTime);
-
-        if (duration === null || currentTime === null)
-            return;
-
-        // Only start the second download near the end, so it cannot starve playback.
-        if ((duration - currentTime) * 1000 > config().preloadLeadMs)
-            return;
-
-        state.preloadedUrl = next.url;
-
-        try {
-            state.preload.src = next.url;
-            state.preload.load();
-        } catch (e) {
-            core.log("preload failed", e);
-            state.preloadedUrl = null;
         }
     }
 
@@ -311,13 +257,13 @@ window.radioPlayer = window.radioPlayer || {};
         state.reconnectTimer = null;
     }
 
-    function playNext() {
+    function playNext(continuing) {
         if (!state.started || state.advancing || state.paused || state.reconnectTimer !== null)
             return;
 
         if (state.queue.length === 0) {
             state.current = null;
-            stopAudio();
+            stopAudio(state.audio);
             requestQueue("queue-empty");
             return;
         }
@@ -326,7 +272,6 @@ window.radioPlayer = window.radioPlayer || {};
         state.current = track;
         state.callbacks.onTrackSelected(track);
         state.diag = newDiagnostics();
-        clearPreload();
 
         var audio = state.audio;
 
@@ -335,18 +280,25 @@ window.radioPlayer = window.radioPlayer || {};
             return;
         }
 
-        try {
-            audio.pause();
-            audio.src = track.url;
-            audio.load();
-        } catch (e) {
-            core.warn("load failed", e);
+        if (!continuing) {
+            try {
+                audio.pause();
+                audio.src = track.url;
+                audio.load();
+            } catch (e) {
+                core.warn("load failed", e);
+            }
         }
 
-        applyVolume();
+        crossfade.applyVolume();
         state.diag.startedAt = core.now();
         state.diag.watchdogSince = state.diag.startedAt;
-        playCurrent();
+        if (continuing) {
+            state.callbacks.onTrackStarted(track);
+            presence.playing(track.playlistId);
+        } else {
+            playCurrent();
+        }
     }
 
     function playCurrent() {
@@ -408,7 +360,18 @@ window.radioPlayer = window.radioPlayer || {};
     }
 
     function finishTrack(track, reason, diagnostics) {
-        presence.pause();
+        var continuing = reason === "ended" && crossfade.canContinue();
+        crossfade.clear();
+        if (continuing) {
+            detach();
+            var outgoing = state.audio;
+            state.audio = state.preload;
+            state.preload = outgoing;
+            attach();
+        } else {
+            presence.pause();
+        }
+        stopAudio(state.preload);
         state.advancing = true;
         state.current = null;
         state.diag = null;
@@ -420,7 +383,7 @@ window.radioPlayer = window.radioPlayer || {};
 
         var reconnecting = state.consecutiveFailures >= config().failuresBeforeBackoff;
         if (reconnecting) {
-            stopAudio();
+            stopAudio(state.audio);
             state.reconnectTimer = window.setTimeout(function () {
                 state.reconnectTimer = null;
                 playNext();
@@ -429,7 +392,7 @@ window.radioPlayer = window.radioPlayer || {};
 
         state.callbacks.onTrackFinished(track, reason, diagnostics, reconnecting);
         state.advancing = false;
-        playNext();
+        playNext(continuing);
     }
 
     function watchdogReason(diag, audio) {
@@ -471,7 +434,7 @@ window.radioPlayer = window.radioPlayer || {};
             return;
         }
 
-        maybePreloadNext();
+        crossfade.update();
 
         var reason = watchdogReason(state.diag, state.audio);
 
@@ -503,7 +466,7 @@ window.radioPlayer = window.radioPlayer || {};
         state.audio = document.getElementById("audio");
         state.preload = document.getElementById("audio-preload");
         attach();
-        applyVolume();
+        crossfade.applyVolume();
 
         if (state.watchdogTimer !== null)
             window.clearInterval(state.watchdogTimer);
@@ -573,12 +536,11 @@ window.radioPlayer = window.radioPlayer || {};
         cancelReconnect();
         state.consecutiveFailures = 0;
         state.queue = [];
-        clearPreload();
 
         if (state.current)
             finish(reason || "playlist-changed");
 
-        stopAudio();
+        stopAudio(state.audio);
         state.current = null;
         state.diag = null;
     };
@@ -587,6 +549,7 @@ window.radioPlayer = window.radioPlayer || {};
         state.paused = paused === true;
 
         if (state.paused) {
+            crossfade.pause();
             if (state.diag)
                 endBuffering(state.diag, core.now());
 
@@ -613,11 +576,12 @@ window.radioPlayer = window.radioPlayer || {};
         state.diag.watchdogSince = core.now();
         state.diag.lastMediaTime = core.safeNumber(state.audio.currentTime) || 0;
         playCurrent();
+        crossfade.update();
     };
 
     player.setVolume = function (value) {
         state.config.volume = value;
-        applyVolume();
+        crossfade.applyVolume();
     };
 
     player.dispose = function () {
@@ -630,8 +594,9 @@ window.radioPlayer = window.radioPlayer || {};
         }
 
         detach();
-        stopAudio();
-        clearPreload();
+        stopAudio(state.audio);
+        crossfade.clear();
+        stopAudio(state.preload);
         state.callbacks = null;
         state.queue = [];
         state.current = null;
